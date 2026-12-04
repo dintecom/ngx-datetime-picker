@@ -1720,6 +1720,7 @@ describe('OwlDateTime', () => {
                     .nativeElement;
 
                 expect(toggle.classList).toContain('owl-dt-trigger-disabled');
+                expect(toggle.hasAttribute('disabled')).toBe(true);
                 expect(
                     document.querySelector('owl-date-time-container')
                 ).toBeNull();
@@ -1741,6 +1742,7 @@ describe('OwlDateTime', () => {
                     .nativeElement;
 
                 expect(toggle.classList).toContain('owl-dt-trigger-disabled');
+                expect(toggle.hasAttribute('disabled')).toBe(true);
                 expect(
                     document.querySelector('owl-date-time-container')
                 ).toBeNull();
@@ -1751,6 +1753,69 @@ describe('OwlDateTime', () => {
                 expect(
                     document.querySelector('owl-date-time-container')
                 ).toBeNull();
+            });
+        });
+
+        describe('DateTimePicker with a disabled owlDateTimeTrigger', () => {
+            let fixture: ComponentFixture<DateTimePickerWithTrigger>;
+            let testComponent: DateTimePickerWithTrigger;
+
+            beforeEach(async () => {
+                fixture = createComponent(DateTimePickerWithTrigger, [
+                    provideOwlNativeDateTime()
+                ]);
+                fixture.detectChanges();
+
+                testComponent = fixture.componentInstance;
+            });
+
+            afterEach(async () => {
+                testComponent.dateTimePicker().close();
+                fixture.detectChanges();
+                await fixture.whenStable();
+            });
+
+            it('should not open the enabled picker when the trigger is disabled', () => {
+                testComponent.triggerDisabled.set(true);
+                fixture.detectChanges();
+                const button = fixture.debugElement.query(By.css('button')).nativeElement;
+                const span = fixture.debugElement.query(By.css('span')).nativeElement;
+
+                expect(testComponent.dateTimePicker().isDisabled()).toBe(false);
+                expect(button.classList).toContain('owl-dt-trigger-disabled');
+                expect(button.hasAttribute('disabled')).toBe(true);
+
+                dispatchMouseEvent(button, 'click');
+                dispatchMouseEvent(span, 'click');
+                fixture.detectChanges();
+
+                expect(document.querySelector('owl-date-time-container')).toBeNull();
+            });
+
+            it('should mark a disabled trigger that is not a button with aria-disabled', () => {
+                const span = fixture.debugElement.query(By.css('span')).nativeElement;
+                expect(span.hasAttribute('aria-disabled')).toBe(false);
+
+                testComponent.triggerDisabled.set(true);
+                fixture.detectChanges();
+
+                expect(span.getAttribute('aria-disabled')).toBe('true');
+                expect(span.hasAttribute('disabled')).toBe(false);
+            });
+
+            it('should follow the picker again when the disabled input of the trigger is unset', () => {
+                const button = fixture.debugElement.query(By.css('button')).nativeElement;
+                testComponent.triggerDisabled.set(true);
+                fixture.detectChanges();
+                testComponent.triggerDisabled.set(undefined);
+                fixture.detectChanges();
+
+                expect(button.hasAttribute('disabled')).toBe(false);
+
+                dispatchMouseEvent(button, 'click');
+                fixture.detectChanges();
+
+                expect(document.querySelector('owl-date-time-container')).not.toBeNull();
             });
         });
 
@@ -2641,12 +2706,14 @@ class DateTimePickerWithFormControl {
     imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
     template: `
         <input [owlDateTime]="dt">
-        <button [owlDateTimeTrigger]="dt">Icon</button>
+        <button [owlDateTimeTrigger]="dt" [disabled]="triggerDisabled()">Icon</button>
+        <span [owlDateTimeTrigger]="dt" [disabled]="triggerDisabled()">Icon</span>
         <owl-date-time [disabled]="disabled()" #dt />
     `
 })
 class DateTimePickerWithTrigger {
     readonly disabled = signal<boolean | undefined>(undefined);
+    readonly triggerDisabled = signal<boolean | undefined>(undefined);
     readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
     readonly dateTimePickerInput = viewChild.required(OwlDateTimeInput);
 }
