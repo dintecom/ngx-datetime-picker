@@ -1,5 +1,6 @@
-import { Component, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import {
   OwlDateTime,
@@ -14,7 +15,7 @@ import {
 @Component({
   selector: 'app-adapters',
   imports: [
-    FormsModule,
+    ReactiveFormsModule,
     DatePipe,
     OwlDateTime,
     OwlDateTimeTrigger,
@@ -33,11 +34,11 @@ import {
           <label for="native-date">Select date using Native Date:</label>
           <input
             id="native-date"
-            [(ngModel)]="nativeDate"
+            [formControl]="nativeDateControl"
             [owlDateTime]="dt1"
             [owlDateTimeTrigger]="dt1"
             placeholder="Choose date">
-          <owl-date-time #dt1></owl-date-time>
+          <owl-date-time #dt1 />
           @if (nativeDate()) {
             <div class="result-card">
               <h4>Native Date Object Details</h4>
@@ -62,6 +63,13 @@ import {
             </div>
           }
         </div>
+        <pre class="demo-code"><code>// The value is a Date
+bootstrapApplication(App, &#123;
+  providers: [provideOwlNativeDateTime()]
+&#125;);
+
+&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [formControl]="date"&gt;
+&lt;owl-date-time #picker /&gt;</code></pre>
       </section>
 
       <!-- Unix Timestamp Adapter -->
@@ -82,26 +90,26 @@ bootstrapApplication(App, &#123;
           <label for="timestamp">Unix timestamp example:</label>
           <input
             id="timestamp"
-            [(ngModel)]="timestampValue"
+            [formControl]="timestampDateControl"
             [owlDateTime]="dt2"
             [owlDateTimeTrigger]="dt2"
             placeholder="Choose date">
-          <owl-date-time #dt2></owl-date-time>
-          @if (timestampValue()) {
+          <owl-date-time #dt2 />
+          @if (timestampDate()) {
             <div class="result-card">
               <h4>Timestamp Details</h4>
               <div class="detail-grid">
                 <div class="detail-item">
                   <span class="detail-label">Timestamp:</span>
-                  <span class="detail-value">{{ timestampValue()?.getTime() }}</span>
+                  <span class="detail-value">{{ timestampDate()?.getTime() }}</span>
                 </div>
                 <div class="detail-item">
                   <span class="detail-label">Date:</span>
-                  <span class="detail-value">{{ timestampValue() | date:'full' }}</span>
+                  <span class="detail-value">{{ timestampDate() | date:'full' }}</span>
                 </div>
                 <div class="detail-item">
                   <span class="detail-label">Seconds:</span>
-                  <span class="detail-value">{{ (timestampValue()?.getTime() || 0) / 1000 }}</span>
+                  <span class="detail-value">{{ (timestampDate()?.getTime() || 0) / 1000 }}</span>
                 </div>
               </div>
             </div>
@@ -144,11 +152,11 @@ bootstrapApplication(App, &#123;
           <label for="format-test">Select a date to see different formats:</label>
           <input
             id="format-test"
-            [(ngModel)]="formatTestDate"
+            [formControl]="formatTestDateControl"
             [owlDateTime]="dt3"
             [owlDateTimeTrigger]="dt3"
             placeholder="Choose date">
-          <owl-date-time #dt3 [pickerType]="'both'" [showSecondsTimer]="true"></owl-date-time>
+          <owl-date-time #dt3 [pickerType]="'both'" [showSecondsTimer]="true" />
         </div>
         @if (formatTestDate()) {
           <div class="format-comparison">
@@ -715,7 +723,16 @@ bootstrapApplication(App, &#123;
   `]
 })
 export class Adapters {
-  nativeDate = signal<Date | null>(null);
-  timestampValue = signal<Date | null>(null);
-  formatTestDate = signal<Date | null>(new Date());
+  readonly nativeDateControl = new FormControl<Date | null>(null);
+  readonly nativeDate = toSignal(this.nativeDateControl.valueChanges, {
+    initialValue: this.nativeDateControl.value
+  });
+  readonly timestampDateControl = new FormControl<Date | null>(null);
+  readonly timestampDate = toSignal(this.timestampDateControl.valueChanges, {
+    initialValue: this.timestampDateControl.value
+  });
+  readonly formatTestDateControl = new FormControl<Date | null>(new Date());
+  readonly formatTestDate = toSignal(this.formatTestDateControl.valueChanges, {
+    initialValue: this.formatTestDateControl.value
+  });
 }

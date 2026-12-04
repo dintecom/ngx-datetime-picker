@@ -1,5 +1,6 @@
 import { Component, computed, signal, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe, registerLocaleData } from '@angular/common';
 import localeAr from '@angular/common/locales/ar';
 import localeFr from '@angular/common/locales/fr';
@@ -173,7 +174,7 @@ interface LocaleOption {
 @Component({
   selector: 'app-localization',
   imports: [
-    FormsModule,
+    ReactiveFormsModule,
     DatePipe,
     OwlDateTime,
     OwlDateTimeTrigger,
@@ -233,19 +234,29 @@ interface LocaleOption {
           </label>
           <input
             id="localized-date"
-            [(ngModel)]="localizedDate"
+            [formControl]="localizedDateControl"
             [owlDateTime]="dt1"
             [owlDateTimeTrigger]="dt1"
             [dir]="getCurrentDirection()"
             [placeholder]="getPlaceholder()">
-          <owl-date-time #dt1></owl-date-time>
+          <owl-date-time #dt1 />
           @if (localizedDate()) {
             <div class="selected-value" [dir]="getCurrentDirection()">
               <strong>{{ getSelectedLabel() }}</strong>
-              {{ localizedDate() | date:'full':'+0000':currentLocale() }}
+              {{ localizedDate() | date:'full':undefined:currentLocale() }}
             </div>
           }
         </div>
+        <pre class="demo-code"><code>private readonly adapter = inject(DateTimeAdapter);
+private readonly intl = inject(OwlDateTimeIntl);
+
+changeLocale(locale: string, labels: OwlDateTimeLabels) &#123;
+  this.adapter.setLocale(locale);  // Month and day names, formats
+  this.intl.labels.set(labels);    // Buttons and screen reader labels
+&#125;
+
+&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [dir]="direction()" [formControl]="date"&gt;
+&lt;owl-date-time #picker /&gt;</code></pre>
       </section>
 
       <!-- Range Picker with Localized Labels -->
@@ -260,29 +271,33 @@ interface LocaleOption {
           </label>
           <input
             id="localized-range"
-            [(ngModel)]="rangeDate"
+            [formControl]="rangeDateControl"
             [selectMode]="'range'"
             [owlDateTime]="dt2"
             [owlDateTimeTrigger]="dt2"
             [dir]="getCurrentDirection()"
             [placeholder]="getRangePlaceholder()">
-          <owl-date-time #dt2></owl-date-time>
+          <owl-date-time #dt2 />
           @let range = rangeDate() ?? [];
           @if (range[0]) {
             <div class="range-result" [dir]="getCurrentDirection()">
               <div class="range-item">
                 <span class="range-label">{{ getFromLabel() }}</span>
-                <span class="range-value">{{ range[0] | date:'medium':'+0000':currentLocale() }}</span>
+                <span class="range-value">{{ range[0] | date:'medium':undefined:currentLocale() }}</span>
               </div>
               @if (range[1]) {
                 <div class="range-item">
                   <span class="range-label">{{ getToLabel() }}</span>
-                  <span class="range-value">{{ range[1] | date:'medium':'+0000':currentLocale() }}</span>
+                  <span class="range-value">{{ range[1] | date:'medium':undefined:currentLocale() }}</span>
                 </div>
               }
             </div>
           }
         </div>
+        <pre class="demo-code"><code>intl.labels.update(labels =&gt; (&#123; ...labels, rangeFromLabel: 'Du', rangeToLabel: 'Au' &#125;));
+
+&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" selectMode="range" [formControl]="range"&gt;
+&lt;owl-date-time #picker /&gt;</code></pre>
       </section>
 
       <!-- DateTime with 12-hour format -->
@@ -297,7 +312,7 @@ interface LocaleOption {
           </label>
           <input
             id="localized-date-time"
-            [(ngModel)]="dateTimeValue"
+            [formControl]="dateTimeControl"
             [owlDateTime]="dt3"
             [owlDateTimeTrigger]="dt3"
             [dir]="getCurrentDirection()"
@@ -305,15 +320,18 @@ interface LocaleOption {
           <owl-date-time
             #dt3
             [pickerType]="'both'"
-            [hour12Timer]="true">
-          </owl-date-time>
-          @if (dateTimeValue()) {
+            [hour12Timer]="true" />
+          @if (dateTime()) {
             <div class="selected-value" [dir]="getCurrentDirection()">
               <strong>{{ getSelectedLabel() }}</strong>
-              {{ dateTimeValue() | date:'full':'+0000':currentLocale() }}
+              {{ dateTime() | date:'full':undefined:currentLocale() }}
             </div>
           }
         </div>
+        <pre class="demo-code"><code>intl.labels.update(labels =&gt; (&#123; ...labels, hour12AMLabel: 'du matin', hour12PMLabel: 'du soir' &#125;));
+
+&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [formControl]="dateTime"&gt;
+&lt;owl-date-time #picker pickerType="both" hour12Timer /&gt;</code></pre>
       </section>
 
       <!-- Inline Calendar Comparison -->
@@ -323,20 +341,22 @@ interface LocaleOption {
           <div class="inline-card">
             <h4>🇺🇸 English</h4>
             <owl-date-time-inline
-              [(ngModel)]="comparisonDate1"
-              [pickerType]="'calendar'">
-            </owl-date-time-inline>
+              [formControl]="comparisonDate1Control"
+              [pickerType]="'calendar'" />
           </div>
           <div class="inline-card">
             <h4>{{ getCurrentLocaleName() }}</h4>
             <div [dir]="getCurrentDirection()">
               <owl-date-time-inline
-                [(ngModel)]="comparisonDate2"
-                [pickerType]="'calendar'">
-              </owl-date-time-inline>
+                [formControl]="comparisonDate2Control"
+                [pickerType]="'calendar'" />
             </div>
           </div>
         </div>
+        <pre class="demo-code"><code>&lt;!-- The calendar follows the locale of the adapter, dir puts it right to left --&gt;
+&lt;div [dir]="direction()"&gt;
+  &lt;owl-date-time-inline pickerType="calendar" [formControl]="date" /&gt;
+&lt;/div&gt;</code></pre>
       </section>
 
       <!-- Label Reference Table -->
@@ -433,7 +453,7 @@ import localeFr from '&#64;angular/common/locales/fr';
 registerLocaleData(localeFr, 'fr');
 
 // Then use 'fr' as third parameter in DatePipe
-// Example: date:'full':'+0000':'fr'</code></pre>
+// Example: date:'full':undefined:'fr'</code></pre>
         </div>
 
         <div class="config-card">
@@ -771,11 +791,26 @@ export class Localization {
 
   currentLocale = signal<string>('en-US');
 
-  localizedDate = signal<Date | null>(null);
-  rangeDate = signal<Date[] | null>(null);
-  dateTimeValue = signal<Date | null>(null);
-  comparisonDate1 = signal<Date | null>(new Date());
-  comparisonDate2 = signal<Date | null>(new Date());
+  readonly localizedDateControl = new FormControl<Date | null>(null);
+  readonly localizedDate = toSignal(this.localizedDateControl.valueChanges, {
+    initialValue: this.localizedDateControl.value
+  });
+  readonly rangeDateControl = new FormControl<Date[] | null>(null);
+  readonly rangeDate = toSignal(this.rangeDateControl.valueChanges, {
+    initialValue: this.rangeDateControl.value
+  });
+  readonly dateTimeControl = new FormControl<Date | null>(null);
+  readonly dateTime = toSignal(this.dateTimeControl.valueChanges, {
+    initialValue: this.dateTimeControl.value
+  });
+  readonly comparisonDate1Control = new FormControl<Date | null>(new Date());
+  readonly comparisonDate1 = toSignal(this.comparisonDate1Control.valueChanges, {
+    initialValue: this.comparisonDate1Control.value
+  });
+  readonly comparisonDate2Control = new FormControl<Date | null>(new Date());
+  readonly comparisonDate2 = toSignal(this.comparisonDate2Control.valueChanges, {
+    initialValue: this.comparisonDate2Control.value
+  });
 
   locales: LocaleOption[] = [
     { code: 'en-US', name: 'English (US)', flag: '🇺🇸', direction: 'ltr', labels: ENGLISH_LABELS },

@@ -73,64 +73,40 @@ interface Demo {
       <main class="main-content">
         @switch (currentDemo()) {
           @case ('basic') {
-            @defer (on immediate) {
-              <app-basic-usage />
-            }
+            <app-basic-usage />
           }
           @case ('range') {
-            @defer (on immediate) {
-              <app-range-selection />
-            }
+            <app-range-selection />
           }
           @case ('inline') {
-            @defer (on immediate) {
-              <app-inline-picker />
-            }
+            <app-inline-picker />
           }
           @case ('advanced') {
-            @defer (on immediate) {
-              <app-advanced-config />
-            }
+            <app-advanced-config />
           }
           @case ('events') {
-            @defer (on immediate) {
-              <app-events-callbacks />
-            }
+            <app-events-callbacks />
           }
           @case ('modes') {
-            @defer (on immediate) {
-              <app-picker-modes />
-            }
+            <app-picker-modes />
           }
           @case ('options') {
-            @defer (on immediate) {
-              <app-custom-options />
-            }
+            <app-custom-options />
           }
           @case ('dialog') {
-            @defer (on immediate) {
-              <app-dialog-config />
-            }
+            <app-dialog-config />
           }
           @case ('localization') {
-            @defer (on immediate) {
-              <app-localization />
-            }
+            <app-localization />
           }
           @case ('adapters') {
-            @defer (on immediate) {
-              <app-adapters />
-            }
+            <app-adapters />
           }
           @case ('lazy-providers') {
-            @defer (on immediate) {
-              <app-lazy-locale-providers />
-            }
+            <app-lazy-locale-providers />
           }
           @case ('auto-select') {
-            @defer (on immediate) {
-              <app-auto-select />
-            }
+            <app-auto-select />
           }
         }
       </main>

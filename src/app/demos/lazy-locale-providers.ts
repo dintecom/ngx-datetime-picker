@@ -1,5 +1,6 @@
-import { Component, signal, Injectable, input, model } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, signal, Injectable, input } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe, registerLocaleData } from '@angular/common';
 import localeAr from '@angular/common/locales/ar';
 import localeFr from '@angular/common/locales/fr';
@@ -108,7 +109,7 @@ const WRAPPER_STYLES = `
 
 @Component({
   selector: 'app-french-picker',
-  imports: [FormsModule, OwlDateTime, OwlDateTimeTrigger, OwlDateTimeInput],
+  imports: [ReactiveFormsModule, OwlDateTime, OwlDateTimeTrigger, OwlDateTimeInput],
   providers: [
     provideOwlNativeDateTime(),
     { provide: OwlDateTimeIntl, useClass: FrenchIntl },
@@ -117,16 +118,16 @@ const WRAPPER_STYLES = `
   template: `
     <input
       [id]="inputId()"
-      [(ngModel)]="value"
+      [formControl]="control()"
       [owlDateTime]="dt"
       [owlDateTimeTrigger]="dt"
       [placeholder]="placeholder()">
-    <owl-date-time #dt></owl-date-time>
+    <owl-date-time #dt />
   `,
   styles: [WRAPPER_STYLES]
 })
 export class FrenchPicker {
-  readonly value = model<Date | null>(null);
+  readonly control = input.required<FormControl<Date | null>>();
   readonly placeholder = input('');
   /** The id of the input, for its label */
   readonly inputId = input<string>();
@@ -134,7 +135,7 @@ export class FrenchPicker {
 
 @Component({
   selector: 'app-german-picker',
-  imports: [FormsModule, OwlDateTime, OwlDateTimeTrigger, OwlDateTimeInput],
+  imports: [ReactiveFormsModule, OwlDateTime, OwlDateTimeTrigger, OwlDateTimeInput],
   providers: [
     provideOwlNativeDateTime(),
     { provide: OwlDateTimeIntl, useClass: GermanIntl },
@@ -143,16 +144,16 @@ export class FrenchPicker {
   template: `
     <input
       [id]="inputId()"
-      [(ngModel)]="value"
+      [formControl]="control()"
       [owlDateTime]="dt"
       [owlDateTimeTrigger]="dt"
       [placeholder]="placeholder()">
-    <owl-date-time #dt></owl-date-time>
+    <owl-date-time #dt />
   `,
   styles: [WRAPPER_STYLES]
 })
 export class GermanPicker {
-  readonly value = model<Date | null>(null);
+  readonly control = input.required<FormControl<Date | null>>();
   readonly placeholder = input('');
   /** The id of the input, for its label */
   readonly inputId = input<string>();
@@ -160,7 +161,7 @@ export class GermanPicker {
 
 @Component({
   selector: 'app-spanish-picker',
-  imports: [FormsModule, OwlDateTime, OwlDateTimeTrigger, OwlDateTimeInput],
+  imports: [ReactiveFormsModule, OwlDateTime, OwlDateTimeTrigger, OwlDateTimeInput],
   providers: [
     provideOwlNativeDateTime(),
     { provide: OwlDateTimeIntl, useClass: SpanishIntl },
@@ -169,16 +170,16 @@ export class GermanPicker {
   template: `
     <input
       [id]="inputId()"
-      [(ngModel)]="value"
+      [formControl]="control()"
       [owlDateTime]="dt"
       [owlDateTimeTrigger]="dt"
       [placeholder]="placeholder()">
-    <owl-date-time #dt></owl-date-time>
+    <owl-date-time #dt />
   `,
   styles: [WRAPPER_STYLES]
 })
 export class SpanishPicker {
-  readonly value = model<Date | null>(null);
+  readonly control = input.required<FormControl<Date | null>>();
   readonly placeholder = input('');
   /** The id of the input, for its label */
   readonly inputId = input<string>();
@@ -186,7 +187,7 @@ export class SpanishPicker {
 
 @Component({
   selector: 'app-arabic-picker',
-  imports: [FormsModule, OwlDateTime, OwlDateTimeTrigger, OwlDateTimeInput],
+  imports: [ReactiveFormsModule, OwlDateTime, OwlDateTimeTrigger, OwlDateTimeInput],
   providers: [
     provideOwlNativeDateTime(),
     { provide: OwlDateTimeIntl, useClass: ArabicIntl },
@@ -195,19 +196,18 @@ export class SpanishPicker {
   template: `
     <input
       [id]="inputId()"
-      [(ngModel)]="value"
-      [selectMode]="selectMode()"
+      [formControl]="control()"
+      [selectMode]="'range'"
       [owlDateTime]="dt"
       [owlDateTimeTrigger]="dt"
       [dir]="'rtl'"
       [placeholder]="placeholder()">
-    <owl-date-time #dt></owl-date-time>
+    <owl-date-time #dt />
   `,
   styles: [WRAPPER_STYLES]
 })
 export class ArabicPicker {
-  readonly value = model<Date | Date[] | null>(null);
-  readonly selectMode = input<'single' | 'range'>('single');
+  readonly control = input.required<FormControl<Date[] | null>>();
   readonly placeholder = input('');
   /** The id of the input, for its label */
   readonly inputId = input<string>();
@@ -221,7 +221,7 @@ export class ArabicPicker {
 @Component({
   selector: 'app-lazy-locale-providers',
   imports: [
-    FormsModule,
+    ReactiveFormsModule,
     DatePipe,
     OwlDateTime,
     OwlDateTimeTrigger,
@@ -274,14 +274,14 @@ export class ArabicPicker {
               <label for="lazy-english-date">Select date:</label>
               <input
                 id="lazy-english-date"
-                [(ngModel)]="englishDate"
+                [formControl]="englishDateControl"
                 [owlDateTime]="dtEnglish"
                 [owlDateTimeTrigger]="dtEnglish"
                 placeholder="Choose date">
-              <owl-date-time #dtEnglish></owl-date-time>
+              <owl-date-time #dtEnglish />
               @if (englishDate()) {
                 <div class="selected-value">
-                  {{ englishDate() | date:'medium':'+0000':'en-US' }}
+                  {{ englishDate() | date:'medium':undefined:'en-US' }}
                 </div>
               }
             </div>
@@ -300,12 +300,11 @@ export class ArabicPicker {
               <label for="lazy-french-date">Sélectionnez une date:</label>
               <app-french-picker
                 inputId="lazy-french-date"
-                [(value)]="frenchDate"
-                placeholder="Choisir une date">
-              </app-french-picker>
+                [control]="frenchDateControl"
+                placeholder="Choisir une date" />
               @if (frenchDate()) {
                 <div class="selected-value">
-                  {{ frenchDate() | date:'medium':'+0000':'fr' }}
+                  {{ frenchDate() | date:'medium':undefined:'fr' }}
                 </div>
               }
             </div>
@@ -324,12 +323,11 @@ export class ArabicPicker {
               <label for="lazy-german-date">Datum auswählen:</label>
               <app-german-picker
                 inputId="lazy-german-date"
-                [(value)]="germanDate"
-                placeholder="Datum wählen">
-              </app-german-picker>
+                [control]="germanDateControl"
+                placeholder="Datum wählen" />
               @if (germanDate()) {
                 <div class="selected-value">
-                  {{ germanDate() | date:'medium':'+0000':'de' }}
+                  {{ germanDate() | date:'medium':undefined:'de' }}
                 </div>
               }
             </div>
@@ -348,12 +346,11 @@ export class ArabicPicker {
               <label for="lazy-spanish-date">Seleccionar fecha:</label>
               <app-spanish-picker
                 inputId="lazy-spanish-date"
-                [(value)]="spanishDate"
-                placeholder="Elegir fecha">
-              </app-spanish-picker>
+                [control]="spanishDateControl"
+                placeholder="Elegir fecha" />
               @if (spanishDate()) {
                 <div class="selected-value">
-                  {{ spanishDate() | date:'medium':'+0000':'es' }}
+                  {{ spanishDate() | date:'medium':undefined:'es' }}
                 </div>
               }
             </div>
@@ -362,6 +359,21 @@ export class ArabicPicker {
             </div>
           </div>
         </div>
+        <pre class="demo-code"><code>&#64;Component(&#123;
+  selector: 'app-french-picker',
+  providers: [
+    provideOwlNativeDateTime(),
+    &#123; provide: OwlDateTimeIntl, useClass: FrenchIntl &#125;,
+    &#123; provide: OWL_DATE_TIME_LOCALE, useValue: 'fr' &#125;
+  ],
+  template: &#96;&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [formControl]="control()"&gt;
+             &lt;owl-date-time #picker /&gt;&#96;
+&#125;)
+export class FrenchPicker &#123;
+  readonly control = input.required&lt;FormControl&lt;Date | null&gt;&gt;();
+&#125;
+
+&lt;app-french-picker [control]="frenchDate" /&gt;</code></pre>
       </section>
 
       <!-- Range Picker with Arabic (RTL) -->
@@ -374,21 +386,19 @@ export class ArabicPicker {
             <label for="lazy-arabic-range">اختر نطاق التاريخ:</label>
             <app-arabic-picker
               inputId="lazy-arabic-range"
-              [(value)]="arabicRange"
-              [selectMode]="'range'"
-              placeholder="اختر النطاق">
-            </app-arabic-picker>
+              [control]="arabicRangeControl"
+              placeholder="اختر النطاق" />
             @let range = arabicRange() ?? [];
             @if (range[0]) {
               <div class="range-result" dir="rtl">
                 <div class="range-item">
                   <span class="range-label">من:</span>
-                  <span class="range-value">{{ range[0] | date:'medium':'+0000':'ar' }}</span>
+                  <span class="range-value">{{ range[0] | date:'medium':undefined:'ar' }}</span>
                 </div>
                 @if (range[1]) {
                   <div class="range-item">
                     <span class="range-label">إلى:</span>
-                    <span class="range-value">{{ range[1] | date:'medium':'+0000':'ar' }}</span>
+                    <span class="range-value">{{ range[1] | date:'medium':undefined:'ar' }}</span>
                   </div>
                 }
               </div>
@@ -398,6 +408,9 @@ export class ArabicPicker {
             <strong>المغلف:</strong> &lt;app-arabic-picker&gt;
           </div>
         </div>
+        <pre class="demo-code"><code>// The providers of the wrapper: OWL_DATE_TIME_LOCALE 'ar', ArabicIntl
+&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" selectMode="range" dir="rtl" [formControl]="control()"&gt;
+&lt;owl-date-time #picker /&gt;</code></pre>
       </section>
 
       <!-- Code Examples -->
@@ -425,7 +438,8 @@ export class FrenchIntl extends OwlDateTimeIntl &#123;
 
         <div class="config-card">
           <h4>Step 2: Create Wrapper Component with Providers</h4>
-          <pre><code>import &#123; Component &#125; from '&#64;angular/core';
+          <pre><code>import &#123; Component, input &#125; from '&#64;angular/core';
+import &#123; FormControl, ReactiveFormsModule &#125; from '&#64;angular/forms';
 import &#123;
   OwlDateTime,
   OwlDateTimeTrigger,
@@ -438,7 +452,7 @@ import &#123;
 &#64;Component(&#123;
   selector: 'app-french-picker',
   imports: [
-    FormsModule,
+    ReactiveFormsModule,
     OwlDateTime,
     OwlDateTimeTrigger,
     OwlDateTimeInput
@@ -452,16 +466,16 @@ import &#123;
   ],
   template: \`
     &lt;input
-      [(ngModel)]="value"
+      [formControl]="control()"
       [owlDateTime]="dt"
       [owlDateTimeTrigger]="dt"
-      [placeholder]="placeholder"&gt;
-    &lt;owl-date-time #dt&gt;&lt;/owl-date-time&gt;
+      [placeholder]="placeholder()"&gt;
+    &lt;owl-date-time #dt /&gt;
   \`
 &#125;)
 export class FrenchPicker &#123;
-  &#64;Input() value: Date | null = null;
-  &#64;Input() placeholder = '';
+  readonly control = input.required&lt;FormControl&lt;Date | null&gt;&gt;();
+  readonly placeholder = input('');
 &#125;</code></pre>
         </div>
 
@@ -469,15 +483,13 @@ export class FrenchPicker &#123;
           <h4>Step 3: Use Wrapper Components</h4>
           <pre><code>&lt;!-- French Picker --&gt;
 &lt;app-french-picker
-  [(value)]="frenchDate"
-  placeholder="Choisir une date"&gt;
-&lt;/app-french-picker&gt;
+  [control]="frenchDate"
+  placeholder="Choisir une date" /&gt;
 
 &lt;!-- German Picker --&gt;
 &lt;app-german-picker
-  [(value)]="germanDate"
-  placeholder="Datum wählen"&gt;
-&lt;/app-german-picker&gt;
+  [control]="germanDate"
+  placeholder="Datum wählen" /&gt;
 
 &lt;!-- Multiple pickers, different locales, same page! --&gt;</code></pre>
         </div>
@@ -887,10 +899,25 @@ export class FrenchPicker &#123;
   `]
 })
 export class LazyLocaleProviders {
-  englishDate = signal<Date | null>(null);
-  frenchDate = signal<Date | null>(null);
-  germanDate = signal<Date | null>(null);
-  spanishDate = signal<Date | null>(null);
-  arabicRange = signal<Date[] | null>(null);
+  readonly englishDateControl = new FormControl<Date | null>(null);
+  readonly englishDate = toSignal(this.englishDateControl.valueChanges, {
+    initialValue: this.englishDateControl.value
+  });
+  readonly frenchDateControl = new FormControl<Date | null>(null);
+  readonly frenchDate = toSignal(this.frenchDateControl.valueChanges, {
+    initialValue: this.frenchDateControl.value
+  });
+  readonly germanDateControl = new FormControl<Date | null>(null);
+  readonly germanDate = toSignal(this.germanDateControl.valueChanges, {
+    initialValue: this.germanDateControl.value
+  });
+  readonly spanishDateControl = new FormControl<Date | null>(null);
+  readonly spanishDate = toSignal(this.spanishDateControl.valueChanges, {
+    initialValue: this.spanishDateControl.value
+  });
+  readonly arabicRangeControl = new FormControl<Date[] | null>(null);
+  readonly arabicRange = toSignal(this.arabicRangeControl.valueChanges, {
+    initialValue: this.arabicRangeControl.value
+  });
 
 }

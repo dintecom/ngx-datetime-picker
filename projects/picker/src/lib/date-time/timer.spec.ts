@@ -416,7 +416,7 @@ describe('OwlTimer', () => {
                 [stepSecond]="stepSecond()"
                 [minDateTime]="minDateTime()"
                 [maxDateTime]="maxDateTime()"
-                (selectedChange)="handleSelectedChange($event)"></owl-date-time-timer>
+                (selectedChange)="handleSelectedChange($event)" />
     `,
     imports: [OWL_DATE_TIME_IMPORTS]
 })

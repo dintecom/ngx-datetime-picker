@@ -1,5 +1,6 @@
-import { Component, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe, JsonPipe } from '@angular/common';
 import {
   OwlDateTime,
@@ -14,7 +15,7 @@ import {
 @Component({
   selector: 'app-range-selection',
     imports: [
-        FormsModule,
+        ReactiveFormsModule,
         DatePipe,
         OwlDateTime,
         OwlDateTimeTrigger,
@@ -33,12 +34,12 @@ import {
           <label for="date-range">Select date range:</label>
           <input
             id="date-range"
-            [(ngModel)]="dateRange"
+            [formControl]="dateRangeControl"
             [selectMode]="'range'"
             [owlDateTime]="dt1"
             [owlDateTimeTrigger]="dt1"
             placeholder="Choose date range">
-          <owl-date-time #dt1></owl-date-time>
+          <owl-date-time #dt1 />
           @if (dateRange()[0] && dateRange()[1]) {
             <div class="selected-value">
               <div><strong>From:</strong> {{ dateRange()[0] | date:'fullDate' }}</div>
@@ -49,6 +50,10 @@ import {
             </div>
           }
         </div>
+        <pre class="demo-code"><code>&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" selectMode="range" [formControl]="range"&gt;
+&lt;owl-date-time #picker /&gt;
+
+readonly range = new FormControl&lt;(Date | null)[]&gt;([], &#123; nonNullable: true &#125;); // [from, to]</code></pre>
       </section>
 
       <!-- DateTime Range -->
@@ -58,12 +63,12 @@ import {
           <label for="datetime-range">Select datetime range:</label>
           <input
             id="datetime-range"
-            [(ngModel)]="dateTimeRange"
+            [formControl]="dateTimeRangeControl"
             [selectMode]="'range'"
             [owlDateTime]="dt2"
             [owlDateTimeTrigger]="dt2"
             placeholder="Choose datetime range">
-          <owl-date-time #dt2 [pickerType]="'both'"></owl-date-time>
+          <owl-date-time #dt2 [pickerType]="'both'" />
           @if (dateTimeRange()[0] && dateTimeRange()[1]) {
             <div class="selected-value">
               <div><strong>Start:</strong> {{ dateTimeRange()[0] | date:'medium' }}</div>
@@ -71,6 +76,8 @@ import {
             </div>
           }
         </div>
+        <pre class="demo-code"><code>&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" selectMode="range" [formControl]="range"&gt;
+&lt;owl-date-time #picker pickerType="both" /&gt;</code></pre>
       </section>
 
       <!-- Range From -->
@@ -80,18 +87,21 @@ import {
           <label for="range-from">Select start date:</label>
           <input
             id="range-from"
-            [(ngModel)]="rangeFrom"
+            [formControl]="rangeFromControl"
             [selectMode]="'rangeFrom'"
             [owlDateTime]="dt3"
             [owlDateTimeTrigger]="dt3"
             placeholder="Choose start date">
-          <owl-date-time #dt3></owl-date-time>
+          <owl-date-time #dt3 />
           @if (rangeFrom()[0]) {
             <div class="selected-value">
               <strong>Start Date:</strong> {{ rangeFrom()[0] | date:'fullDate' }}
             </div>
           }
         </div>
+        <pre class="demo-code"><code>&lt;!-- The picker sets the 'from' of the range, the 'to' stays --&gt;
+&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" selectMode="rangeFrom" [formControl]="range"&gt;
+&lt;owl-date-time #picker /&gt;</code></pre>
       </section>
 
       <!-- Range To -->
@@ -101,18 +111,21 @@ import {
           <label for="range-to">Select end date:</label>
           <input
             id="range-to"
-            [(ngModel)]="rangeTo"
+            [formControl]="rangeToControl"
             [selectMode]="'rangeTo'"
             [owlDateTime]="dt4"
             [owlDateTimeTrigger]="dt4"
             placeholder="Choose end date">
-          <owl-date-time #dt4></owl-date-time>
+          <owl-date-time #dt4 />
           @if (rangeTo()[1]) {
             <div class="selected-value">
               <strong>End Date:</strong> {{ rangeTo()[1] | date:'fullDate' }}
             </div>
           }
         </div>
+        <pre class="demo-code"><code>&lt;!-- The picker sets the 'to' of the range, the 'from' stays --&gt;
+&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" selectMode="rangeTo" [formControl]="range"&gt;
+&lt;owl-date-time #picker /&gt;</code></pre>
       </section>
 
       <!-- Pre-filled Range -->
@@ -123,7 +136,7 @@ import {
           <label for="prefilled-range">Pre-filled date range:</label>
           <input
             id="prefilled-range"
-            [(ngModel)]="prefilledRange"
+            [formControl]="prefilledRangeControl"
             [selectMode]="'range'"
             [owlDateTime]="dt5"
             [owlDateTimeTrigger]="dt5"
@@ -131,8 +144,7 @@ import {
           <owl-date-time
             #dt5
             [startAt]="prefilledRange()[0]"
-            [endAt]="prefilledRange()[1]">
-          </owl-date-time>
+            [endAt]="prefilledRange()[1]" />
           @if (prefilledRange()[0] && prefilledRange()[1]) {
             <div class="selected-value">
               <div><strong>From:</strong> {{ prefilledRange()[0] | date:'shortDate' }}</div>
@@ -140,6 +152,13 @@ import {
             </div>
           }
         </div>
+        <pre class="demo-code"><code>&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" selectMode="range" [formControl]="rangeControl"&gt;
+&lt;owl-date-time #picker [startAt]="range()[0]" [endAt]="range()[1]" /&gt;
+
+const DAY = 24 * 60 * 60 * 1000;
+readonly rangeControl = new FormControl([new Date(Date.now() - 6 * DAY), new Date()], &#123; nonNullable: true &#125;);
+// The value as a signal: the template follows it in OnPush components
+readonly range = toSignal(this.rangeControl.valueChanges, &#123; initialValue: this.rangeControl.value &#125;);</code></pre>
       </section>
 
       <!-- Test Issue #229: null end date -->
@@ -150,12 +169,12 @@ import {
           <label for="test-range">Test range picker:</label>
           <input
             id="test-range"
-            [(ngModel)]="testRange"
+            [formControl]="testRangeControl"
             [selectMode]="'range'"
             [owlDateTime]="dt6"
             [owlDateTimeTrigger]="dt6"
             placeholder="Select range">
-          <owl-date-time #dt6 [pickerMode]="'dialog'"></owl-date-time>
+          <owl-date-time #dt6 [pickerMode]="'dialog'" />
           <div class="selected-value">
             <div><strong>Raw value:</strong> {{ testRange() | json }}</div>
             @if (testRange()[0]) {
@@ -171,6 +190,8 @@ import {
             }
           </div>
         </div>
+        <pre class="demo-code"><code>&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" selectMode="range" [formControl]="range"&gt;
+&lt;owl-date-time #picker pickerMode="dialog" /&gt;</code></pre>
       </section>
     </div>
   `,
@@ -264,17 +285,35 @@ import {
   `]
 })
 export class RangeSelection {
-  dateRange = signal<Date[]>([]);
-  dateTimeRange = signal<Date[]>([]);
-  rangeFrom = signal<Date[]>([]);
-  rangeTo = signal<Date[]>([]);
-  testRange = signal<Date[]>([]);
+  readonly dateRangeControl = new FormControl<Date[]>([], { nonNullable: true });
+  readonly dateRange = toSignal(this.dateRangeControl.valueChanges, {
+    initialValue: this.dateRangeControl.value
+  });
+  readonly dateTimeRangeControl = new FormControl<Date[]>([], { nonNullable: true });
+  readonly dateTimeRange = toSignal(this.dateTimeRangeControl.valueChanges, {
+    initialValue: this.dateTimeRangeControl.value
+  });
+  readonly rangeFromControl = new FormControl<Date[]>([], { nonNullable: true });
+  readonly rangeFrom = toSignal(this.rangeFromControl.valueChanges, {
+    initialValue: this.rangeFromControl.value
+  });
+  readonly rangeToControl = new FormControl<Date[]>([], { nonNullable: true });
+  readonly rangeTo = toSignal(this.rangeToControl.valueChanges, {
+    initialValue: this.rangeToControl.value
+  });
+  readonly testRangeControl = new FormControl<Date[]>([], { nonNullable: true });
+  readonly testRange = toSignal(this.testRangeControl.valueChanges, {
+    initialValue: this.testRangeControl.value
+  });
 
   // Pre-filled with last 7 days
-  prefilledRange = signal<Date[]>([
+  readonly prefilledRangeControl = new FormControl<Date[]>([
     new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
     new Date()
-  ]);
+  ], { nonNullable: true });
+  readonly prefilledRange = toSignal(this.prefilledRangeControl.valueChanges, {
+    initialValue: this.prefilledRangeControl.value
+  });
 
   calculateDays(from: Date, to: Date): number {
     const diffTime = Math.abs(to.getTime() - from.getTime());

@@ -326,7 +326,7 @@ describe('OwlYearView', () => {
         <owl-date-time-year-view
                 [selected]="selected()"
                 [(pickerMoment)]="pickerMoment"
-                (selectedChange)="handleChange($event)"></owl-date-time-year-view>
+                (selectedChange)="handleChange($event)" />
     `,
     imports: [OWL_DATE_TIME_IMPORTS]
 })
@@ -343,7 +343,7 @@ class StandardYearView {
     template: `
         <owl-date-time-year-view
                 [(pickerMoment)]="pickerMoment"
-                [dateFilter]="dateFilter"></owl-date-time-year-view>
+                [dateFilter]="dateFilter" />
     `,
     imports: [OWL_DATE_TIME_IMPORTS]
 })

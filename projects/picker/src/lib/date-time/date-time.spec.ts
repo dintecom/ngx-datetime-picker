@@ -2525,7 +2525,7 @@ describe('OwlDateTime', () => {
         <owl-date-time [opened]="opened()"
                        [disabled]="disabled()"
                        [pickerType]="pickerType()"
-                       [pickerMode]="pickerMode()" #dt></owl-date-time>
+                       [pickerMode]="pickerMode()" #dt />
     `
 })
 class StandardDateTimePicker {
@@ -2543,7 +2543,7 @@ class StandardDateTimePicker {
     template: `
         <input [owlDateTime]="dt" [selectMode]="selectMode()" [values]="dates()">
         <owl-date-time [startAt]="startAt()" [endAt]="endAt()"
-                       [pickerType]="pickerType()" #dt></owl-date-time>
+                       [pickerType]="pickerType()" #dt />
     `
 })
 class RangeDateTimePicker {
@@ -2561,7 +2561,7 @@ class RangeDateTimePicker {
     template: `
         <input [owlDateTime]="dt">
         <input [owlDateTime]="dt">
-        <owl-date-time #dt></owl-date-time>
+        <owl-date-time #dt />
     `
 })
 class MultiInputDateTimePicker { }
@@ -2569,7 +2569,7 @@ class MultiInputDateTimePicker { }
 @Component({
     imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
     template: `
-        <owl-date-time #dt></owl-date-time>
+        <owl-date-time #dt />
     `
 })
 class NoInputDateTimePicker {
@@ -2580,7 +2580,7 @@ class NoInputDateTimePicker {
     imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
     template: `
         <input [owlDateTime]="dt" [value]="date()">
-        <owl-date-time #dt [startAt]="startDate()"></owl-date-time>
+        <owl-date-time #dt [startAt]="startDate()" />
     `
 })
 class DateTimePickerWithStartAt {
@@ -2595,7 +2595,7 @@ class DateTimePickerWithStartAt {
         <input [owlDateTime]="dt" [value]="date()">
         <owl-date-time #dt [startView]="startView()"
                        (monthSelected)="onMonthSelection()"
-                       (yearSelected)="onYearSelection()"></owl-date-time>
+                       (yearSelected)="onYearSelection()" />
     `
 })
 class DateTimePickerWithStartView {
@@ -2611,7 +2611,7 @@ class DateTimePickerWithStartView {
     imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
     template: `
         <input [(ngModel)]="moment" [selectMode]="selectMode()" [owlDateTime]="dt">
-        <owl-date-time #dt></owl-date-time>
+        <owl-date-time #dt />
     `
 })
 class DateTimePickerWithNgModel {
@@ -2627,7 +2627,7 @@ class DateTimePickerWithNgModel {
         <input [formControl]="formControl"
                [owlDateTime]="dt"
                [owlDateTimeTrigger]="dt">
-        <owl-date-time #dt></owl-date-time>
+        <owl-date-time #dt />
     `
 })
 class DateTimePickerWithFormControl {
@@ -2642,7 +2642,7 @@ class DateTimePickerWithFormControl {
     template: `
         <input [owlDateTime]="dt">
         <button [owlDateTimeTrigger]="dt">Icon</button>
-        <owl-date-time [disabled]="disabled()" #dt></owl-date-time>
+        <owl-date-time [disabled]="disabled()" #dt />
     `
 })
 class DateTimePickerWithTrigger {
@@ -2657,7 +2657,7 @@ class DateTimePickerWithTrigger {
         <input [(ngModel)]="date" [min]="min()" [max]="max()"
                [owlDateTime]="dt"
                [owlDateTimeTrigger]="dt">
-        <owl-date-time [showSecondsTimer]="true" #dt></owl-date-time>
+        <owl-date-time [showSecondsTimer]="true" #dt />
     `
 })
 class DateTimePickerWithMinAndMaxValidation {
@@ -2677,7 +2677,7 @@ class DateTimePickerWithMinAndMaxValidation {
                [owlDateTimeFilter]="filter"
                [owlDateTime]="dt"
                [owlDateTimeTrigger]="dt">
-        <owl-date-time [showSecondsTimer]="true" #dt></owl-date-time>
+        <owl-date-time [showSecondsTimer]="true" #dt />
     `
 })
 class DateTimePickerWithFilterValidation {
@@ -2697,7 +2697,7 @@ class DateTimePickerWithFilterValidation {
                (input)="handleInput()"
                (dateTimeChange)="handleDateTimeChange()"
                (dateTimeInput)="handleDateTimeInput()">
-        <owl-date-time [showSecondsTimer]="true" #dt></owl-date-time>
+        <owl-date-time [showSecondsTimer]="true" #dt />
     `
 })
 class DateTimePickerWithChangeAndInputEvents {
@@ -2715,7 +2715,7 @@ class DateTimePickerWithChangeAndInputEvents {
     imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
     template: `
     <input [owlDateTime]="dt" [(ngModel)]="value" [min]="min()" [max]="max()">
-    <owl-date-time #dt [startAt]="startAt()"></owl-date-time>
+    <owl-date-time #dt [startAt]="startAt()" />
   `
 })
 class DateTimePickerWithISOStrings {
@@ -2734,7 +2734,7 @@ class DateTimePickerWithISOStrings {
     <owl-date-time (beforePickerOpen)="beforeOpenSpy()"
                    (afterPickerOpen)="openedSpy()"
                    (beforePickerClose)="beforeCloseSpy()"
-                   (afterPickerClosed)="closedSpy($event)" #dt></owl-date-time>
+                   (afterPickerClosed)="closedSpy($event)" #dt />
   `
 })
 class DateTimePickerWithEvents {
@@ -2749,7 +2749,7 @@ class DateTimePickerWithEvents {
 @Component({
     template: `
         <input [owlDateTime]="dt" (focus)="dt.open()">
-        <owl-date-time #dt></owl-date-time>
+        <owl-date-time #dt />
     `,
     imports: [OWL_DATE_TIME_IMPORTS]
 })
@@ -2760,7 +2760,7 @@ class DateTimePickerOpenOnFocus {
 @Component({
     template: `
         <input [owlDateTime]="dt">
-        <owl-date-time [panelClass]="panelClass()" #dt></owl-date-time>
+        <owl-date-time [panelClass]="panelClass()" #dt />
     `,
     imports: [OWL_DATE_TIME_IMPORTS]
 })

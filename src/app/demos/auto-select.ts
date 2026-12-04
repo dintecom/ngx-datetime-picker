@@ -1,5 +1,6 @@
-import { Component, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import {
   OwlDateTime,
@@ -15,7 +16,7 @@ import {
 @Component({
   selector: 'app-auto-select',
   imports: [
-    FormsModule,
+    ReactiveFormsModule,
     DatePipe,
     OwlDateTime,
     OwlDateTimeTrigger,
@@ -38,15 +39,14 @@ import {
           <label for="auto-popup">Click to select date (auto-closes):</label>
           <input
             id="auto-popup"
-            [(ngModel)]="autoPopupDate"
+            [formControl]="autoPopupDateControl"
             [owlDateTime]="dt1"
             [owlDateTimeTrigger]="dt1"
             placeholder="Select date">
           <owl-date-time
             #dt1
             [pickerType]="'calendar'"
-            [pickerMode]="'popup'">
-          </owl-date-time>
+            [pickerMode]="'popup'" />
           @if (autoPopupDate()) {
             <div class="selected-value">
               ✅ Auto-selected: <strong>{{ autoPopupDate() | date:'fullDate' }}</strong>
@@ -57,8 +57,7 @@ import {
           <div class="code-title">Code:</div>
           <pre><code>&lt;owl-date-time
   [pickerType]="'calendar'"
-  [pickerMode]="'popup'"&gt;
-&lt;/owl-date-time&gt;</code></pre>
+  [pickerMode]="'popup'" /&gt;</code></pre>
         </div>
       </section>
 
@@ -73,15 +72,14 @@ import {
           <label for="with-time">Date & Time picker (requires OK):</label>
           <input
             id="with-time"
-            [(ngModel)]="withTimeDate"
+            [formControl]="withTimeDateControl"
             [owlDateTime]="dt2"
             [owlDateTimeTrigger]="dt2"
             placeholder="Select date & time">
           <owl-date-time
             #dt2
             [pickerType]="'both'"
-            [pickerMode]="'popup'">
-          </owl-date-time>
+            [pickerMode]="'popup'" />
           @if (withTimeDate()) {
             <div class="selected-value">
               Selected: <strong>{{ withTimeDate() | date:'medium' }}</strong>
@@ -92,8 +90,7 @@ import {
           <div class="code-title">Code:</div>
           <pre><code>&lt;owl-date-time
   [pickerType]="'both'"
-  [pickerMode]="'popup'"&gt;
-&lt;/owl-date-time&gt;</code></pre>
+  [pickerMode]="'popup'" /&gt;</code></pre>
         </div>
       </section>
 
@@ -108,7 +105,7 @@ import {
           <label for="auto-range">Select date range (auto-closes after both dates):</label>
           <input
             id="auto-range"
-            [(ngModel)]="autoRangeDate"
+            [formControl]="autoRangeDateControl"
             [selectMode]="'range'"
             [owlDateTime]="dt3"
             [owlDateTimeTrigger]="dt3"
@@ -116,8 +113,7 @@ import {
           <owl-date-time
             #dt3
             [pickerType]="'calendar'"
-            [pickerMode]="'popup'">
-          </owl-date-time>
+            [pickerMode]="'popup'" />
           @if (autoRangeDate()[0] && autoRangeDate()[1]) {
             <div class="selected-value">
               ✅ From: <strong>{{ autoRangeDate()[0] | date:'shortDate' }}</strong>
@@ -132,14 +128,13 @@ import {
         <div class="code-example">
           <div class="code-title">Code:</div>
           <pre><code>&lt;input
-  [(ngModel)]="rangeDate"
+  [formControl]="rangeDate"
   [selectMode]="'range'"
   [owlDateTime]="dt"&gt;
 &lt;owl-date-time
   #dt
   [pickerType]="'calendar'"
-  [pickerMode]="'popup'"&gt;
-&lt;/owl-date-time&gt;</code></pre>
+  [pickerMode]="'popup'" /&gt;</code></pre>
         </div>
       </section>
 
@@ -154,15 +149,14 @@ import {
           <label for="dialog-mode">Dialog mode (requires OK):</label>
           <input
             id="dialog-mode"
-            [(ngModel)]="dialogDate"
+            [formControl]="dialogDateControl"
             [owlDateTime]="dt4"
             [owlDateTimeTrigger]="dt4"
             placeholder="Select date">
           <owl-date-time
             #dt4
             [pickerType]="'calendar'"
-            [pickerMode]="'dialog'">
-          </owl-date-time>
+            [pickerMode]="'dialog'" />
           @if (dialogDate()) {
             <div class="selected-value">
               Selected: <strong>{{ dialogDate() | date:'fullDate' }}</strong>
@@ -173,8 +167,7 @@ import {
           <div class="code-title">Code:</div>
           <pre><code>&lt;owl-date-time
   [pickerType]="'calendar'"
-  [pickerMode]="'dialog'"&gt;  &lt;!-- Dialog always needs OK --&gt;
-&lt;/owl-date-time&gt;</code></pre>
+  [pickerMode]="'dialog'" /&gt;  &lt;!-- Dialog always needs OK --&gt;</code></pre>
         </div>
       </section>
 
@@ -188,9 +181,8 @@ import {
         <div class="inline-layout">
           <div class="inline-picker">
             <owl-date-time-inline
-              [(ngModel)]="inlineDate"
-              [pickerType]="'calendar'">
-            </owl-date-time-inline>
+              [formControl]="inlineDateControl"
+              [pickerType]="'calendar'" />
           </div>
           <div class="inline-result">
             <h4>Instant Selection</h4>
@@ -204,6 +196,10 @@ import {
               <p class="no-selection">Click a date to see instant selection</p>
             }
           </div>
+        </div>
+        <div class="code-example">
+          <div class="code-title">Code:</div>
+          <pre><code>&lt;owl-date-time-inline pickerType="calendar" [formControl]="date" /&gt;</code></pre>
         </div>
       </section>
 
@@ -489,9 +485,24 @@ import {
   `]
 })
 export class AutoSelect {
-  autoPopupDate = signal<Date | null>(null);
-  withTimeDate = signal<Date | null>(null);
-  autoRangeDate = signal<Date[]>([]);
-  dialogDate = signal<Date | null>(null);
-  inlineDate = signal<Date | null>(null);
+  readonly autoPopupDateControl = new FormControl<Date | null>(null);
+  readonly autoPopupDate = toSignal(this.autoPopupDateControl.valueChanges, {
+    initialValue: this.autoPopupDateControl.value
+  });
+  readonly withTimeDateControl = new FormControl<Date | null>(null);
+  readonly withTimeDate = toSignal(this.withTimeDateControl.valueChanges, {
+    initialValue: this.withTimeDateControl.value
+  });
+  readonly autoRangeDateControl = new FormControl<Date[]>([], { nonNullable: true });
+  readonly autoRangeDate = toSignal(this.autoRangeDateControl.valueChanges, {
+    initialValue: this.autoRangeDateControl.value
+  });
+  readonly dialogDateControl = new FormControl<Date | null>(null);
+  readonly dialogDate = toSignal(this.dialogDateControl.valueChanges, {
+    initialValue: this.dialogDateControl.value
+  });
+  readonly inlineDateControl = new FormControl<Date | null>(null);
+  readonly inlineDate = toSignal(this.inlineDateControl.valueChanges, {
+    initialValue: this.inlineDateControl.value
+  });
 }

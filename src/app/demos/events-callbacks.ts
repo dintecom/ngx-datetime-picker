@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import {
   OwlDateTime,
@@ -21,7 +22,7 @@ interface EventLog {
 @Component({
   selector: 'app-events-callbacks',
   imports: [
-    FormsModule,
+    ReactiveFormsModule,
     DatePipe,
     OwlDateTime,
     OwlDateTimeTrigger,
@@ -39,7 +40,7 @@ interface EventLog {
           <label for="events">Interact with this picker:</label>
           <input
             id="events"
-            [(ngModel)]="eventDate"
+            [formControl]="eventDateControl"
             [owlDateTime]="dt1"
             [owlDateTimeTrigger]="dt1"
             placeholder="Choose date">
@@ -51,8 +52,7 @@ interface EventLog {
             (afterPickerClosed)="onAfterClosed($event)"
             (yearSelected)="onYearSelected($event)"
             (monthSelected)="onMonthSelected($event)"
-            (dateSelected)="onDateSelected($event)">
-          </owl-date-time>
+            (dateSelected)="onDateSelected($event)" />
 
           @if (eventDate()) {
             <div class="selected-value">
@@ -80,6 +80,11 @@ interface EventLog {
             }
           </div>
         </div>
+        <pre class="demo-code"><code>&lt;owl-date-time #picker
+  (beforePickerOpen)="onBeforeOpen()" (afterPickerOpen)="onAfterOpen()"
+  (beforePickerClose)="onBeforeClose()" (afterPickerClosed)="onAfterClosed($event)"
+  (yearSelected)="onYearSelected($event)" (monthSelected)="onMonthSelected($event)"
+  (dateSelected)="onDateSelected($event)" /&gt;</code></pre>
       </section>
 
       <!-- Year Selection Event -->
@@ -89,21 +94,25 @@ interface EventLog {
           <label for="year-select">Click on a year in multi-year view:</label>
           <input
             id="year-select"
-            [(ngModel)]="yearDate"
+            [formControl]="yearDateControl"
             [owlDateTime]="dt2"
             [owlDateTimeTrigger]="dt2"
             placeholder="Choose date">
           <owl-date-time
             #dt2
             [startView]="DateView.MULTI_YEARS"
-            (yearSelected)="onYearOnly($event)">
-          </owl-date-time>
+            (yearSelected)="onYearOnly($event)" />
           @if (selectedYear()) {
             <div class="event-highlight">
               Year Selected: <strong>{{ selectedYear() | date:'yyyy' }}</strong>
             </div>
           }
         </div>
+        <pre class="demo-code"><code>&lt;owl-date-time #picker startView="multi-years" (yearSelected)="onYear($event)" /&gt;
+
+onYear(year: Date) &#123;
+  // January 1 of the clicked year
+&#125;</code></pre>
       </section>
 
       <!-- Month Selection Event -->
@@ -113,21 +122,25 @@ interface EventLog {
           <label for="month-select">Click on a month in year view:</label>
           <input
             id="month-select"
-            [(ngModel)]="monthDate"
+            [formControl]="monthDateControl"
             [owlDateTime]="dt3"
             [owlDateTimeTrigger]="dt3"
             placeholder="Choose date">
           <owl-date-time
             #dt3
             [startView]="DateView.YEAR"
-            (monthSelected)="onMonthOnly($event)">
-          </owl-date-time>
+            (monthSelected)="onMonthOnly($event)" />
           @if (selectedMonth()) {
             <div class="event-highlight">
               Month Selected: <strong>{{ selectedMonth() | date:'MMMM yyyy' }}</strong>
             </div>
           }
         </div>
+        <pre class="demo-code"><code>&lt;owl-date-time #picker startView="year" (monthSelected)="onMonth($event)" /&gt;
+
+onMonth(month: Date) &#123;
+  // The first day of the clicked month
+&#125;</code></pre>
       </section>
 
       <!-- Picker Lifecycle -->
@@ -400,9 +413,18 @@ interface EventLog {
 export class EventsCallbacks {
   DateView = DateView;
 
-  eventDate = signal<Date | null>(null);
-  yearDate = signal<Date | null>(null);
-  monthDate = signal<Date | null>(null);
+  readonly eventDateControl = new FormControl<Date | null>(null);
+  readonly eventDate = toSignal(this.eventDateControl.valueChanges, {
+    initialValue: this.eventDateControl.value
+  });
+  readonly yearDateControl = new FormControl<Date | null>(null);
+  readonly yearDate = toSignal(this.yearDateControl.valueChanges, {
+    initialValue: this.yearDateControl.value
+  });
+  readonly monthDateControl = new FormControl<Date | null>(null);
+  readonly monthDate = toSignal(this.monthDateControl.valueChanges, {
+    initialValue: this.monthDateControl.value
+  });
 
   eventLogs = signal<EventLog[]>([]);
 

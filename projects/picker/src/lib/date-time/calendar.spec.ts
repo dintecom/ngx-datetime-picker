@@ -513,7 +513,7 @@ describe('OwlCalendar', () => {
                 [selectMode]="selectMode()"
                 [pickerMoment]="pickerMoment()"
                 (monthSelected)="selectedMonth.set($event)"
-                (yearSelected)="selectedYear.set($event)"></owl-date-time-calendar>
+                (yearSelected)="selectedYear.set($event)" />
     `,
     imports: [OWL_DATE_TIME_IMPORTS]
 })
@@ -530,7 +530,7 @@ class StandardCalendar {
         <owl-date-time-calendar [selectMode]="selectMode()"
                                 [pickerMoment]="pickerMoment()"
                                 [minDate]="minDate()"
-                                [maxDate]="maxDate()"></owl-date-time-calendar>
+                                [maxDate]="maxDate()" />
     `,
     imports: [OWL_DATE_TIME_IMPORTS]
 })
@@ -545,7 +545,7 @@ class CalendarWithMinMax {
     template: `
         <owl-date-time-calendar [selectMode]="selectMode()"
                                 [pickerMoment]="pickerMoment()"
-                                [showCalendarWeeks]="showCalendarWeeks()"></owl-date-time-calendar>
+                                [showCalendarWeeks]="showCalendarWeeks()" />
     `,
     imports: [OWL_DATE_TIME_IMPORTS]
 })
@@ -560,7 +560,7 @@ class CalendarWithCalendarWeeks {
         <owl-date-time-calendar [(selected)]="selected"
                                 [selectMode]="selectMode()"
                                 [pickerMoment]="pickerMoment()"
-                                [dateFilter]="dateFilter"></owl-date-time-calendar>
+                                [dateFilter]="dateFilter" />
     `,
     imports: [OWL_DATE_TIME_IMPORTS]
 })

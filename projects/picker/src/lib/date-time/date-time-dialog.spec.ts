@@ -29,7 +29,7 @@ const TEMPLATE = `
                    [startView]="startView()"
                    (afterPickerOpen)="opened.set(opened() + 1)"
                    (beforePickerClose)="beforeClose.set(beforeClose() + 1)"
-                   (afterPickerClosed)="closed.set(closed() + 1)" #dt></owl-date-time>
+                   (afterPickerClosed)="closed.set(closed() + 1)" #dt />
 `;
 const IMPORTS = [OwlDateTimeInput, OwlDateTime];
 

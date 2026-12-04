@@ -332,7 +332,7 @@ describe('OwlMonthView', () => {
         <owl-date-time-month-view
                 [(selected)]="selected"
                 [firstDayOfWeek]="firstDayOfWeek()"
-                [(pickerMoment)]="pickerMoment"></owl-date-time-month-view>
+                [(pickerMoment)]="pickerMoment" />
     `,
     imports: [OWL_DATE_TIME_IMPORTS]
 })
@@ -346,7 +346,7 @@ class StandardMonthView {
     template: `
         <owl-date-time-month-view
                 [(pickerMoment)]="pickerMoment"
-                [dateFilter]="dateFilter"></owl-date-time-month-view>
+                [dateFilter]="dateFilter" />
     `,
     imports: [OWL_DATE_TIME_IMPORTS]
 })

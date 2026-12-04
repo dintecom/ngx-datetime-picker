@@ -281,7 +281,7 @@ describe('OwlMultiYearView', () => {
         <owl-date-time-multi-year-view
                 [selected]="selected()"
                 [(pickerMoment)]="pickerMoment"
-                (selectedChange)="handleChange($event)"></owl-date-time-multi-year-view>
+                (selectedChange)="handleChange($event)" />
     `,
     imports: [OWL_DATE_TIME_IMPORTS]
 })
@@ -298,7 +298,7 @@ class StandardMultiYearView {
     template: `
         <owl-date-time-multi-year-view
                 [(pickerMoment)]="pickerMoment"
-                [dateFilter]="dateFilter"></owl-date-time-multi-year-view>
+                [dateFilter]="dateFilter" />
     `,
     imports: [OWL_DATE_TIME_IMPORTS]
 })

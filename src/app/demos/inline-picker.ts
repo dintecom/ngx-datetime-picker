@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { OwlDateTimeInline } from '../../../projects/picker/src/public-api';
 
@@ -10,7 +11,7 @@ import { OwlDateTimeInline } from '../../../projects/picker/src/public-api';
 @Component({
   selector: 'app-inline-picker',
   imports: [
-    FormsModule,
+    ReactiveFormsModule,
     DatePipe,
     OwlDateTimeInline
   ],
@@ -25,9 +26,8 @@ import { OwlDateTimeInline } from '../../../projects/picker/src/public-api';
         <div class="picker-layout">
           <div class="picker-wrapper">
             <owl-date-time-inline
-              [(ngModel)]="singleDate"
-              [pickerType]="'calendar'">
-            </owl-date-time-inline>
+              [formControl]="singleDateControl"
+              [pickerType]="'calendar'" />
           </div>
           <div class="result-panel">
             <h4>Selected Date</h4>
@@ -42,6 +42,7 @@ import { OwlDateTimeInline } from '../../../projects/picker/src/public-api';
             }
           </div>
         </div>
+        <pre class="demo-code"><code>&lt;owl-date-time-inline pickerType="calendar" [formControl]="date" /&gt;</code></pre>
       </section>
 
       <!-- DateTime Inline -->
@@ -50,10 +51,9 @@ import { OwlDateTimeInline } from '../../../projects/picker/src/public-api';
         <div class="picker-layout">
           <div class="picker-wrapper">
             <owl-date-time-inline
-              [(ngModel)]="dateTime"
+              [formControl]="dateTimeControl"
               [pickerType]="'both'"
-              [showSecondsTimer]="true">
-            </owl-date-time-inline>
+              [showSecondsTimer]="true" />
           </div>
           <div class="result-panel">
             <h4>Selected DateTime</h4>
@@ -77,6 +77,7 @@ import { OwlDateTimeInline } from '../../../projects/picker/src/public-api';
             }
           </div>
         </div>
+        <pre class="demo-code"><code>&lt;owl-date-time-inline pickerType="both" showSecondsTimer [formControl]="dateTime" /&gt;</code></pre>
       </section>
 
       <!-- Range Inline -->
@@ -85,12 +86,11 @@ import { OwlDateTimeInline } from '../../../projects/picker/src/public-api';
         <div class="picker-layout">
           <div class="picker-wrapper">
             <owl-date-time-inline
-              [(ngModel)]="dateRange"
+              [formControl]="dateRangeControl"
               [selectMode]="'range'"
               [pickerType]="'both'"
               [startAt]="startDate()"
-              [endAt]="endDate()">
-            </owl-date-time-inline>
+              [endAt]="endDate()" />
           </div>
           <div class="result-panel">
             <h4>Selected Range</h4>
@@ -114,6 +114,7 @@ import { OwlDateTimeInline } from '../../../projects/picker/src/public-api';
             }
           </div>
         </div>
+        <pre class="demo-code"><code>&lt;owl-date-time-inline selectMode="range" pickerType="both" [formControl]="range" /&gt;</code></pre>
       </section>
 
       <!-- Time Only Inline -->
@@ -122,11 +123,10 @@ import { OwlDateTimeInline } from '../../../projects/picker/src/public-api';
         <div class="picker-layout">
           <div class="picker-wrapper">
             <owl-date-time-inline
-              [(ngModel)]="timeOnly"
+              [formControl]="timeOnlyControl"
               [pickerType]="'timer'"
               [hour12Timer]="true"
-              [showSecondsTimer]="true">
-            </owl-date-time-inline>
+              [showSecondsTimer]="true" />
           </div>
           <div class="result-panel">
             <h4>Selected Time</h4>
@@ -141,6 +141,7 @@ import { OwlDateTimeInline } from '../../../projects/picker/src/public-api';
             }
           </div>
         </div>
+        <pre class="demo-code"><code>&lt;owl-date-time-inline pickerType="timer" hour12Timer showSecondsTimer [formControl]="time" /&gt;</code></pre>
       </section>
     </div>
   `,
@@ -332,10 +333,22 @@ import { OwlDateTimeInline } from '../../../projects/picker/src/public-api';
   `]
 })
 export class InlinePicker {
-  singleDate = signal<Date | null>(null);
-  dateTime = signal<Date | null>(null);
-  dateRange = signal<Date[]>([]);
-  timeOnly = signal<Date | null>(null);
+  readonly singleDateControl = new FormControl<Date | null>(null);
+  readonly singleDate = toSignal(this.singleDateControl.valueChanges, {
+    initialValue: this.singleDateControl.value
+  });
+  readonly dateTimeControl = new FormControl<Date | null>(null);
+  readonly dateTime = toSignal(this.dateTimeControl.valueChanges, {
+    initialValue: this.dateTimeControl.value
+  });
+  readonly dateRangeControl = new FormControl<Date[]>([], { nonNullable: true });
+  readonly dateRange = toSignal(this.dateRangeControl.valueChanges, {
+    initialValue: this.dateRangeControl.value
+  });
+  readonly timeOnlyControl = new FormControl<Date | null>(null);
+  readonly timeOnly = toSignal(this.timeOnlyControl.valueChanges, {
+    initialValue: this.timeOnlyControl.value
+  });
 
   // Default start and end dates for range
   startDate = signal<Date>(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));

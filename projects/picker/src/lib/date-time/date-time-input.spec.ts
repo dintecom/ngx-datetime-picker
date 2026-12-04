@@ -312,8 +312,7 @@ describe('OwlDateTimeInput', () => {
     template: `
         <input [formControl]="control" [owlDateTime]="d" [strictFormat]="strict()" [min]="min()"
                (dateTimeInput)="addInput($event.value)">
-        <owl-date-time [pickerType]="pickerType()" [yearOnly]="yearOnly()" [multiyearOnly]="multiyearOnly()" #d>
-        </owl-date-time>
+        <owl-date-time [pickerType]="pickerType()" [yearOnly]="yearOnly()" [multiyearOnly]="multiyearOnly()" #d />
     `,
     imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS]
 })
@@ -335,7 +334,7 @@ class SingleInput {
 @Component({
     template: `
         <input [formControl]="control" [owlDateTime]="d" selectMode="range" [strictFormat]="true">
-        <owl-date-time [pickerType]="'calendar'" #d></owl-date-time>
+        <owl-date-time [pickerType]="'calendar'" #d />
     `,
     imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS]
 })
@@ -346,7 +345,7 @@ class RangeInput {
 @Component({
     template: `
         <input [formControl]="control" [owlDateTime]="d">
-        <owl-date-time [pickerType]="'calendar'" #d></owl-date-time>
+        <owl-date-time [pickerType]="'calendar'" #d />
     `,
     imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS]
 })

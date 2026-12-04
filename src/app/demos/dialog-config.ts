@@ -1,5 +1,6 @@
-import { Component, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import {
   OwlDateTime,
@@ -14,7 +15,7 @@ import {
 @Component({
   selector: 'app-dialog-config',
   imports: [
-    FormsModule,
+    ReactiveFormsModule,
     DatePipe,
     OwlDateTime,
     OwlDateTimeTrigger,
@@ -42,11 +43,11 @@ import {
               <label for="popup">Try Popup Mode:</label>
               <input
                 id="popup"
-                [(ngModel)]="popupDate"
+                [formControl]="popupDateControl"
                 [owlDateTime]="dt1"
                 [owlDateTimeTrigger]="dt1"
                 placeholder="Choose date">
-              <owl-date-time #dt1 [pickerMode]="'popup'"></owl-date-time>
+              <owl-date-time #dt1 [pickerMode]="'popup'" />
               @if (popupDate()) {
                 <div class="selected-value">
                   {{ popupDate() | date:'full' }}
@@ -68,11 +69,11 @@ import {
               <label for="dialog">Try Dialog Mode:</label>
               <input
                 id="dialog"
-                [(ngModel)]="dialogDate"
+                [formControl]="dialogDateControl"
                 [owlDateTime]="dt2"
                 [owlDateTimeTrigger]="dt2"
                 placeholder="Choose date">
-              <owl-date-time #dt2 [pickerMode]="'dialog'"></owl-date-time>
+              <owl-date-time #dt2 [pickerMode]="'dialog'" />
               @if (dialogDate()) {
                 <div class="selected-value">
                   {{ dialogDate() | date:'full' }}
@@ -81,6 +82,11 @@ import {
             </div>
           </div>
         </div>
+        <pre class="demo-code"><code>&lt;owl-date-time #popupPicker pickerMode="popup" /&gt;
+&lt;owl-date-time #dialogPicker pickerMode="dialog" /&gt;
+
+// Or for all the pickers, in the providers
+provideOwlDateTime(&#123; pickerMode: 'dialog' &#125;)</code></pre>
       </section>
 
       <!-- Scroll Strategy Configuration -->
@@ -185,15 +191,14 @@ bootstrapApplication(App, &#123;
           <label for="custom-backdrop">Picker with custom backdrop:</label>
           <input
             id="custom-backdrop"
-            [(ngModel)]="customBackdropDate"
+            [formControl]="customBackdropDateControl"
             [owlDateTime]="dt3"
             [owlDateTimeTrigger]="dt3"
             placeholder="Choose date">
           <owl-date-time
             #dt3
             [pickerMode]="'dialog'"
-            [backdropClass]="['custom-backdrop-demo']">
-          </owl-date-time>
+            [backdropClass]="['custom-backdrop-demo']" />
           @if (customBackdropDate()) {
             <div class="selected-value">
               {{ customBackdropDate() | date:'full' }}
@@ -207,8 +212,7 @@ bootstrapApplication(App, &#123;
 &lt;owl-date-time
   #dt1
   [pickerMode]="'dialog'"
-  [backdropClass]="['custom-backdrop', 'blur-effect']"&gt;
-&lt;/owl-date-time&gt;
+  [backdropClass]="['custom-backdrop', 'blur-effect']" /&gt;
 
 // In styles.scss or component styles
 .custom-backdrop &#123;
@@ -236,15 +240,14 @@ bootstrapApplication(App, &#123;
           <label for="custom-panel">Picker with custom panel styling:</label>
           <input
             id="custom-panel"
-            [(ngModel)]="customPanelDate"
+            [formControl]="customPanelDateControl"
             [owlDateTime]="dt4"
             [owlDateTimeTrigger]="dt4"
             placeholder="Choose date">
           <owl-date-time
             #dt4
             [pickerMode]="'dialog'"
-            [panelClass]="['custom-panel-demo']">
-          </owl-date-time>
+            [panelClass]="['custom-panel-demo']" />
           @if (customPanelDate()) {
             <div class="selected-value">
               {{ customPanelDate() | date:'full' }}
@@ -257,8 +260,7 @@ bootstrapApplication(App, &#123;
           <pre><code>// In component template
 &lt;owl-date-time
   #dt1
-  [panelClass]="['custom-panel', 'rounded-panel']"&gt;
-&lt;/owl-date-time&gt;
+  [panelClass]="['custom-panel', 'rounded-panel']" /&gt;
 
 // In styles.scss (must be in global styles)
 // The class is on the overlay pane: style the surface of the picker,
@@ -294,7 +296,7 @@ bootstrapApplication(App, &#123;
           <label for="combined">Full custom dialog:</label>
           <input
             id="combined"
-            [(ngModel)]="combinedDate"
+            [formControl]="combinedDateControl"
             [owlDateTime]="dt5"
             [owlDateTimeTrigger]="dt5"
             placeholder="Choose date and time">
@@ -304,8 +306,7 @@ bootstrapApplication(App, &#123;
             [pickerMode]="'dialog'"
             [hour12Timer]="true"
             [backdropClass]="['custom-backdrop-demo']"
-            [panelClass]="['custom-panel-demo']">
-          </owl-date-time>
+            [panelClass]="['custom-panel-demo']" />
           @if (combinedDate()) {
             <div class="selected-value highlight">
               <strong>Selected:</strong> {{ combinedDate() | date:'full' }}
@@ -317,7 +318,7 @@ bootstrapApplication(App, &#123;
           <h4>Complete Example</h4>
           <pre><code>// Component Template
 &lt;input
-  [(ngModel)]="dateValue"
+  [formControl]="dateValue"
   [owlDateTime]="dt1"
   [owlDateTimeTrigger]="dt1"&gt;
 
@@ -327,22 +328,23 @@ bootstrapApplication(App, &#123;
   [pickerMode]="'dialog'"
   [hour12Timer]="true"
   [backdropClass]="['custom-backdrop']"
-  [panelClass]="['custom-panel']"&gt;
-&lt;/owl-date-time&gt;
+  [panelClass]="['custom-panel']" /&gt;
 
 // Component TypeScript
-import &#123; Component, signal &#125; from '&#64;angular/core';
+import &#123; Component &#125; from '&#64;angular/core';
+import &#123; FormControl, ReactiveFormsModule &#125; from '&#64;angular/forms';
 
 &#64;Component(&#123;
   selector: 'app-my-component',
   imports: [
+    ReactiveFormsModule,
     OwlDateTime,
     OwlDateTimeTrigger,
     OwlDateTimeInput
   ]
 &#125;)
 export class Example &#123;
-  dateValue = signal&lt;Date | null&gt;(null);
+  readonly dateValue = new FormControl&lt;Date | null&gt;(null);
 &#125;</code></pre>
         </div>
       </section>
@@ -713,9 +715,24 @@ export class Example &#123;
   `]
 })
 export class DialogConfig {
-  popupDate = signal<Date | null>(null);
-  dialogDate = signal<Date | null>(null);
-  customBackdropDate = signal<Date | null>(null);
-  customPanelDate = signal<Date | null>(null);
-  combinedDate = signal<Date | null>(null);
+  readonly popupDateControl = new FormControl<Date | null>(null);
+  readonly popupDate = toSignal(this.popupDateControl.valueChanges, {
+    initialValue: this.popupDateControl.value
+  });
+  readonly dialogDateControl = new FormControl<Date | null>(null);
+  readonly dialogDate = toSignal(this.dialogDateControl.valueChanges, {
+    initialValue: this.dialogDateControl.value
+  });
+  readonly customBackdropDateControl = new FormControl<Date | null>(null);
+  readonly customBackdropDate = toSignal(this.customBackdropDateControl.valueChanges, {
+    initialValue: this.customBackdropDateControl.value
+  });
+  readonly customPanelDateControl = new FormControl<Date | null>(null);
+  readonly customPanelDate = toSignal(this.customPanelDateControl.valueChanges, {
+    initialValue: this.customPanelDateControl.value
+  });
+  readonly combinedDateControl = new FormControl<Date | null>(null);
+  readonly combinedDate = toSignal(this.combinedDateControl.valueChanges, {
+    initialValue: this.combinedDateControl.value
+  });
 }

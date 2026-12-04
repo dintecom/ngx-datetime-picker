@@ -31,7 +31,7 @@ import {
     provideOwlDateTime
 } from './options';
 
-const TEMPLATE = `<input [owlDateTime]="d"><owl-date-time #d></owl-date-time>`;
+const TEMPLATE = `<input [owlDateTime]="d"><owl-date-time #d />`;
 const IMPORTS = [OwlDateTimeInput, OwlDateTime];
 
 @Component({ template: TEMPLATE, imports: IMPORTS })
@@ -47,7 +47,7 @@ class PageOptions {}
 @Component({
     template: `
         <input [owlDateTime]="d" [strictFormat]="false" [rangeSeparator]="'~'">
-        <owl-date-time [wrapTimer]="false" [stepMinute]="5" [scrollStrategy]="strategy" #d></owl-date-time>
+        <owl-date-time [wrapTimer]="false" [stepMinute]="5" [scrollStrategy]="strategy" #d />
     `,
     imports: IMPORTS,
     providers: [provideOwlDateTime({ wrapTimer: true, stepMinute: 15 })]
@@ -69,14 +69,14 @@ class PageScrollStrategy {}
 
 @Component({
     template: `
-        <owl-date-time-inline></owl-date-time-inline>
-        <owl-date-time-calendar></owl-date-time-calendar>
-        <owl-date-time-month-view></owl-date-time-month-view>
-        <owl-date-time-timer></owl-date-time-timer>
-        <owl-date-time-timer-box [min]="0" [max]="59"></owl-date-time-timer-box>
-        <owl-hour-input></owl-hour-input>
+        <owl-date-time-inline />
+        <owl-date-time-calendar />
+        <owl-date-time-month-view />
+        <owl-date-time-timer />
+        <owl-date-time-timer-box [min]="0" [max]="59" />
+        <owl-hour-input />
         <button [owlDateTimeTrigger]="d">Open</button>
-        <input [owlDateTime]="d"><owl-date-time #d></owl-date-time>
+        <input [owlDateTime]="d"><owl-date-time #d />
     `,
     imports: [
         ...IMPORTS,

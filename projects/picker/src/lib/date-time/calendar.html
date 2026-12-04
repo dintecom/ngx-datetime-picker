@@ -107,8 +107,7 @@
                 [hideOtherMonths]="hideOtherMonths()"
                 (pickerMomentChange)="handlePickerMomentChange($event)"
                 (selectedChange)="dateSelected($event)"
-                (userSelection)="userSelection.emit()"
-            ></owl-date-time-month-view>
+                (userSelection)="userSelection.emit()" />
         }
         @case (DateView.YEAR) {
             <owl-date-time-year-view
@@ -122,8 +121,7 @@
                 (keyboardEnter)="focusActiveCell()"
                 (pickerMomentChange)="handlePickerMomentChange($event)"
                 (monthSelected)="monthSelected.emit($event)"
-                (selectedChange)="goToDateInView($event, DateView.MONTH)"
-            ></owl-date-time-year-view>
+                (selectedChange)="goToDateInView($event, DateView.MONTH)" />
         }
         @case (DateView.MULTI_YEARS) {
             <owl-date-time-multi-year-view
@@ -137,8 +135,7 @@
                 (keyboardEnter)="focusActiveCell()"
                 (pickerMomentChange)="handlePickerMomentChange($event)"
                 (yearSelected)="yearSelected.emit($event)"
-                (selectedChange)="goToDateInView($event, DateView.YEAR)"
-            ></owl-date-time-multi-year-view>
+                (selectedChange)="goToDateInView($event, DateView.YEAR)" />
         }
     }
 </div>

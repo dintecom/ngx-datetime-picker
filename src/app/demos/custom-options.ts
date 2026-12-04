@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import {
   OwlDateTime,
@@ -15,7 +16,7 @@ import {
 @Component({
   selector: 'app-custom-options',
   imports: [
-    FormsModule,
+    ReactiveFormsModule,
     DatePipe,
     OwlDateTime,
     OwlDateTimeTrigger,
@@ -53,14 +54,13 @@ import {
           <label for="multiyear">Try the multi-year view:</label>
           <input
             id="multiyear"
-            [(ngModel)]="multiYearDate"
+            [formControl]="multiYearDateControl"
             [owlDateTime]="dt1"
             [owlDateTimeTrigger]="dt1"
             placeholder="Click and select multi-year view">
           <owl-date-time
             #dt1
-            [startView]="DateView.MULTI_YEARS">
-          </owl-date-time>
+            [startView]="DateView.MULTI_YEARS" />
           @if (multiYearDate()) {
             <div class="selected-value">
               Selected: <strong>{{ multiYearDate() | date:'fullDate' }}</strong>
@@ -93,20 +93,24 @@ bootstrapApplication(App, &#123;
           <label for="weeks">Calendar with week numbers:</label>
           <input
             id="weeks"
-            [(ngModel)]="weeksDate"
+            [formControl]="weeksDateControl"
             [owlDateTime]="dt2"
             [owlDateTimeTrigger]="dt2"
             placeholder="See week numbers">
           <owl-date-time
             #dt2
-            [showCalendarWeeks]="true">
-          </owl-date-time>
+            [showCalendarWeeks]="true" />
           @if (weeksDate(); as date) {
             <div class="selected-value">
               Selected: <strong>{{ date | date:'fullDate' }}</strong>
               <div class="week-number">Week {{ getWeekNumber(date) }} of {{ date | date:'yyyy' }}</div>
             </div>
           }
+        </div>
+        <div class="code-example">
+          <div class="code-title">💡 Template:</div>
+          <pre><code>&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [formControl]="date"&gt;
+&lt;owl-date-time #picker showCalendarWeeks /&gt;</code></pre>
         </div>
       </section>
 
@@ -122,12 +126,12 @@ bootstrapApplication(App, &#123;
           <label for="month-picker">Month:</label>
           <input
             id="month-picker"
-            [(ngModel)]="month"
+            [formControl]="monthControl"
             strictFormat
             [owlDateTime]="dt3"
             [owlDateTimeTrigger]="dt3"
             placeholder="Select a month">
-          <owl-date-time #dt3 pickerType="calendar" yearOnly></owl-date-time>
+          <owl-date-time #dt3 pickerType="calendar" yearOnly />
           @if (month()) {
             <div class="selected-value">
               Value: <strong>{{ month() | date:'medium' }}</strong>
@@ -136,8 +140,8 @@ bootstrapApplication(App, &#123;
         </div>
         <div class="code-example">
           <div class="code-title">💡 Template:</div>
-          <pre><code>&lt;input [owlDateTime]="picker" [(ngModel)]="month" strictFormat&gt;
-&lt;owl-date-time #picker pickerType="calendar" yearOnly&gt;&lt;/owl-date-time&gt;</code></pre>
+          <pre><code>&lt;input [owlDateTime]="picker" [formControl]="month" strictFormat&gt;
+&lt;owl-date-time #picker pickerType="calendar" yearOnly /&gt;</code></pre>
         </div>
       </section>
 
@@ -153,12 +157,12 @@ bootstrapApplication(App, &#123;
           <label for="year-picker">Year:</label>
           <input
             id="year-picker"
-            [(ngModel)]="year"
+            [formControl]="yearControl"
             strictFormat
             [owlDateTime]="dt4"
             [owlDateTimeTrigger]="dt4"
             placeholder="Select a year">
-          <owl-date-time #dt4 pickerType="calendar" multiyearOnly></owl-date-time>
+          <owl-date-time #dt4 pickerType="calendar" multiyearOnly />
           @if (year()) {
             <div class="selected-value">
               Value: <strong>{{ year() | date:'medium' }}</strong>
@@ -167,8 +171,8 @@ bootstrapApplication(App, &#123;
         </div>
         <div class="code-example">
           <div class="code-title">💡 Template:</div>
-          <pre><code>&lt;input [owlDateTime]="picker" [(ngModel)]="year" strictFormat&gt;
-&lt;owl-date-time #picker pickerType="calendar" multiyearOnly&gt;&lt;/owl-date-time&gt;</code></pre>
+          <pre><code>&lt;input [owlDateTime]="picker" [formControl]="year" strictFormat&gt;
+&lt;owl-date-time #picker pickerType="calendar" multiyearOnly /&gt;</code></pre>
         </div>
       </section>
 
@@ -180,7 +184,7 @@ bootstrapApplication(App, &#123;
           <label for="combined">Combined options picker:</label>
           <input
             id="combined"
-            [(ngModel)]="combinedDate"
+            [formControl]="combinedDateControl"
             [min]="minDate()"
             [max]="maxDate()"
             [owlDateTimeFilter]="weekdayFilter"
@@ -197,8 +201,7 @@ bootstrapApplication(App, &#123;
             [stepSecond]="30"
             [firstDayOfWeek]="1"
             [showCalendarWeeks]="true"
-            [hideOtherMonths]="true">
-          </owl-date-time>
+            [hideOtherMonths]="true" />
           @if (combinedDate()) {
             <div class="selected-value">
               Selected: <strong>{{ combinedDate() | date:'full' }}</strong>
@@ -218,6 +221,14 @@ bootstrapApplication(App, &#123;
             <li>✅ Weekdays only filter</li>
             <li>✅ Min/Max date restrictions</li>
           </ul>
+        </div>
+        <div class="code-example">
+          <div class="code-title">💡 Template:</div>
+          <pre><code>&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [min]="min" [max]="max"
+       [owlDateTimeFilter]="weekdaysOnly" [formControl]="dateTime"&gt;
+&lt;owl-date-time #picker pickerType="both" hour12Timer showSecondsTimer
+               [stepMinute]="15" [stepSecond]="30" [firstDayOfWeek]="1"
+               showCalendarWeeks hideOtherMonths /&gt;</code></pre>
         </div>
       </section>
 
@@ -554,11 +565,24 @@ bootstrapApplication(App, &#123;
 export class CustomOptions {
   DateView = DateView;
 
-  multiYearDate = signal<Date | null>(null);
-  weeksDate = signal<Date | null>(null);
-  month = signal<Date | null>(null);
-  year = signal<Date | null>(null);
-  combinedDate = signal<Date | null>(null);
+  readonly multiYearDateControl = new FormControl<Date | null>(null);
+  readonly multiYearDate = toSignal(this.multiYearDateControl.valueChanges, {
+    initialValue: this.multiYearDateControl.value
+  });
+  readonly weeksDateControl = new FormControl<Date | null>(null);
+  readonly weeksDate = toSignal(this.weeksDateControl.valueChanges, {
+    initialValue: this.weeksDateControl.value
+  });
+  readonly monthControl = new FormControl<Date | null>(null);
+  readonly month = toSignal(this.monthControl.valueChanges, {
+    initialValue: this.monthControl.value
+  });
+  readonly yearControl = new FormControl<Date | null>(null);
+  readonly year = toSignal(this.yearControl.valueChanges, { initialValue: this.yearControl.value });
+  readonly combinedDateControl = new FormControl<Date | null>(null);
+  readonly combinedDate = toSignal(this.combinedDateControl.valueChanges, {
+    initialValue: this.combinedDateControl.value
+  });
 
   minDate = signal<Date>(new Date());
   maxDate = signal<Date>(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000));

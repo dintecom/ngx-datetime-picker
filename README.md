@@ -76,7 +76,7 @@ Import the components and directives where they are used:
 
 ```typescript
 import { Component } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import {
   OwlDateTime,
   OwlDateTimeTrigger,
@@ -86,22 +86,22 @@ import {
 @Component({
   selector: 'app-example',
   imports: [
-    FormsModule,
+    ReactiveFormsModule,
     OwlDateTime,
     OwlDateTimeTrigger,
     OwlDateTimeInput
   ],
   template: `
     <input
-      [(ngModel)]="selectedDate"
+      [formControl]="selectedDate"
       [owlDateTime]="dt1"
       [owlDateTimeTrigger]="dt1"
       placeholder="Date Time">
-    <owl-date-time #dt1></owl-date-time>
+    <owl-date-time #dt1 />
   `
 })
 export class Example {
-  selectedDate = new Date();
+  readonly selectedDate = new FormControl<Date | null>(new Date());
 }
 ```
 
@@ -115,7 +115,7 @@ A separate trigger button:
 ```html
 <input [owlDateTime]="dt2" placeholder="Date Time" />
 <span [owlDateTimeTrigger]="dt2"><i class="fa fa-calendar"></i></span>
-<owl-date-time #dt2></owl-date-time>
+<owl-date-time #dt2 />
 ```
 
 The inputs are signal inputs, and so is the state read from the code:
@@ -307,7 +307,7 @@ export class ReportsPage {}
 
 ```html
 <!-- One picker -->
-<owl-date-time [stepMinute]="1"></owl-date-time>
+<owl-date-time [stepMinute]="1" />
 ```
 
 | Option               | Type                                        | Default           | Inputs it is the default of                                                                         |

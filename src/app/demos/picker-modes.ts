@@ -1,5 +1,6 @@
-import { Component, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import {
   OwlDateTime,
@@ -15,7 +16,7 @@ import {
 @Component({
   selector: 'app-picker-modes',
   imports: [
-    FormsModule,
+    ReactiveFormsModule,
     DatePipe,
     OwlDateTime,
     OwlDateTimeTrigger,
@@ -35,14 +36,13 @@ import {
           <label for="popup">Popup picker:</label>
           <input
             id="popup"
-            [(ngModel)]="popupDate"
+            [formControl]="popupDateControl"
             [owlDateTime]="dt1"
             [owlDateTimeTrigger]="dt1"
             placeholder="Click to open popup">
           <owl-date-time
             #dt1
-            [pickerMode]="'popup'">
-          </owl-date-time>
+            [pickerMode]="'popup'" />
           @if (popupDate()) {
             <div class="selected-value">
               Selected: <strong>{{ popupDate() | date:'full' }}</strong>
@@ -57,6 +57,12 @@ import {
             <li>Desktop applications</li>
           </ul>
         </div>
+        <div class="code-snippet">
+          <div class="code-title">Example:</div>
+          <pre><code>&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [formControl]="date"&gt;
+&lt;!-- 'popup' is the default --&gt;
+&lt;owl-date-time #picker pickerMode="popup" /&gt;</code></pre>
+        </div>
       </section>
 
       <!-- Dialog Mode -->
@@ -67,14 +73,13 @@ import {
           <label for="dialog">Dialog picker:</label>
           <input
             id="dialog"
-            [(ngModel)]="dialogDate"
+            [formControl]="dialogDateControl"
             [owlDateTime]="dt2"
             [owlDateTimeTrigger]="dt2"
             placeholder="Click to open dialog">
           <owl-date-time
             #dt2
-            [pickerMode]="'dialog'">
-          </owl-date-time>
+            [pickerMode]="'dialog'" />
           @if (dialogDate()) {
             <div class="selected-value">
               Selected: <strong>{{ dialogDate() | date:'full' }}</strong>
@@ -89,6 +94,11 @@ import {
             <li>Important date selections</li>
           </ul>
         </div>
+        <div class="code-snippet">
+          <div class="code-title">Example:</div>
+          <pre><code>&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [formControl]="date"&gt;
+&lt;owl-date-time #picker pickerMode="dialog" /&gt;</code></pre>
+        </div>
       </section>
 
       <!-- Inline Mode -->
@@ -98,9 +108,8 @@ import {
         <div class="inline-layout">
           <div class="inline-picker">
             <owl-date-time-inline
-              [(ngModel)]="inlineDate"
-              [pickerType]="'both'">
-            </owl-date-time-inline>
+              [formControl]="inlineDateControl"
+              [pickerType]="'both'" />
           </div>
           <div class="inline-result">
             <h4>Current Selection</h4>
@@ -132,6 +141,10 @@ import {
             <li>Scheduling interfaces</li>
           </ul>
         </div>
+        <div class="code-snippet">
+          <div class="code-title">Example:</div>
+          <pre><code>&lt;owl-date-time-inline pickerType="both" [formControl]="date" /&gt;</code></pre>
+        </div>
       </section>
 
       <!-- Custom Backdrop & Panel Classes -->
@@ -142,15 +155,14 @@ import {
           <label for="custom-style">Styled picker:</label>
           <input
             id="custom-style"
-            [(ngModel)]="styledDate"
+            [formControl]="styledDateControl"
             [owlDateTime]="dt3"
             [owlDateTimeTrigger]="dt3"
             placeholder="Click to see custom styling">
           <owl-date-time
             #dt3
             [backdropClass]="['custom-backdrop']"
-            [panelClass]="['custom-panel']">
-          </owl-date-time>
+            [panelClass]="['custom-panel']" />
           @if (styledDate()) {
             <div class="selected-value">
               Selected: <strong>{{ styledDate() | date:'full' }}</strong>
@@ -462,8 +474,20 @@ import {
   `]
 })
 export class PickerModes {
-  popupDate = signal<Date | null>(null);
-  dialogDate = signal<Date | null>(null);
-  inlineDate = signal<Date | null>(null);
-  styledDate = signal<Date | null>(null);
+  readonly popupDateControl = new FormControl<Date | null>(null);
+  readonly popupDate = toSignal(this.popupDateControl.valueChanges, {
+    initialValue: this.popupDateControl.value
+  });
+  readonly dialogDateControl = new FormControl<Date | null>(null);
+  readonly dialogDate = toSignal(this.dialogDateControl.valueChanges, {
+    initialValue: this.dialogDateControl.value
+  });
+  readonly inlineDateControl = new FormControl<Date | null>(null);
+  readonly inlineDate = toSignal(this.inlineDateControl.valueChanges, {
+    initialValue: this.inlineDateControl.value
+  });
+  readonly styledDateControl = new FormControl<Date | null>(null);
+  readonly styledDate = toSignal(this.styledDateControl.valueChanges, {
+    initialValue: this.styledDateControl.value
+  });
 }

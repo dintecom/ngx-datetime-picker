@@ -29,3 +29,16 @@ body {
     font-size: 1rem;
   }
 }
+
+// The code of a demo example: how the picker above it is set up
+.demo-code {
+  margin: 1rem 0 0;
+  padding: 1rem 1.25rem;
+  background: #263238;
+  color: #aed581;
+  border-radius: 6px;
+  overflow-x: auto;
+  font-family: 'Courier New', monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
