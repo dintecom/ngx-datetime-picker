@@ -2,6 +2,7 @@ import {
     afterNextRender,
     booleanAttribute,
     Component,
+    computed,
     ElementRef,
     inject,
     Injector,
@@ -10,10 +11,9 @@ import {
     viewChild
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { coerceNumberProperty } from '@angular/cdk/coercion';
 import { of, Subject, timer } from 'rxjs';
 import { debounce } from 'rxjs/operators';
-import { numberInput } from './date-time-base';
+import { hourOfDay, numberInput } from './date-time-base';
 import { OWL_DATE_TIME_OPTIONS } from './options';
 
 /** A box of the timer: the hours, the minutes or the seconds with the arrows to step them */
@@ -38,6 +38,12 @@ export class OwlTimerBox {
     readonly downBtnAriaLabel = input<string>();
 
     readonly downBtnDisabled = input<boolean>();
+
+    /** Whether the box is disabled: the typed text, the arrows, the arrow keys and the wheel */
+    readonly disabled = input(false, { transform: booleanAttribute });
+
+    /** Whether the box is the hour of the 12-hour clock: a typed hour is in the AM or the PM of the value */
+    readonly hour12Timer = input(false, { transform: booleanAttribute });
 
     /** The value the box shows when it is not the value itself: the hour of the 12-hour clock */
     readonly boxValue = input<number>();
@@ -69,6 +75,10 @@ export class OwlTimerBox {
     /** Emits the typed value */
     readonly inputChange = output<number>();
 
+    protected readonly upDisabled = computed(() => this.disabled() || !!this.upBtnDisabled());
+
+    protected readonly downDisabled = computed(() => this.disabled() || !!this.downBtnDisabled());
+
     private readonly valueInput = viewChild.required<ElementRef<HTMLInputElement>>('valueInput');
 
     /** The typed texts, applied after the debounce */
@@ -98,11 +108,7 @@ export class OwlTimerBox {
                 debounce(() => (this.inputDebounce() > 0 ? timer(this.inputDebounce()) : of(0))),
                 takeUntilDestroyed()
             )
-            .subscribe(text => {
-                if (text) {
-                    this.updateValueViaInput(coerceNumberProperty(text, 0));
-                }
-            });
+            .subscribe(text => this.updateValueViaInput(text));
     }
 
     /** With wrap, past the max goes to the min (59 → 0), otherwise carries over to the larger unit. */
@@ -130,16 +136,14 @@ export class OwlTimerBox {
     protected focusOut(text: string): void {
         this.hasFocus = false;
         this.editing = false;
-        if (text) {
-            this.updateValueViaInput(coerceNumberProperty(text, 0));
-        }
+        this.updateValueViaInput(text);
     }
 
     /** The wheel over the box steps the value instead of scrolling the page */
     protected handleWheel(event: WheelEvent): void {
-        if (event.deltaY < 0 && !this.upBtnDisabled()) {
+        if (event.deltaY < 0 && !this.upDisabled()) {
             this.upBtnClicked();
-        } else if (event.deltaY > 0 && !this.downBtnDisabled()) {
+        } else if (event.deltaY > 0 && !this.downDisabled()) {
             this.downBtnClicked();
         }
         event.preventDefault();
@@ -148,9 +152,9 @@ export class OwlTimerBox {
     /** The value the arrows step from: the typed number while it is not applied yet */
     private get stepBase(): number {
         if (this.editing) {
-            const typed = coerceNumberProperty(this.valueInput().nativeElement.value, NaN);
-            if (typed >= this.min() && typed <= this.max()) {
-                return typed;
+            const typed = this.parseTyped(this.valueInput().nativeElement.value);
+            if (typed !== null) {
+                return this.hour12Timer() ? hourOfDay(typed, (this.value() ?? 0) >= 12) : typed;
             }
         }
         return this.value() ?? this.min();
@@ -168,9 +172,20 @@ export class OwlTimerBox {
         }
     }
 
-    private updateValueViaInput(value: number): void {
-        if (value >= this.min() && value <= this.max()) {
-            this.inputChange.emit(value);
+    private updateValueViaInput(text: string): void {
+        const typed = this.parseTyped(text);
+        if (typed !== null) {
+            this.inputChange.emit(typed);
         }
+    }
+
+    /** The typed number between the min and the max, null for other text: a letter does not give 0 */
+    private parseTyped(text: string): number | null {
+        const trimmed = text.trim();
+        if (!/^\d+$/.test(trimmed)) {
+            return null;
+        }
+        const value = Number(trimmed);
+        return value >= this.min() && value <= this.max() ? value : null;
     }
 }

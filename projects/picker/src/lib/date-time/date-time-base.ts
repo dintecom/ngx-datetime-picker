@@ -32,6 +32,21 @@ export type DateViewType = (typeof DateView)[keyof typeof DateView];
 export type DateView = DateViewType;
 
 /**
+ * The hour of the day for an hour of the 12-hour clock typed in the morning or the afternoon: 12 is noon or midnight.
+ * Other hours are taken as they are.
+ * @docs-private
+ */
+export function hourOfDay(hours: number, isPM: boolean): number {
+    if (isPM && hours >= 1 && hours <= 11) {
+        return hours + 12;
+    }
+    if (!isPM && hours === 12) {
+        return 0;
+    }
+    return hours;
+}
+
+/**
  * The transform of a number input: a value that is not a number gives the fallback.
  * @docs-private
  */

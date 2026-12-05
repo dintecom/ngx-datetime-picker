@@ -1,7 +1,7 @@
 import { booleanAttribute, Component, computed, forwardRef, inject, input, model } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { OwlDateTimeIntl } from './date-time-intl';
-import { numberInput } from './date-time-base';
+import { hourOfDay, numberInput } from './date-time-base';
 import { OWL_DATE_TIME_OPTIONS } from './options';
 import { OwlTimerBox } from './timer-box';
 
@@ -61,14 +61,7 @@ export class OwlHourInput implements ControlValueAccessor {
 
     /** Sets the typed hour: in the hour12Timer mode it is an hour of the 12-hour clock */
     setValueViaInput(hours: number): void {
-        if (this.hour12Timer()) {
-            if (this.isPM() && hours >= 1 && hours <= 11) {
-                hours += 12;
-            } else if (!this.isPM() && hours === 12) {
-                hours = 0;
-            }
-        }
-        this.commitValue(hours);
+        this.commitValue(this.hour12Timer() ? hourOfDay(hours, this.isPM()) : hours);
     }
 
     /** Sets the hour the arrows step to: past the max it is the min, past the min it is the max */

@@ -12,7 +12,7 @@ import {
 import { OwlDateTimeIntl } from './date-time-intl';
 import { injectDateTimeAdapter } from './adapter/date-time-adapter';
 import { OwlTimerBox } from './timer-box';
-import { dateInput, numberInput } from './date-time-base';
+import { dateInput, hourOfDay, numberInput } from './date-time-base';
 import { OWL_DATE_TIME_OPTIONS } from './options';
 
 /** The timer of a picker: the boxes of the hours, the minutes and the seconds, and the AM/PM button */
@@ -110,14 +110,7 @@ export class OwlTimer<T> {
 
     /** Sets the hour typed into the box: in the hour12Timer mode it is an hour of the 12-hour clock */
     setHourValueViaInput(hours: number): void {
-        const hour12Timer = this.hour12Timer();
-        if (hour12Timer && this.isPM() && hours >= 1 && hours <= 11) {
-            hours = hours + 12;
-        } else if (hour12Timer && !this.isPM() && hours === 12) {
-            hours = 0;
-        }
-
-        this.setHourValue(hours);
+        this.setHourValue(this.hour12Timer() ? hourOfDay(hours, this.isPM()) : hours);
     }
 
     setHourValue(hours: number): void {

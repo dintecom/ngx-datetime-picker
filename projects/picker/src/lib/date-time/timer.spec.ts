@@ -1,11 +1,19 @@
 import { Component, DebugElement, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { dispatchFakeEvent, FEB, JAN, OWL_DATE_TIME_IMPORTS } from '../../test-helpers';
+import { dispatchFakeEvent, dispatchKeyboardEvent, FEB, JAN, OWL_DATE_TIME_IMPORTS } from '../../test-helpers';
 import { provideOwlNativeDateTime } from './adapter/provide-native-date-time';
 import { OwlDateTimeIntl } from './date-time-intl';
 import { OwlHourInput } from './hour-input';
 import { OwlTimer } from './timer';
+
+
+/** Types the text into the box of the timer, as the user does */
+function typeInto(input: HTMLInputElement, text: string): void {
+    dispatchFakeEvent(input, 'focusin');
+    input.value = text;
+    dispatchFakeEvent(input, 'input');
+}
 
 describe('OwlTimer', () => {
     beforeEach(() => {
@@ -348,6 +356,36 @@ describe('OwlTimer', () => {
 
             await fixture.whenStable();
         });
+
+        it('should ignore a typed letter', () => {
+            vi.spyOn(testComponent, 'handleSelectedChange');
+            const [hourCell, minuteCell] = timerElement.querySelectorAll<HTMLInputElement>('.owl-dt-timer-input');
+
+            typeInto(minuteCell, 'x');
+            fixture.detectChanges();
+            dispatchFakeEvent(minuteCell, 'focusout');
+            typeInto(hourCell, 'x');
+            fixture.detectChanges();
+            dispatchFakeEvent(hourCell, 'focusout');
+            fixture.detectChanges();
+
+            expect(testComponent.handleSelectedChange).not.toHaveBeenCalled();
+            expect(hourCell.value).toBe('12');
+            expect(minuteCell.value).toBe('30');
+        });
+
+        it('should step a typed hour in the PM of the value in the hour12Timer mode', () => {
+            testComponent.hour12Timer.set(true);
+            testComponent.pickerMoment.set(new Date(2018, JAN, 31, 19, 0, 0));
+            fixture.detectChanges();
+            const hourCell = timerElement.querySelector<HTMLInputElement>('.owl-dt-timer-input')!;
+
+            typeInto(hourCell, '3');
+            dispatchKeyboardEvent(hourCell, 'keydown', 'ArrowUp');
+            fixture.detectChanges();
+
+            expect(testComponent.pickerMoment()).toEqual(new Date(2018, JAN, 31, 16, 0, 0));
+        });
     });
 
     describe('hour input', () => {
@@ -375,6 +413,40 @@ describe('OwlTimer', () => {
             const morning = createHourInput(9, true);
             morning.setValueViaInput(12);
             expect(morning.value()).toBe(0);
+        });
+
+        it('should step a typed hour in the PM of the value in the hour12Timer mode', () => {
+            const fixture = TestBed.createComponent(OwlHourInput);
+            fixture.componentRef.setInput('hour12Timer', true);
+            fixture.componentRef.setInput('value', 19);
+            fixture.detectChanges();
+            const hourCell = fixture.nativeElement.querySelector('.owl-dt-timer-input');
+
+            typeInto(hourCell, '3');
+            dispatchKeyboardEvent(hourCell, 'keydown', 'ArrowUp');
+            fixture.detectChanges();
+
+            expect(fixture.componentInstance.value()).toBe(16);
+        });
+
+        it('should disable the typed text, the arrows, the wheel and the AM/PM button when disabled', () => {
+            const fixture = TestBed.createComponent(OwlHourInput);
+            fixture.componentRef.setInput('hour12Timer', true);
+            fixture.componentRef.setInput('value', 9);
+            fixture.componentRef.setInput('disabled', true);
+            fixture.detectChanges();
+            const element: HTMLElement = fixture.nativeElement;
+            const hourCell = element.querySelector<HTMLInputElement>('.owl-dt-timer-input')!;
+
+            expect(hourCell.disabled).toBe(true);
+            for (const button of element.querySelectorAll('button')) {
+                expect(button.disabled).toBe(true);
+            }
+
+            hourCell.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, cancelable: true }));
+            fixture.detectChanges();
+
+            expect(fixture.componentInstance.value()).toBe(9);
         });
 
         it('should go from the max to the min and back with the arrows', () => {
