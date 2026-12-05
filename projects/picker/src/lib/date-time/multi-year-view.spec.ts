@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { OwlDateTimeIntl } from './date-time-intl';
 import { provideOwlNativeDateTime } from './adapter/provide-native-date-time';
-import { JAN, OWL_DATE_TIME_IMPORTS } from '../../test-helpers';
+import { DEC, JAN, JUL, JUN, OWL_DATE_TIME_IMPORTS } from '../../test-helpers';
 import {
     Component,
     DebugElement,
@@ -21,7 +21,8 @@ describe('OwlMultiYearView', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
     imports: [StandardMultiYearView,
-        MultiYearViewWithDateFilter],
+        MultiYearViewWithDateFilter,
+        MultiYearViewWithMinDate],
     providers: [provideOwlNativeDateTime(), OwlDateTimeIntl, provideOwlDateTime({ multiYear: { yearRows: YEAR_ROWS, yearsPerRow: YEARS_PER_ROW } }),]
 }).compileComponents();
     });
@@ -274,6 +275,110 @@ describe('OwlMultiYearView', () => {
             );
         });
     });
+
+    describe('multi-years view with a min date', () => {
+        let fixture: ComponentFixture<MultiYearViewWithMinDate>;
+        let testComponent: MultiYearViewWithMinDate;
+        let multiYearViewElement: HTMLElement;
+
+        const cell = (year: number) => multiYearViewElement.querySelector(`[aria-label="${year}"]`)!;
+        const isDisabled = (year: number) => cell(year).classList.contains('owl-dt-calendar-cell-disabled');
+
+        beforeEach(() => {
+            fixture = TestBed.createComponent(MultiYearViewWithMinDate);
+            fixture.detectChanges();
+
+            testComponent = fixture.componentInstance;
+            multiYearViewElement = fixture.debugElement.query(By.directive(OwlMultiYearView)).nativeElement;
+        });
+
+        it('should enable the year of the min date when one of its days is selectable', () => {
+            expect(isDisabled(2017)).toBe(true);
+            expect(isDisabled(2018)).toBe(false);
+        });
+
+        it('should disable the year in multiyearOnly when its January 1 is before the min date', () => {
+            testComponent.multiyearOnly.set(true);
+            fixture.detectChanges();
+
+            expect(isDisabled(2018)).toBe(true);
+            expect(isDisabled(2019)).toBe(false);
+        });
+
+        it('should enable the year of the max date in multiyearOnly: its January 1 is selectable', () => {
+            testComponent.maxDate.set(new Date(2019, JUN, 15));
+            testComponent.multiyearOnly.set(true);
+            fixture.detectChanges();
+
+            expect(isDisabled(2019)).toBe(false);
+            expect(isDisabled(2020)).toBe(true);
+        });
+
+        it('should enable the year in yearOnly when the first day of one of its months is between the min and the max dates', () => {
+            testComponent.minDate.set(new Date(2018, JUN, 15));
+            testComponent.maxDate.set(new Date(2018, JUN, 30));
+            testComponent.yearOnly.set(true);
+            fixture.detectChanges();
+            expect(isDisabled(2018)).toBe(true);
+
+            testComponent.maxDate.set(new Date(2018, JUL, 1));
+            fixture.detectChanges();
+            expect(isDisabled(2018)).toBe(false);
+        });
+
+        it('should disable the year in yearOnly when the first days of all its months are before the min date', () => {
+            testComponent.minDate.set(new Date(2018, DEC, 15));
+            fixture.detectChanges();
+            expect(isDisabled(2018)).toBe(false);
+
+            testComponent.yearOnly.set(true);
+            fixture.detectChanges();
+            expect(isDisabled(2018)).toBe(true);
+            expect(isDisabled(2019)).toBe(false);
+        });
+
+        it('should not count the filtered days before the min date', () => {
+            // The filter passes only the days of January, the min date is in June
+            testComponent.dateFilter.set((date: Date) => date.getMonth() === JAN);
+            fixture.detectChanges();
+
+            expect(isDisabled(2018)).toBe(true);
+            expect(isDisabled(2019)).toBe(false);
+        });
+
+        it('should not select a disabled year on click', () => {
+            dispatchMouseEvent(cell(2017), 'click');
+            fixture.detectChanges();
+
+            expect(testComponent.yearSelected).not.toHaveBeenCalled();
+            expect(testComponent.selectedChange).not.toHaveBeenCalled();
+
+            dispatchMouseEvent(cell(2019), 'click');
+            fixture.detectChanges();
+
+            expect(testComponent.yearSelected).toHaveBeenCalledWith(new Date(2019, JAN, 1));
+            expect(testComponent.selectedChange).toHaveBeenCalledTimes(1);
+        });
+
+        it('should not select a disabled year on enter', () => {
+            testComponent.multiyearOnly.set(true);
+            fixture.detectChanges();
+            const calendarBodyEl = multiYearViewElement.querySelector('.owl-dt-calendar-body');
+
+            dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'Enter');
+            fixture.detectChanges();
+
+            expect(testComponent.yearSelected).not.toHaveBeenCalled();
+            expect(testComponent.selectedChange).not.toHaveBeenCalled();
+
+            testComponent.pickerMoment.set(new Date(2019, JUN, 20));
+            fixture.detectChanges();
+            dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'Enter');
+            fixture.detectChanges();
+
+            expect(testComponent.yearSelected).toHaveBeenCalledWith(new Date(2019, JAN, 1));
+        });
+    });
 });
 
 @Component({
@@ -307,4 +412,29 @@ class MultiYearViewWithDateFilter {
     dateFilter(date: Date) {
         return date.getFullYear() !== 2018;
     }
+}
+
+@Component({
+    template: `
+        <owl-date-time-multi-year-view
+                [pickerMoment]="pickerMoment()"
+                [minDate]="minDate()"
+                [maxDate]="maxDate()"
+                [yearOnly]="yearOnly()"
+                [multiyearOnly]="multiyearOnly()"
+                [dateFilter]="dateFilter()"
+                (yearSelected)="yearSelected($event)"
+                (selectedChange)="selectedChange($event)" />
+    `,
+    imports: [OWL_DATE_TIME_IMPORTS]
+})
+class MultiYearViewWithMinDate {
+    readonly pickerMoment = signal(new Date(2018, JUN, 20));
+    readonly minDate = signal(new Date(2018, JUN, 15));
+    readonly maxDate = signal<Date | null>(null);
+    readonly yearOnly = signal(false);
+    readonly multiyearOnly = signal(false);
+    readonly dateFilter = signal<((date: Date) => boolean) | null>(null);
+    readonly yearSelected = vi.fn();
+    readonly selectedChange = vi.fn();
 }

@@ -15,7 +15,8 @@ describe('OwlYearView', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
     imports: [StandardYearView,
-        YearViewWithDateFilter],
+        YearViewWithDateFilter,
+        YearViewWithMinDate],
     providers: [provideOwlNativeDateTime(), OwlDateTimeIntl]
 }).compileComponents();
     });
@@ -319,6 +320,88 @@ describe('OwlYearView', () => {
             );
         });
     });
+
+    describe('year view with a min date', () => {
+        let fixture: ComponentFixture<YearViewWithMinDate>;
+        let testComponent: YearViewWithMinDate;
+        let yearViewElement: HTMLElement;
+
+        const cell = (label: string) => yearViewElement.querySelector(`[aria-label="${label}"]`)!;
+        const isDisabled = (label: string) => cell(label).classList.contains('owl-dt-calendar-cell-disabled');
+
+        beforeEach(() => {
+            fixture = TestBed.createComponent(YearViewWithMinDate);
+            fixture.detectChanges();
+
+            testComponent = fixture.componentInstance;
+            yearViewElement = fixture.debugElement.query(By.directive(OwlYearView)).nativeElement;
+        });
+
+        it('should enable the month of the min date when one of its days is selectable', () => {
+            expect(isDisabled('February 2018')).toBe(true);
+            expect(isDisabled('March 2018')).toBe(false);
+        });
+
+        it('should disable the month in yearOnly when its first day is before the min date', () => {
+            testComponent.yearOnly.set(true);
+            fixture.detectChanges();
+
+            expect(isDisabled('March 2018')).toBe(true);
+            expect(isDisabled('April 2018')).toBe(false);
+        });
+
+        it('should enable the month of the max date in yearOnly: its first day is selectable', () => {
+            testComponent.maxDate.set(new Date(2018, SEP, 15));
+            testComponent.yearOnly.set(true);
+            fixture.detectChanges();
+
+            expect(isDisabled('September 2018')).toBe(false);
+            expect(isDisabled('October 2018')).toBe(true);
+        });
+
+        it('should disable the months in yearOnly when the filter rejects their first day', () => {
+            testComponent.dateFilter.set((date: Date) => date.getDate() !== 1);
+            fixture.detectChanges();
+            expect(isDisabled('May 2018')).toBe(false);
+
+            testComponent.yearOnly.set(true);
+            fixture.detectChanges();
+            expect(isDisabled('May 2018')).toBe(true);
+        });
+
+        it('should not select a disabled month on click', () => {
+            dispatchMouseEvent(cell('February 2018'), 'click');
+            fixture.detectChanges();
+
+            expect(testComponent.monthSelected).not.toHaveBeenCalled();
+            expect(testComponent.selectedChange).not.toHaveBeenCalled();
+
+            dispatchMouseEvent(cell('April 2018'), 'click');
+            fixture.detectChanges();
+
+            expect(testComponent.monthSelected).toHaveBeenCalledWith(new Date(2018, APR, 1));
+            expect(testComponent.selectedChange).toHaveBeenCalledTimes(1);
+        });
+
+        it('should not select a disabled month on enter', () => {
+            testComponent.yearOnly.set(true);
+            fixture.detectChanges();
+            const calendarBodyEl = yearViewElement.querySelector('.owl-dt-calendar-body');
+
+            dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'Enter');
+            fixture.detectChanges();
+
+            expect(testComponent.monthSelected).not.toHaveBeenCalled();
+            expect(testComponent.selectedChange).not.toHaveBeenCalled();
+
+            testComponent.pickerMoment.set(new Date(2018, APR, 20));
+            fixture.detectChanges();
+            dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'Enter');
+            fixture.detectChanges();
+
+            expect(testComponent.monthSelected).toHaveBeenCalledWith(new Date(2018, APR, 1));
+        });
+    });
 });
 
 @Component({
@@ -352,4 +435,27 @@ class YearViewWithDateFilter {
     dateFilter(date: Date) {
         return date.getMonth() !== FEB;
     }
+}
+
+@Component({
+    template: `
+        <owl-date-time-year-view
+                [pickerMoment]="pickerMoment()"
+                [minDate]="minDate()"
+                [maxDate]="maxDate()"
+                [yearOnly]="yearOnly()"
+                [dateFilter]="dateFilter()"
+                (monthSelected)="monthSelected($event)"
+                (selectedChange)="selectedChange($event)" />
+    `,
+    imports: [OWL_DATE_TIME_IMPORTS]
+})
+class YearViewWithMinDate {
+    readonly pickerMoment = signal(new Date(2018, MAR, 20));
+    readonly minDate = signal(new Date(2018, MAR, 15));
+    readonly maxDate = signal<Date | null>(null);
+    readonly yearOnly = signal(false);
+    readonly dateFilter = signal<((date: Date) => boolean) | null>(null);
+    readonly monthSelected = vi.fn();
+    readonly selectedChange = vi.fn();
 }

@@ -1,4 +1,5 @@
 import {
+    booleanAttribute,
     Component,
     computed,
     inject,
@@ -57,6 +58,12 @@ export class OwlMultiYearView<T> {
 
     /** The maximum selectable date. */
     readonly maxDate = input<T | null, unknown>(null, { transform: this.toDate });
+
+    /** Whether the picker selects a month: a year is enabled when the first day of one of its months is selectable */
+    readonly yearOnly = input(false, { transform: booleanAttribute });
+
+    /** Whether the picker selects a year: a year cell is enabled when its January 1 is selectable */
+    readonly multiyearOnly = input(false, { transform: booleanAttribute });
 
     /** Emits the picker moment in the selected year */
     readonly selectedChange = output<T>();
@@ -142,7 +149,9 @@ export class OwlMultiYearView<T> {
     );
 
     selectCalendarCell(cell: CalendarCell): void {
-        this.selectYear(cell.value);
+        if (cell.enabled) {
+            this.selectYear(cell.value);
+        }
     }
 
     private selectYear(year: number): void {
@@ -223,8 +232,10 @@ export class OwlMultiYearView<T> {
                 break;
 
             case 'Enter':
-                this.selectYear(year);
-                this.keyboardEnter.emit();
+                if (this.isYearEnabled(year)) {
+                    this.selectYear(year);
+                    this.keyboardEnter.emit();
+                }
                 break;
 
             default:
@@ -246,31 +257,54 @@ export class OwlMultiYearView<T> {
     }
 
     private isYearEnabled(year: number): boolean {
+        const adapter = this.dateTimeAdapter;
         const minDate = this.minDate();
         const maxDate = this.maxDate();
-        const dateFilter = this.dateFilter();
 
-        // disable if the year is greater than maxDate lower than minDate
-        if (year === undefined || year === null ||
-            (maxDate && year > this.dateTimeAdapter.getYear(maxDate)) ||
-            (minDate && year < this.dateTimeAdapter.getYear(minDate))) {
+        if ((maxDate && year > adapter.getYear(maxDate)) || (minDate && year < adapter.getYear(minDate))) {
             return false;
         }
 
-        // enable if it reaches here and there's no filter defined
-        if (!dateFilter) {
+        const firstDate = adapter.createDate(year, 0, 1);
+
+        // In multiyearOnly the picked year is its January 1
+        if (this.multiyearOnly()) {
+            return this.isDateEnabled(firstDate);
+        }
+
+        // In yearOnly the picked month is its first day
+        if (this.yearOnly()) {
+            for (let month = 0; month < 12; month++) {
+                if (this.isDateEnabled(adapter.createDate(year, month, 1))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Without a filter a year between the years of the min and the max dates has selectable days
+        if (!this.dateFilter()) {
             return true;
         }
 
-        // If any date in the year is enabled count the year as enabled.
-        for (let date = this.dateTimeAdapter.createDate(year, 0, 1); this.dateTimeAdapter.getYear(date) === year;
-             date = this.dateTimeAdapter.addCalendarDays(date, 1)) {
-            if (dateFilter(date)) {
+        for (let date = firstDate; adapter.getYear(date) === year; date = adapter.addCalendarDays(date, 1)) {
+            if (this.isDateEnabled(date)) {
                 return true;
             }
         }
-
         return false;
+    }
+
+    private isDateEnabled(date: T): boolean {
+        const dateFilter = this.dateFilter();
+        const minDate = this.minDate();
+        const maxDate = this.maxDate();
+        return (
+            !!date &&
+            (!dateFilter || dateFilter(date)) &&
+            (!minDate || this.dateTimeAdapter.compare(date, minDate) >= 0) &&
+            (!maxDate || this.dateTimeAdapter.compare(date, maxDate) <= 0)
+        );
     }
 
     private isSameYearList(date1: T, date2: T): boolean {

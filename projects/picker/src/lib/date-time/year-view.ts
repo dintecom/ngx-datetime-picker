@@ -1,4 +1,5 @@
 import {
+    booleanAttribute,
     Component,
     computed,
     input,
@@ -59,6 +60,9 @@ export class OwlYearView<T> {
     /** The maximum selectable date. */
     readonly maxDate = input<T | null, unknown>(null, { transform: this.toDate });
 
+    /** Whether the picker selects a month: a month cell is enabled when its first day is selectable */
+    readonly yearOnly = input(false, { transform: booleanAttribute });
+
     /** Emits the picker moment in the selected month */
     readonly selectedChange = output<T>();
 
@@ -118,7 +122,9 @@ export class OwlYearView<T> {
     });
 
     selectCalendarCell(cell: CalendarCell): void {
-        this.selectMonth(cell.value);
+        if (cell.enabled) {
+            this.selectMonth(cell.value);
+        }
     }
 
     private selectMonth(month: number): void {
@@ -188,8 +194,10 @@ export class OwlYearView<T> {
 
             // Select current month
             case 'Enter':
-                this.selectMonth(adapter.getMonth(moment));
-                this.keyboardEnter.emit();
+                if (this.isMonthEnabled(adapter.getYear(moment), adapter.getMonth(moment))) {
+                    this.selectMonth(adapter.getMonth(moment));
+                    this.keyboardEnter.emit();
+                }
                 break;
             default:
                 return;
@@ -220,28 +228,32 @@ export class OwlYearView<T> {
     }
 
     private isMonthEnabled(year: number, month: number): boolean {
-        const dateFilter = this.dateFilter();
-        const minDate = this.minDate();
-        const maxDate = this.maxDate();
+        const adapter = this.dateTimeAdapter;
+        const firstDate = adapter.createDate(year, month, 1);
 
-        // If any date in the month is selectable,
-        // we count the month as enable
-        for (
-            let date = this.dateTimeAdapter.createDate(year, month, 1);
-            this.dateTimeAdapter.getMonth(date) === month;
-            date = this.dateTimeAdapter.addCalendarDays(date, 1)
-        ) {
-            if (
-                !!date &&
-                (!dateFilter || dateFilter(date)) &&
-                (!minDate || this.dateTimeAdapter.compare(date, minDate) >= 0) &&
-                (!maxDate || this.dateTimeAdapter.compare(date, maxDate) <= 0)
-            ) {
+        // In yearOnly the picked month is its first day
+        if (this.yearOnly()) {
+            return this.isDateEnabled(firstDate);
+        }
+
+        for (let date = firstDate; adapter.getMonth(date) === month; date = adapter.addCalendarDays(date, 1)) {
+            if (this.isDateEnabled(date)) {
                 return true;
             }
         }
-
         return false;
+    }
+
+    private isDateEnabled(date: T): boolean {
+        const dateFilter = this.dateFilter();
+        const minDate = this.minDate();
+        const maxDate = this.maxDate();
+        return (
+            !!date &&
+            (!dateFilter || dateFilter(date)) &&
+            (!minDate || this.dateTimeAdapter.compare(date, minDate) >= 0) &&
+            (!maxDate || this.dateTimeAdapter.compare(date, maxDate) <= 0)
+        );
     }
 
     /**
