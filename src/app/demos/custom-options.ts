@@ -268,8 +268,8 @@ bootstrapApplication(App, &#123;
           </div>
           <div class="ref-row">
             <div class="ref-cell"><code>hour12Timer</code></div>
-            <div class="ref-cell">boolean</div>
-            <div class="ref-cell">12-hour format (AM/PM)</div>
+            <div class="ref-cell">boolean | null</div>
+            <div class="ref-cell">12-hour clock (AM/PM) of the timer and the input, null takes it from the locale</div>
           </div>
           <div class="ref-row">
             <div class="ref-cell"><code>stepHour</code></div>

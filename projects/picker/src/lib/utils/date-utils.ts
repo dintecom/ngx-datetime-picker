@@ -297,7 +297,23 @@ function toLatinDigits(
 }
 
 /** The week info of Intl.Locale: the browsers have it, the ES2022 lib of TypeScript does not */
-type LocaleWithWeekInfo = Intl.Locale & { getWeekInfo(): { firstDay: number } };
+interface WeekInfo {
+    /** The first day of the week, from 1 (Monday) to 7 (Sunday) */
+    firstDay: number;
+    /** The days of the year that the week 1 has at least: the browsers no longer give it */
+    minimalDays?: number;
+}
+type LocaleWithWeekInfo = Intl.Locale & { getWeekInfo(): WeekInfo };
+
+/**
+ * The regions where the week 1 has at least 4 days of the year, as in ISO 8601: the minDays of the week data
+ * of CLDR. The week 1 of the other regions is the week of January 1.
+ */
+const FOUR_DAY_FIRST_WEEK_REGIONS = new Set([
+    'AD', 'AN', 'AT', 'AX', 'BE', 'BG', 'CH', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FJ', 'FO', 'FR',
+    'GB', 'GF', 'GG', 'GI', 'GP', 'GR', 'HU', 'IE', 'IM', 'IS', 'IT', 'JE', 'LI', 'LT', 'LU', 'MC',
+    'MQ', 'NL', 'NO', 'PL', 'PT', 'RE', 'RU', 'SE', 'SJ', 'SK', 'SM', 'VA'
+]);
 
 /**
  * The first day of the week of the locale, from the week info of Intl: 0 is Sunday, 6 is Saturday.
@@ -313,11 +329,78 @@ export function getFirstDayOfWeek(locale: string): number {
     }
 }
 
-/** The ISO 8601 week number of the date: the week with the first Thursday of the year is the week 1 */
-export function getIsoWeek(year: number, month: number, date: number): number {
-    const thursday = new Date(Date.UTC(year, month, date));
-    // The Thursday of the week of the date, Sunday is the day 7 of the week
-    thursday.setUTCDate(thursday.getUTCDate() + 4 - (thursday.getUTCDay() || 7));
-    const yearStart = Date.UTC(thursday.getUTCFullYear(), 0, 1);
-    return Math.ceil(((thursday.getTime() - yearStart) / 86_400_000 + 1) / 7);
+/**
+ * The days of the year that the week 1 has at least in the locale: 4 for ISO 8601 (de, fr),
+ * 1 for the week of January 1 (en-US). Intl took it out of the week info, so it comes from the region
+ * of the locale, unless the browser still gives it. 1 for a text that is not a locale.
+ */
+export function getMinimalDaysInFirstWeek(locale: string): number {
+    try {
+        const intlLocale = new Intl.Locale(locale);
+        const { minimalDays } = (intlLocale as LocaleWithWeekInfo).getWeekInfo();
+        if (minimalDays) {
+            return minimalDays;
+        }
+        return FOUR_DAY_FIRST_WEEK_REGIONS.has(intlLocale.maximize().region ?? '') ? 4 : 1;
+    } catch {
+        return 1;
+    }
+}
+
+/**
+ * The name of the morning or the afternoon of the 12-hour clock in the locale, from Intl:
+ * AM and PM in English, ص and م in Arabic. AM and PM for a text that is not a locale.
+ */
+export function getDayPeriodName(locale: string, isPM: boolean): string {
+    try {
+        const parts = new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true, timeZone: 'UTC' })
+            .formatToParts(new Date(Date.UTC(2017, 0, 1, isPM ? 13 : 1)));
+        // Without the directionality characters, as in the text of the input
+        const name = parts.find(part => part.type === 'dayPeriod')?.value.replace(/[\u200e\u200f\u061c]/g, '');
+        if (name) {
+            return name;
+        }
+    } catch {
+        // Not a locale
+    }
+    return isPM ? 'PM' : 'AM';
+}
+
+/** Whether the locale has the 12-hour clock, from the hour cycle of Intl. The 24-hour one for a text that is not a locale. */
+export function isHour12Locale(locale: string): boolean {
+    try {
+        const { hourCycle } = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions();
+        return hourCycle === 'h11' || hourCycle === 'h12';
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * The number of the week of the date in its year. The weeks start on the first day (0 is Sunday),
+ * the week 1 is the first one that has at least minimalDays days of the year:
+ * ISO 8601 is Monday and 4 days, the US is Sunday and 1 day. A week of the end of December
+ * may be the week 1 of the next year, a week of the start of January the last one of the year before.
+ */
+export function getWeekNumber(
+    year: number,
+    month: number,
+    date: number,
+    firstDay: number,
+    minimalDays: number
+): number {
+    const day = 86_400_000;
+    const time = Date.UTC(year, month, date);
+    const weekStart = time - ((new Date(time).getUTCDay() - firstDay + 7) % 7) * day;
+    const firstWeekStart = (weekYear: number) => {
+        const january1 = Date.UTC(weekYear, 0, 1);
+        const daysBefore = (new Date(january1).getUTCDay() - firstDay + 7) % 7;
+        // The week of January 1 is the week 1 when it has enough days of the year
+        return january1 - daysBefore * day + (7 - daysBefore >= minimalDays ? 0 : 7 * day);
+    };
+    let weekYear = year + 1;
+    while (weekStart < firstWeekStart(weekYear)) {
+        weekYear--;
+    }
+    return Math.round((weekStart - firstWeekStart(weekYear)) / (7 * day)) + 1;
 }

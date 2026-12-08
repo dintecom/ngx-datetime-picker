@@ -2,7 +2,7 @@
     [upBtnAriaLabel]="upBtnAriaLabel()"
     [downBtnAriaLabel]="downBtnAriaLabel()"
     [disabled]="disabled()"
-    [hour12Timer]="hour12Timer()"
+    [hour12Timer]="hour12Clock()"
     [boxValue]="boxValue()"
     [value]="value()"
     [min]="0"
@@ -13,7 +13,7 @@
     (valueChange)="setValue($event)"
 />
 
-@if (hour12Timer()) {
+@if (hour12Clock()) {
     <div class="owl-dt-timer-hour12">
         <button
             class="owl-dt-control-button owl-dt-timer-hour12-box"

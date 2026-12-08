@@ -16,7 +16,8 @@ describe('OwlMonthView', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
     imports: [StandardMonthView,
-        MonthViewWithDateFilter],
+        MonthViewWithDateFilter,
+        MonthViewWithWeekNumbers],
     providers: [provideOwlNativeDateTime(), OwlDateTimeIntl]
 }).compileComponents();
     });
@@ -325,6 +326,32 @@ describe('OwlMonthView', () => {
             expect(weekdayCellsUs[0].getAttribute('aria-label')).toBe('Sunday');
         });
     });
+
+    describe('month view with the week numbers', () => {
+        let fixture: ComponentFixture<MonthViewWithWeekNumbers>;
+
+        const weekNumbers = () => [...fixture.nativeElement.querySelectorAll('.week-number li')]
+            .map((item: HTMLElement) => item.textContent.trim());
+
+        beforeEach(() => {
+            fixture = TestBed.createComponent(MonthViewWithWeekNumbers);
+            fixture.detectChanges();
+        });
+
+        it('should number the rows by the weeks of the locale: Sunday and the week of January 1 for en-US', () => {
+            // The first row of January 2026 starts on Sunday, December 28, 2025: the week of January 1
+            expect(weekNumbers()).toEqual(['1', '2', '3', '4', '5', '6']);
+        });
+
+        it('should number the rows by the ISO 8601 weeks for de', () => {
+            TestBed.inject(DateTimeAdapter).setLocale('de');
+            fixture.componentInstance.pickerMoment.set(new Date(2021, JAN, 15));
+            fixture.detectChanges();
+
+            // The first row of January 2021 starts on Monday, December 28, 2020: the week 53 of 2020
+            expect(weekNumbers()).toEqual(['53', '1', '2', '3', '4', '5']);
+        });
+    });
 });
 
 @Component({
@@ -355,4 +382,14 @@ class MonthViewWithDateFilter {
     dateFilter(date: Date) {
         return date.getDate() % 2 === 0;
     }
+}
+
+@Component({
+    template: `
+        <owl-date-time-month-view [showCalendarWeeks]="true" [pickerMoment]="pickerMoment()" />
+    `,
+    imports: [OWL_DATE_TIME_IMPORTS]
+})
+class MonthViewWithWeekNumbers {
+    readonly pickerMoment = signal(new Date(2026, JAN, 15));
 }

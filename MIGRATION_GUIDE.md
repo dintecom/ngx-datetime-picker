@@ -145,6 +145,14 @@ Without `firstDayOfWeek`, the week starts on the day of the locale from the week
 (`getWeekInfo()`: Chrome and Edge 130, Safari 17, Firefox 153 and Firefox ESR 153). The locale data of Angular
 (`registerLocaleData`) is not read for it any more. A locale of no region starts on Monday, as in Intl: it was Sunday.
 
+The week numbers of `showCalendarWeeks` follow the rule of the region of the locale: the week 1 is the week
+of January 1 for `en-US`, the one of the first Thursday (ISO 8601) for `de` and `ru-RU`. A number belongs to
+the row as it starts. Before, the numbers were the ISO 8601 weeks of the first day of a row, one less than the
+week of most of the row when it started on Sunday.
+
+`hour12AMLabel` and `hour12PMLabel` of the labels are `null` by default: the AM/PM button takes the names
+of the locale. Before, they were `AM` and `PM` for any locale.
+
 The input of a picker with `yearOnly` shows the month (`9/2026`), the one of a picker with `multiyearOnly`
 the year (`2026`): the new formats `monthPickerInput` and `yearPickerInput`. Before, it showed the date.
 The formats of a custom adapter may have none of them, the input shows `datePickerInput` then.
@@ -155,6 +163,11 @@ of the current value, or of today.
 
 `owl-hour-input` takes a typed hour as it is in the 24-hour mode. Before, it added 12 to an hour
 typed in the afternoon in this mode too.
+
+`hour12Timer` is `null` by default: the timer takes the clock of the locale, the 12-hour one for `en-US`.
+Before, it was `false`, the 24-hour timer for any locale. Set `hour12Timer: false` in `provideOwlDateTime`
+to keep it. A set `hour12Timer` sets the clock of the input too: `22:30` with `false`, `10:30 PM` with `true`.
+Before, the input took the clock of the locale.
 
 The picker reads the keys by `event.key` (`'ArrowLeft'`, `'Enter'`, `'Escape'`), not by the deprecated `keyCode`.
 A browser gives both, so nothing changes for the users. A keyboard event made in code must have the `key`:

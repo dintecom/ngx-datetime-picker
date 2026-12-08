@@ -12,7 +12,8 @@ import {
 import { OwlDateTimeIntl } from './date-time-intl';
 import { injectDateTimeAdapter } from './adapter/date-time-adapter';
 import { OwlTimerBox } from './timer-box';
-import { dateInput, hourOfDay, numberInput } from './date-time-base';
+import { adapterLocale, dateInput, hour12TimerInput, hourOfDay, numberInput } from './date-time-base';
+import { getDayPeriodName, isHour12Locale } from '../utils/date-utils';
 import { OWL_DATE_TIME_OPTIONS } from './options';
 
 /** The timer of a picker: the boxes of the hours, the minutes and the seconds, and the AM/PM button */
@@ -49,8 +50,13 @@ export class OwlTimer<T> {
     /** Whether to show the second's timer. Global option. */
     readonly showSecondsTimer = input(this.options.showSecondsTimer, { transform: booleanAttribute });
 
-    /** Whether the timer is in hour12 format. Global option. */
-    readonly hour12Timer = input(this.options.hour12Timer, { transform: booleanAttribute });
+    /** Whether the timer has the 12-hour clock, null takes it from the locale. Global option. */
+    readonly hour12Timer = input<boolean | null, unknown>(this.options.hour12Timer, { transform: hour12TimerInput });
+
+    private readonly locale = adapterLocale(this.dateTimeAdapter);
+
+    /** Whether the 12-hour clock is in use: the hour12Timer input, or the clock of the locale */
+    readonly hour12Clock = computed(() => this.hour12Timer() ?? isHour12Locale(this.locale()));
 
     /** Hours to change per step. Global option. */
     readonly stepHour = input(this.options.stepHour, { transform: numberInput(this.options.stepHour) });
@@ -83,7 +89,7 @@ export class OwlTimer<T> {
     /** The value the hour box shows: the hour of the 12-hour clock in the hour12Timer mode */
     readonly hourBoxValue = computed(() => {
         const hours = this.hourValue();
-        if (!this.hour12Timer()) {
+        if (!this.hour12Clock()) {
             return hours;
         }
         if (hours === 0) {
@@ -92,9 +98,11 @@ export class OwlTimer<T> {
         return hours > 12 ? hours - 12 : hours;
     });
 
-    readonly hour12ButtonLabel = computed(() =>
-        this.isPM() ? this.pickerIntl.labels().hour12PMLabel : this.pickerIntl.labels().hour12AMLabel
-    );
+    readonly hour12ButtonLabel = computed(() => {
+        const labels = this.pickerIntl.labels();
+        const isPM = this.isPM();
+        return (isPM ? labels.hour12PMLabel : labels.hour12AMLabel) ?? getDayPeriodName(this.locale(), isPM);
+    });
 
     protected readonly upHourEnabled = computed(() => this.isStepEnabled('Hours', this.stepHour()));
     protected readonly downHourEnabled = computed(() => this.isStepEnabled('Hours', -this.stepHour()));
@@ -110,7 +118,7 @@ export class OwlTimer<T> {
 
     /** Sets the hour typed into the box: in the hour12Timer mode it is an hour of the 12-hour clock */
     setHourValueViaInput(hours: number): void {
-        this.setHourValue(this.hour12Timer() ? hourOfDay(hours, this.isPM()) : hours);
+        this.setHourValue(this.hour12Clock() ? hourOfDay(hours, this.isPM()) : hours);
     }
 
     setHourValue(hours: number): void {

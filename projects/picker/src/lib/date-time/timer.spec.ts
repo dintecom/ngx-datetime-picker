@@ -4,6 +4,7 @@ import { By } from '@angular/platform-browser';
 import { dispatchFakeEvent, dispatchKeyboardEvent, FEB, JAN, OWL_DATE_TIME_IMPORTS } from '../../test-helpers';
 import { provideOwlNativeDateTime } from './adapter/provide-native-date-time';
 import { OwlDateTimeIntl } from './date-time-intl';
+import { DateTimeAdapter, OWL_DATE_TIME_LOCALE } from './adapter/date-time-adapter';
 import { OwlHourInput } from './hour-input';
 import { OwlTimer } from './timer';
 
@@ -374,6 +375,39 @@ describe('OwlTimer', () => {
             expect(minuteCell.value).toBe('30');
         });
 
+        it('should take the AM/PM labels of the locale unless they are given', () => {
+            testComponent.hour12Timer.set(true);
+            fixture.detectChanges();
+            const meridiem = () => timerElement.querySelector('button.owl-dt-timer-hour12-box')!.textContent.trim();
+            expect(meridiem()).toBe('PM');
+
+            TestBed.inject(DateTimeAdapter).setLocale('ar-EG');
+            fixture.detectChanges();
+            expect(meridiem()).toBe('م');
+
+            TestBed.inject(OwlDateTimeIntl).labels.update(labels => ({ ...labels, hour12PMLabel: 'p.m.' }));
+            fixture.detectChanges();
+            expect(meridiem()).toBe('p.m.');
+        });
+
+        it('should take the clock of the locale when hour12Timer is null', () => {
+            testComponent.hour12Timer.set(null);
+            fixture.detectChanges();
+            const hourCell = timerElement.querySelector<HTMLInputElement>('.owl-dt-timer-input')!;
+
+            // 12:30 of en-US
+            expect(timerElement.querySelector('button.owl-dt-timer-hour12-box')).not.toBeNull();
+            testComponent.pickerMoment.set(new Date(2018, JAN, 31, 15, 30, 30));
+            fixture.detectChanges();
+            expect(hourCell.value).toBe('03');
+
+            TestBed.inject(DateTimeAdapter).setLocale('ru-RU');
+            fixture.detectChanges();
+
+            expect(timerElement.querySelector('button.owl-dt-timer-hour12-box')).toBeNull();
+            expect(hourCell.value).toBe('15');
+        });
+
         it('should step a typed hour in the PM of the value in the hour12Timer mode', () => {
             testComponent.hour12Timer.set(true);
             testComponent.pickerMoment.set(new Date(2018, JAN, 31, 19, 0, 0));
@@ -449,6 +483,26 @@ describe('OwlTimer', () => {
             expect(fixture.componentInstance.value()).toBe(9);
         });
 
+        it('should take the clock of the locale without a date adapter', () => {
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({ providers: [{ provide: OWL_DATE_TIME_LOCALE, useValue: 'ru-RU' }] });
+            const russian = TestBed.createComponent(OwlHourInput);
+            russian.componentRef.setInput('value', 15);
+            russian.detectChanges();
+
+            expect(russian.nativeElement.querySelector('button.owl-dt-timer-hour12-box')).toBeNull();
+            expect(russian.nativeElement.querySelector('.owl-dt-timer-input').value).toBe('15');
+
+            TestBed.resetTestingModule();
+            TestBed.configureTestingModule({ providers: [{ provide: OWL_DATE_TIME_LOCALE, useValue: 'en-US' }] });
+            const american = TestBed.createComponent(OwlHourInput);
+            american.componentRef.setInput('value', 15);
+            american.detectChanges();
+
+            expect(american.nativeElement.querySelector('button.owl-dt-timer-hour12-box')).not.toBeNull();
+            expect(american.nativeElement.querySelector('.owl-dt-timer-input').value).toBe('03');
+        });
+
         it('should go from the max to the min and back with the arrows', () => {
             const hourInput = createHourInput(23, false);
 
@@ -496,7 +550,7 @@ class StandardTimer {
     readonly stepHour = signal(1);
     readonly stepMinute = signal(1);
     readonly stepSecond = signal(1);
-    readonly hour12Timer = signal(false);
+    readonly hour12Timer = signal<boolean | null>(false);
     readonly showSecondsTimer = signal(false);
     readonly pickerMoment = signal(new Date(2018, JAN, 31, 12, 30, 30));
     readonly minDateTime = signal(new Date(2018, JAN, 29, 12, 30, 30));

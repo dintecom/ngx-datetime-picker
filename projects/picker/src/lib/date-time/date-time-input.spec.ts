@@ -115,6 +115,67 @@ describe('OwlDateTimeInput', () => {
             expect(control.valid).toBe(true);
         });
 
+        it('should pass null and set owlDateTimeParse for a year before 1000', () => {
+            const fixture = createComponent(SingleInput);
+            const control = fixture.componentInstance.control;
+
+            for (const text of ['1/1/0999', '12/31/0999', '1/1/0000']) {
+                typeText(fixture, text);
+
+                expect(control.value, text).toBeNull();
+                expect(control.errors, text).toEqual({ owlDateTimeParse: { text } });
+            }
+
+            fixture.componentInstance.yearOnly.set(true);
+            fixture.detectChanges();
+            typeText(fixture, '1/0999');
+            expect(control.value).toBeNull();
+            expect(control.hasError('owlDateTimeParse')).toBe(true);
+
+            fixture.componentInstance.yearOnly.set(false);
+            fixture.componentInstance.multiyearOnly.set(true);
+            fixture.detectChanges();
+            typeText(fixture, '0999');
+            expect(control.value).toBeNull();
+            expect(control.hasError('owlDateTimeParse')).toBe(true);
+
+            typeText(fixture, '1000');
+            expect(control.value).toEqual(new Date(1000, 0, 1));
+            expect(control.valid).toBe(true);
+        });
+
+        it('should show and parse the time in the clock of hour12Timer, null takes the one of the locale', () => {
+            const fixture = createComponent(SingleInput, [], c => c.pickerType.set('both'));
+            const { control, hour12Timer } = fixture.componentInstance;
+            const input = getInput(fixture);
+
+            control.setValue(new Date(2026, 1, 13, 13, 5));
+            fixture.detectChanges();
+            expect(input.value).toBe('2/13/2026, 1:05 PM');
+
+            hour12Timer.set(false);
+            fixture.detectChanges();
+            expect(input.value).toBe('2/13/2026, 13:05');
+
+            typeText(fixture, '2/13/2026, 14:10');
+            expect(control.value).toEqual(new Date(2026, 1, 13, 14, 10));
+            typeText(fixture, '2/13/2026, 2:10 PM');
+            expect(control.hasError('owlDateTimeParse')).toBe(true);
+        });
+
+        it('should show the time of a day-first locale in the 12-hour clock with hour12Timer', () => {
+            const fixture = createComponent(SingleInput, [RU], c => {
+                c.pickerType.set('timer');
+                c.hour12Timer.set(true);
+            });
+            const { control } = fixture.componentInstance;
+
+            typeText(fixture, '1:05 PM');
+
+            expect(control.value!.getHours()).toBe(13);
+            expect(control.valid).toBe(true);
+        });
+
         it('should pass null and set owlDateTimeParse for a date that does not exist', () => {
             const fixture = createComponent(SingleInput);
             const control = fixture.componentInstance.control;
@@ -312,7 +373,8 @@ describe('OwlDateTimeInput', () => {
     template: `
         <input [formControl]="control" [owlDateTime]="d" [strictFormat]="strict()" [min]="min()"
                (dateTimeInput)="addInput($event.value)">
-        <owl-date-time [pickerType]="pickerType()" [yearOnly]="yearOnly()" [multiyearOnly]="multiyearOnly()" #d />
+        <owl-date-time [pickerType]="pickerType()" [yearOnly]="yearOnly()" [multiyearOnly]="multiyearOnly()"
+                       [hour12Timer]="hour12Timer()" #d />
     `,
     imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS]
 })
@@ -322,6 +384,7 @@ class SingleInput {
     readonly pickerType = signal<PickerType>('calendar');
     readonly yearOnly = signal(false);
     readonly multiyearOnly = signal(false);
+    readonly hour12Timer = signal<boolean | null>(null);
     readonly min = signal<Date | null>(null);
     /** The values of the dateTimeInput events */
     readonly inputs = signal<OwlDateTimeInputEvent<Date>['value'][]>([]);

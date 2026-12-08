@@ -14,7 +14,6 @@ import {
     signal,
     untracked
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import {
     AbstractControl,
     ControlValueAccessor,
@@ -29,7 +28,7 @@ import { Subject, Subscription } from 'rxjs';
 import { OwlDateTime } from './date-time';
 import { injectDateTimeAdapter } from './adapter/date-time-adapter';
 import { injectDateTimeFormats } from './adapter/date-time-format';
-import { dateInput, SelectMode, selectModeInput } from './date-time-base';
+import { adapterLocale, dateInput, SelectMode, selectModeInput } from './date-time-base';
 import { OWL_DATE_TIME_OPTIONS } from './options';
 
 /** The event of the dateTimeChange and dateTimeInput outputs of input[owlDateTime] */
@@ -136,8 +135,8 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     readonly currentValues = this._values.asReadonly();
 
     /**
-     * The minimum and maximum dates of strictFormat: the format has a 4-digit year,
-     * and the picker must not give a date that cannot be typed
+     * The minimum and maximum dates of strictFormat: the format has a 4-digit year from 1000 to 9999.
+     * The picker must not give a date that cannot be typed, and a typed date out of them is not parsed.
      */
     private readonly strictMin = this.dateTimeAdapter.createDate(1000, 0, 1, 0, 0, 0);
     private readonly strictMax = this.dateTimeAdapter.createDate(9999, 11, 31, 23, 59, 59);
@@ -312,9 +311,7 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     ]);
 
     constructor() {
-        const locale = toSignal(this.dateTimeAdapter.localeChanges, {
-            initialValue: this.dateTimeAdapter.getLocale()
-        });
+        const locale = adapterLocale(this.dateTimeAdapter);
 
         // The value and values inputs set the value in use
         effect(() => {
@@ -510,16 +507,17 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     /**
      * Parse the typed text with the adapter.
      * With strictFormat, the text is parsed by the display format of the picker,
-     * unless the adapter has no strict parsing.
+     * unless the adapter has no strict parsing. A year out of 1000–9999 is a typo then: 1/1/0999 is not parsed.
      * @param current the value the text replaces, the timer takes its date
      */
     private parseInputText(text: string, current: T | null): T | null {
         if (this.strictFormat()) {
-            const result = this.dateTimeAdapter.parseStrict(
-                text,
-                this.dtPicker.formatString(),
-                current
-            );
+            const adapter = this.dateTimeAdapter;
+            const result = adapter.parseStrict(text, this.dtPicker.formatString(), current);
+            if (result && adapter.isValid(result) &&
+                (adapter.compare(result, this.strictMin) < 0 || adapter.compare(result, this.strictMax) > 0)) {
+                return adapter.invalid();
+            }
             if (result !== undefined) {
                 return result;
             }

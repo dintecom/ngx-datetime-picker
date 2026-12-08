@@ -813,9 +813,12 @@ describe('OwlDateTime', () => {
                 await fixture.whenStable();
 
                 const timeCells = containerElement.querySelectorAll<HTMLInputElement>('.owl-dt-timer-input');
+                const meridiem = containerElement.querySelector('.owl-dt-timer-hour12-box');
 
-                expect(timeCells[0].value).toEqual('22');
+                // The 12-hour clock of en-US
+                expect(timeCells[0].value).toEqual('10');
                 expect(timeCells[1].value).toEqual('55');
+                expect(meridiem!.textContent.trim()).toBe('PM');
             });
 
             it('auto select previous time if dates is selected', async () => {

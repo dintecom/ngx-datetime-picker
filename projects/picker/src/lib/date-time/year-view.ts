@@ -6,14 +6,13 @@ import {
     output,
     viewChild
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import {
     CalendarCell,
     OwlCalendarBody
 } from './calendar-body';
 import { injectDateTimeAdapter } from './adapter/date-time-adapter';
 import { injectDateTimeFormats } from './adapter/date-time-format';
-import { dateInput, SelectMode } from './date-time-base';
+import { adapterLocale, dateInput, SelectMode } from './date-time-base';
 
 const MONTHS_PER_YEAR = 12;
 const MONTHS_PER_ROW = 3;
@@ -31,9 +30,7 @@ export class OwlYearView<T> {
     private readonly dateTimeAdapter = injectDateTimeAdapter<T>();
     private readonly toDate = dateInput(this.dateTimeAdapter);
     private readonly dateTimeFormats = injectDateTimeFormats();
-    private readonly locale = toSignal(this.dateTimeAdapter.localeChanges, {
-        initialValue: this.dateTimeAdapter.getLocale()
-    });
+    private readonly locale = adapterLocale(this.dateTimeAdapter);
 
     /** The select mode of the picker */
     readonly selectMode = input<SelectMode>('single');

@@ -51,8 +51,8 @@ const ARABIC_LABELS: OwlDateTimeLabels = {
   setBtnLabel: 'تعيين',
   rangeFromLabel: 'من',
   rangeToLabel: 'إلى',
-  hour12AMLabel: 'ص',
-  hour12PMLabel: 'م'
+  hour12AMLabel: null,
+  hour12PMLabel: null
 };
 
 const FRENCH_LABELS: OwlDateTimeLabels = {
@@ -77,8 +77,8 @@ const FRENCH_LABELS: OwlDateTimeLabels = {
   setBtnLabel: 'Valider',
   rangeFromLabel: 'De',
   rangeToLabel: 'À',
-  hour12AMLabel: 'AM',
-  hour12PMLabel: 'PM'
+  hour12AMLabel: null,
+  hour12PMLabel: null
 };
 
 const GERMAN_LABELS: OwlDateTimeLabels = {
@@ -103,8 +103,8 @@ const GERMAN_LABELS: OwlDateTimeLabels = {
   setBtnLabel: 'Bestätigen',
   rangeFromLabel: 'Von',
   rangeToLabel: 'Bis',
-  hour12AMLabel: 'AM',
-  hour12PMLabel: 'PM'
+  hour12AMLabel: null,
+  hour12PMLabel: null
 };
 
 const SPANISH_LABELS: OwlDateTimeLabels = {
@@ -129,8 +129,8 @@ const SPANISH_LABELS: OwlDateTimeLabels = {
   setBtnLabel: 'Aceptar',
   rangeFromLabel: 'Desde',
   rangeToLabel: 'Hasta',
-  hour12AMLabel: 'AM',
-  hour12PMLabel: 'PM'
+  hour12AMLabel: null,
+  hour12PMLabel: null
 };
 
 const JAPANESE_LABELS: OwlDateTimeLabels = {
@@ -155,8 +155,8 @@ const JAPANESE_LABELS: OwlDateTimeLabels = {
   setBtnLabel: '設定',
   rangeFromLabel: '開始',
   rangeToLabel: '終了',
-  hour12AMLabel: '午前',
-  hour12PMLabel: '午後'
+  hour12AMLabel: null,
+  hour12PMLabel: null
 };
 
 interface LocaleOption {
@@ -294,7 +294,8 @@ changeLocale(locale: string, labels: OwlDateTimeLabels) &#123;
             </div>
           }
         </div>
-        <pre class="demo-code"><code>intl.labels.update(labels =&gt; (&#123; ...labels, rangeFromLabel: 'Du', rangeToLabel: 'Au' &#125;));
+        <pre class="demo-code"><code>// AM and PM are the ones of the locale (ص and م for ar), the labels replace them
+intl.labels.update(labels =&gt; (&#123; ...labels, rangeFromLabel: 'Du', rangeToLabel: 'Au' &#125;));
 
 &lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" selectMode="range" [formControl]="range"&gt;
 &lt;owl-date-time #picker /&gt;</code></pre>
@@ -381,11 +382,11 @@ changeLocale(locale: string, labels: OwlDateTimeLabels) &#123;
           </div>
           <div class="label-row">
             <div class="label-key">AM Label:</div>
-            <div class="label-value">{{ currentLabels().hour12AMLabel }}</div>
+            <div class="label-value">{{ currentLabels().hour12AMLabel ?? 'of the locale' }}</div>
           </div>
           <div class="label-row">
             <div class="label-key">PM Label:</div>
-            <div class="label-value">{{ currentLabels().hour12PMLabel }}</div>
+            <div class="label-value">{{ currentLabels().hour12PMLabel ?? 'of the locale' }}</div>
           </div>
           <div class="label-row">
             <div class="label-key">Previous Month:</div>
@@ -463,8 +464,8 @@ registerLocaleData(localeFr, 'fr');
             <div class="property-item"><code>setBtnLabel</code> - Set/Confirm button text</div>
             <div class="property-item"><code>rangeFromLabel</code> - Range start label</div>
             <div class="property-item"><code>rangeToLabel</code> - Range end label</div>
-            <div class="property-item"><code>hour12AMLabel</code> - AM label</div>
-            <div class="property-item"><code>hour12PMLabel</code> - PM label</div>
+            <div class="property-item"><code>hour12AMLabel</code> - AM label, null takes the one of the locale</div>
+            <div class="property-item"><code>hour12PMLabel</code> - PM label, null takes the one of the locale</div>
             <div class="property-item"><code>prevMonthLabel</code> - Previous month aria-label</div>
             <div class="property-item"><code>nextMonthLabel</code> - Next month aria-label</div>
             <div class="property-item"><code>prevYearLabel</code> - Previous year aria-label</div>

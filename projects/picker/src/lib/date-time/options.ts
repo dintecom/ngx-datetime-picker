@@ -38,8 +38,8 @@ export interface OwlDateTimeOptions {
     /** Default of the showCalendarWeeks input */
     showCalendarWeeks: boolean;
 
-    /** Default of the hour12Timer input */
-    hour12Timer: boolean;
+    /** Default of the hour12Timer input: null takes the clock from the locale */
+    hour12Timer: boolean | null;
     /** Default of the showSecondsTimer input */
     showSecondsTimer: boolean;
     /** Default of the stepHour input */
@@ -76,7 +76,7 @@ export function defaultOwlDateTimeOptions(): OwlDateTimeOptions {
         firstDayOfWeek: null,
         hideOtherMonths: false,
         showCalendarWeeks: false,
-        hour12Timer: false,
+        hour12Timer: null,
         showSecondsTimer: false,
         stepHour: 1,
         stepMinute: 1,

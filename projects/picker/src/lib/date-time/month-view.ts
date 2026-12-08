@@ -7,16 +7,15 @@ import {
     output,
     viewChild
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import {
     CalendarCell,
     OwlCalendarBody
 } from './calendar-body';
 import { injectDateTimeAdapter } from './adapter/date-time-adapter';
 import { injectDateTimeFormats } from './adapter/date-time-format';
-import { dateInput, firstDayOfWeekInput, SelectMode } from './date-time-base';
+import { adapterLocale, dateInput, firstDayOfWeekInput, SelectMode } from './date-time-base';
 import { OWL_DATE_TIME_OPTIONS } from './options';
-import { getFirstDayOfWeek, getIsoWeek } from '../utils/date-utils';
+import { getFirstDayOfWeek, getMinimalDaysInFirstWeek, getWeekNumber } from '../utils/date-utils';
 
 const DAYS_PER_WEEK = 7;
 const WEEKS_PER_VIEW = 6;
@@ -36,9 +35,7 @@ export class OwlMonthView<T> {
     private readonly dateTimeAdapter = injectDateTimeAdapter<T>();
     private readonly toDate = dateInput(this.dateTimeAdapter);
     private readonly dateTimeFormats = injectDateTimeFormats();
-    private readonly locale = toSignal(this.dateTimeAdapter.localeChanges, {
-        initialValue: this.dateTimeAdapter.getLocale()
-    });
+    private readonly locale = adapterLocale(this.dateTimeAdapter);
 
     /** Whether to hide dates in other months at the start or end of the current month. Global option. */
     readonly hideOtherMonths = input(this.options.hideOtherMonths, { transform: booleanAttribute });
@@ -151,10 +148,13 @@ export class OwlMonthView<T> {
             }
             days.push(week);
             if (showCalendarWeeks) {
-                weekNumbers.push(getIsoWeek(
+                // The row is a week of the first day of the view, numbered by the rule of the locale
+                weekNumbers.push(getWeekNumber(
                     this.dateTimeAdapter.getYear(firstDateOfWeek),
                     this.dateTimeAdapter.getMonth(firstDateOfWeek),
-                    this.dateTimeAdapter.getDate(firstDateOfWeek)
+                    this.dateTimeAdapter.getDate(firstDateOfWeek),
+                    this.weekStart(),
+                    getMinimalDaysInFirstWeek(this.locale())
                 ));
             }
         }

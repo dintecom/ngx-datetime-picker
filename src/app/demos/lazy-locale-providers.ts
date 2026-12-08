@@ -31,8 +31,6 @@ export class FrenchIntl extends OwlDateTimeIntl {
     setBtnLabel: 'Valider',
     rangeFromLabel: 'De',
     rangeToLabel: 'À',
-    hour12AMLabel: 'AM',
-    hour12PMLabel: 'PM',
     prevMonthLabel: 'Mois précédent',
     nextMonthLabel: 'Mois suivant'
   });
@@ -75,8 +73,6 @@ export class ArabicIntl extends OwlDateTimeIntl {
     setBtnLabel: 'تعيين',
     rangeFromLabel: 'من',
     rangeToLabel: 'إلى',
-    hour12AMLabel: 'ص',
-    hour12PMLabel: 'م',
     prevMonthLabel: 'الشهر السابق',
     nextMonthLabel: 'الشهر القادم'
   });

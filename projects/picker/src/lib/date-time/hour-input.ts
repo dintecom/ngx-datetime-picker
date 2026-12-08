@@ -1,7 +1,9 @@
-import { booleanAttribute, Component, computed, forwardRef, inject, input, model } from '@angular/core';
+import { Component, computed, forwardRef, inject, input, model } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { DateTimeAdapter } from './adapter/date-time-adapter';
 import { OwlDateTimeIntl } from './date-time-intl';
-import { hourOfDay, numberInput } from './date-time-base';
+import { adapterLocale, hour12TimerInput, hourOfDay, numberInput } from './date-time-base';
+import { getDayPeriodName, isHour12Locale } from '../utils/date-utils';
 import { OWL_DATE_TIME_OPTIONS } from './options';
 import { OwlTimerBox } from './timer-box';
 
@@ -30,8 +32,14 @@ export class OwlHourInput implements ControlValueAccessor {
     /** Hours to change per step. Defaults to the stepHour global option. */
     readonly step = input(this.options.stepHour, { transform: numberInput(this.options.stepHour) });
 
-    /** Whether the input is in hour12 format. Defaults to the hour12Timer global option. */
-    readonly hour12Timer = input(this.options.hour12Timer, { transform: booleanAttribute });
+    /** Whether the input has the 12-hour clock, null takes it from the locale. Defaults to the hour12Timer global option. */
+    readonly hour12Timer = input<boolean | null, unknown>(this.options.hour12Timer, { transform: hour12TimerInput });
+
+    /** The locale of the date adapter, it works without one too */
+    private readonly locale = adapterLocale(inject(DateTimeAdapter, { optional: true }));
+
+    /** Whether the 12-hour clock is in use: the hour12Timer input, or the clock of the locale */
+    readonly hour12Clock = computed(() => this.hour12Timer() ?? isHour12Locale(this.locale()));
 
     /** The hour, from 0 to 23 */
     readonly value = model<number>();
@@ -40,14 +48,16 @@ export class OwlHourInput implements ControlValueAccessor {
 
     protected readonly isPM = computed(() => (this.value() ?? 0) >= 12);
 
-    protected readonly hour12ButtonLabel = computed(() =>
-        this.isPM() ? this.pickerIntl.labels().hour12PMLabel : this.pickerIntl.labels().hour12AMLabel
-    );
+    protected readonly hour12ButtonLabel = computed(() => {
+        const labels = this.pickerIntl.labels();
+        const isPM = this.isPM();
+        return (isPM ? labels.hour12PMLabel : labels.hour12AMLabel) ?? getDayPeriodName(this.locale(), isPM);
+    });
 
     /** The value the box shows: the hour of the 12-hour clock in the hour12Timer mode */
     protected readonly boxValue = computed(() => {
         const hours = this.value();
-        if (hours === undefined || !this.hour12Timer()) {
+        if (hours === undefined || !this.hour12Clock()) {
             return hours;
         }
         if (hours === 0) {
@@ -61,7 +71,7 @@ export class OwlHourInput implements ControlValueAccessor {
 
     /** Sets the typed hour: in the hour12Timer mode it is an hour of the 12-hour clock */
     setValueViaInput(hours: number): void {
-        this.commitValue(this.hour12Timer() ? hourOfDay(hours, this.isPM()) : hours);
+        this.commitValue(this.hour12Clock() ? hourOfDay(hours, this.isPM()) : hours);
     }
 
     /** Sets the hour the arrows step to: past the max it is the min, past the min it is the max */

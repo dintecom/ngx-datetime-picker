@@ -44,13 +44,13 @@ export interface OwlDateTimeLabels {
     rangeFromLabel: string;
     /** A label for the range 'to' in picker info */
     rangeToLabel: string;
-    /** A label for the hour12 button (AM) */
-    hour12AMLabel: string;
-    /** A label for the hour12 button (PM) */
-    hour12PMLabel: string;
+    /** A label for the hour12 button (AM), null takes the one of the locale */
+    hour12AMLabel: string | null;
+    /** A label for the hour12 button (PM), null takes the one of the locale */
+    hour12PMLabel: string | null;
 }
 
-/** The labels in English, the default ones of OwlDateTimeIntl */
+/** The labels in English, the default ones of OwlDateTimeIntl. AM and PM are the ones of the locale. */
 export const OWL_DATE_TIME_DEFAULT_LABELS: OwlDateTimeLabels = {
     upSecondLabel: 'Add a second',
     downSecondLabel: 'Minus a second',
@@ -73,8 +73,8 @@ export const OWL_DATE_TIME_DEFAULT_LABELS: OwlDateTimeLabels = {
     setBtnLabel: 'Set',
     rangeFromLabel: 'From',
     rangeToLabel: 'To',
-    hour12AMLabel: 'AM',
-    hour12PMLabel: 'PM'
+    hour12AMLabel: null,
+    hour12PMLabel: null
 };
 
 /**

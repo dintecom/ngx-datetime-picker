@@ -6,13 +6,22 @@ import {
     input,
     numberAttribute,
     OutputEmitterRef,
-    Signal
+    Signal,
+    signal
 } from '@angular/core';
-import { DateTimeAdapter, injectDateTimeAdapter } from './adapter/date-time-adapter';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { DateTimeAdapter, injectDateTimeAdapter, OWL_DATE_TIME_LOCALE } from './adapter/date-time-adapter';
 import { injectDateTimeFormats } from './adapter/date-time-format';
 import { OWL_DATE_TIME_OPTIONS } from './options';
 
 let nextUniqueId = 0;
+
+/** The locale of the date adapter as a signal, or the OWL_DATE_TIME_LOCALE without an adapter */
+export function adapterLocale(adapter: DateTimeAdapter<unknown> | null): Signal<string> {
+    return adapter
+        ? toSignal(adapter.localeChanges, { initialValue: adapter.getLocale() })
+        : signal(inject(OWL_DATE_TIME_LOCALE)).asReadonly();
+}
 
 export type PickerType = 'both' | 'calendar' | 'timer';
 
@@ -76,6 +85,14 @@ export function firstDayOfWeekInput(value: unknown): number | null {
 }
 
 /**
+ * The transform of the hour12Timer inputs: null and undefined give null, the clock of the locale.
+ * @docs-private
+ */
+export function hour12TimerInput(value: unknown): boolean | null {
+    return value === null || value === undefined ? null : booleanAttribute(value);
+}
+
+/**
  * The transform of the selectMode inputs: it rejects an unknown mode.
  * @docs-private
  */
@@ -105,8 +122,8 @@ export abstract class OwlDateTimeBase<T> {
     /** Whether to show the second's timer. Global option. */
     readonly showSecondsTimer = input(this.options.showSecondsTimer, { transform: booleanAttribute });
 
-    /** Whether the timer is in hour12 format. Global option. */
-    readonly hour12Timer = input(this.options.hour12Timer, { transform: booleanAttribute });
+    /** Whether the timer and the input have the 12-hour clock, null takes it from the locale. Global option. */
+    readonly hour12Timer = input<boolean | null, unknown>(this.options.hour12Timer, { transform: hour12TimerInput });
 
     /** The view that the calendar should start in. */
     readonly startView = input<DateViewType>(DateView.MONTH);
@@ -207,7 +224,7 @@ export abstract class OwlDateTimeBase<T> {
         const formats = this.dateTimeFormats;
         switch (this.pickerType()) {
             case 'both':
-                return this.withSeconds(formats.fullPickerInput);
+                return this.withTimer(formats.fullPickerInput);
             case 'calendar':
                 if (this.multiyearOnly()) {
                     return formats.yearPickerInput ?? formats.datePickerInput;
@@ -217,7 +234,7 @@ export abstract class OwlDateTimeBase<T> {
                 }
                 return formats.datePickerInput;
             default:
-                return this.withSeconds(formats.timePickerInput);
+                return this.withTimer(formats.timePickerInput);
         }
     });
 
@@ -258,9 +275,22 @@ export abstract class OwlDateTimeBase<T> {
     }
 
     /** Adds the seconds to a format of Intl options, a format of another kind (a string of a custom adapter) stays */
-    private withSeconds(format: unknown): unknown {
-        return this.showSecondsTimer() && format && typeof format === 'object'
-            ? { ...format, second: 'numeric' }
-            : format;
+    /**
+     * The format with the time of the timer: the seconds with showSecondsTimer, the clock of hour12Timer
+     * unless the format has its own one
+     */
+    private withTimer(format: unknown): unknown {
+        if (!format || typeof format !== 'object') {
+            return format;
+        }
+        const timer: Intl.DateTimeFormatOptions = {};
+        if (this.showSecondsTimer()) {
+            timer.second = 'numeric';
+        }
+        const hour12 = this.hour12Timer();
+        if (hour12 !== null && !('hour12' in format) && !('hourCycle' in format)) {
+            timer.hour12 = hour12;
+        }
+        return Object.keys(timer).length ? { ...format, ...timer } : format;
     }
 }

@@ -3,7 +3,7 @@
     [downBtnAriaLabel]="pickerIntl.labels().downHourLabel"
     [upBtnDisabled]="!upHourEnabled()"
     [downBtnDisabled]="!downHourEnabled()"
-    [hour12Timer]="hour12Timer()"
+    [hour12Timer]="hour12Clock()"
     [boxValue]="hourBoxValue()"
     [value]="hourValue()"
     [min]="0"
@@ -49,7 +49,7 @@
         (valueChange)="setSecondValue($event)"
     />
 }
-@if (hour12Timer()) {
+@if (hour12Clock()) {
     <div class="owl-dt-timer-hour12">
         <button
             class="owl-dt-control-button owl-dt-timer-hour12-box"
