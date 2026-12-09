@@ -62,6 +62,36 @@ describe('OwlDateTimeInput', () => {
         });
     });
 
+    describe('valueChanges', () => {
+        it('should emit once for each typed text', () => {
+            const fixture = createComponent(SingleInput);
+            const control = fixture.componentInstance.control;
+            const values: (Date | null)[] = [];
+            control.valueChanges.subscribe(value => values.push(value));
+
+            typeText(fixture, '2/13/2026');
+            typeText(fixture, '2/13/20');
+            typeText(fixture, '2/13/202x');
+
+            expect(values).toEqual([new Date(2026, 1, 13), null, null]);
+        });
+
+        it('should emit once for each typed text in range mode', () => {
+            const fixture = createComponent(RangeInput);
+            const control = fixture.componentInstance.control;
+            const values: (Date | null)[][] = [];
+            control.valueChanges.subscribe(value => values.push(value ?? []));
+
+            typeText(fixture, '2/1/2026 - 2/13/2026');
+            typeText(fixture, '2/1/2026 - 2/13/20');
+
+            expect(values).toEqual([
+                [new Date(2026, 1, 1), new Date(2026, 1, 13)],
+                [new Date(2026, 1, 1), null]
+            ]);
+        });
+    });
+
     describe('strictFormat', () => {
         it('should parse the text in the format of the locale', () => {
             const fixture = createComponent(SingleInput);
@@ -282,6 +312,22 @@ describe('OwlDateTimeInput', () => {
             typeText(fixture, '2/1/2026 - 2/13/20');
             expect(control.value).toEqual([new Date(2026, 1, 1), null]);
             expect(control.hasError('owlDateTimeParse')).toBe(true);
+        });
+
+        it('should set owlDateTimeParse in range mode when the values stay the same', () => {
+            const fixture = createComponent(RangeInput);
+            const control = fixture.componentInstance.control;
+
+            typeText(fixture, '2/1/2026 -');
+            expect(control.value).toEqual([new Date(2026, 1, 1), null]);
+            expect(control.valid).toBe(true);
+
+            typeText(fixture, '2/1/2026 - x');
+            expect(control.value).toEqual([new Date(2026, 1, 1), null]);
+            expect(control.hasError('owlDateTimeParse')).toBe(true);
+
+            typeText(fixture, '2/1/2026 -');
+            expect(control.valid).toBe(true);
         });
 
         it('should split the range without spaces around the separator', () => {

@@ -9,6 +9,7 @@ import { createDate, getNumDaysInMonth, parseIntlFormat } from '../../utils/date
  * because the regex will match strings an with out of bounds month, date, etc.
  */
 const ISO_8601_REGEX = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|(?:[+-]\d{2}:\d{2}))?)?$/;
+const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 const MILLISECONDS_IN_MINUTE = 60_000;
 const MILLISECONDS_IN_DAY = 86_400_000;
@@ -231,6 +232,8 @@ export class NativeDateTimeAdapter extends DateTimeAdapter<Date> {
      * Returns the given value if given a valid Date or null. Deserializes valid ISO 8601 strings
      * (https://www.ietf.org/rfc/rfc3339.txt) into valid Dates and empty string into null. Returns an
      * invalid date for all other values.
+     * A date without a time is the local midnight, as a time without an offset is the local time:
+     * 2026-01-05 is January 5 in any time zone.
      */
     override deserialize(value: unknown): Date | null {
         if (typeof value === 'string') {
@@ -240,7 +243,8 @@ export class NativeDateTimeAdapter extends DateTimeAdapter<Date> {
             // The `Date` constructor accepts formats other than ISO 8601, so we need to make sure the
             // string is the right format first.
             if (ISO_8601_REGEX.test(value)) {
-                const date = new Date(value);
+                // The `Date` constructor reads a date without a time as the midnight in UTC
+                const date = new Date(ISO_DATE_REGEX.test(value) ? `${value}T00:00:00` : value);
                 if (this.isValid(date)) {
                     return date;
                 }

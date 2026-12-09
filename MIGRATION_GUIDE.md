@@ -169,6 +169,10 @@ Before, it was `false`, the 24-hour timer for any locale. Set `hour12Timer: fals
 to keep it. A set `hour12Timer` sets the clock of the input too: `22:30` with `false`, `10:30 PM` with `true`.
 Before, the input took the clock of the locale.
 
+With the native adapter, an ISO 8601 date without a time given in code (`'2026-01-05'`, as a value, `min` or `max`)
+is the local midnight, as a time without an offset is the local time. Before, it was the midnight in UTC:
+January 4 west of UTC.
+
 The picker reads the keys by `event.key` (`'ArrowLeft'`, `'Enter'`, `'Escape'`), not by the deprecated `keyCode`.
 A browser gives both, so nothing changes for the users. A keyboard event made in code must have the `key`:
 one with the `keyCode` only is not taken any more.
@@ -199,6 +203,8 @@ Where the animations of Angular are disabled, the picker opens and closes at onc
 Before, it never emitted `afterPickerOpen` there and `isOpen()` stayed `false`, and it closed only after
 the time of the leave animation.
 A picker closed while its enter animation runs emits no `afterPickerOpen` any more.
+
+The `valueChanges` of a form control emits once for each typed text, as `ngModelChange` does. Before, it emitted twice.
 
 ## Labels
 

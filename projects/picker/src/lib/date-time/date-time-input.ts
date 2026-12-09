@@ -422,14 +422,16 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     protected handleInputOnHost(event: Event): void {
         const value = (event.target as HTMLInputElement).value;
         const selectMode = this.selectMode();
-        if (selectMode === 'single') {
-            this.changeInputInSingleMode(value);
-        } else if (selectMode === 'range') {
-            this.changeInputInRangeMode(value);
-        } else {
-            this.changeInputInRangeFromToMode(value);
+        const wasValid = this.lastValueValid;
+        const changed = selectMode === 'single'
+            ? this.changeInputInSingleMode(value)
+            : selectMode === 'range'
+                ? this.changeInputInRangeMode(value)
+                : this.changeInputInRangeFromToMode(value);
+        // The model change validates the control: without it, the parse error needs a validation of its own
+        if (!changed && this.lastValueValid !== wasValid) {
+            this.validatorOnChange?.();
         }
-        this.validatorOnChange?.();
     }
 
     protected handleChangeOnHost(): void {
@@ -591,7 +593,8 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
               ];
     }
 
-    private changeInputInSingleMode(inputValue: string): void {
+    /** Returns whether the model got the value */
+    private changeInputInSingleMode(inputValue: string): boolean {
         inputValue = (inputValue || '').trim();
 
         let result = this.parseInputText(inputValue, this._value());
@@ -605,10 +608,13 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
             this.valueChange.next(result);
             this.onModelChange?.(result);
             this.dateTimeInput.emit(this.createEvent(result));
+            return true;
         }
+        return false;
     }
 
-    private changeInputInRangeFromToMode(inputValue: string): void {
+    /** Returns whether the model got the value */
+    private changeInputInRangeFromToMode(inputValue: string): boolean {
         inputValue = (inputValue || '').trim();
 
         const selectMode = this.selectMode();
@@ -624,7 +630,7 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
             (selectMode === 'rangeFrom' && this.isSameValue(result, values[0]) && result) ||
             (selectMode === 'rangeTo' && this.isSameValue(result, values[1]) && result)
         ) {
-            return;
+            return false;
         }
 
         const newValues = selectMode === 'rangeFrom'
@@ -634,9 +640,11 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         this.valueChange.next(newValues);
         this.onModelChange?.(newValues);
         this.dateTimeInput.emit(this.createEvent(newValues));
+        return true;
     }
 
-    private changeInputInRangeMode(inputValue: string): void {
+    /** Returns whether the model got the values */
+    private changeInputInRangeMode(inputValue: string): boolean {
         const [fromString, toString] = this.splitRangeText(inputValue || '');
         const values = this._values();
 
@@ -659,7 +667,9 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
             this.valueChange.next(newValues);
             this.onModelChange?.(newValues);
             this.dateTimeInput.emit(this.createEvent(newValues));
+            return true;
         }
+        return false;
     }
 
     private isSameValue(first: T | null, second: T | null): boolean {
