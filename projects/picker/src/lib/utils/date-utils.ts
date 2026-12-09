@@ -13,50 +13,26 @@ export function createDate(
     seconds = 0
 ): Date {
     if (month < 0 || month > 11) {
-        throw Error(
-            `Invalid month index "${month}". Month index has to be between 0 and 11.`
-        );
+        throw Error(`Invalid month index "${month}". Month index has to be between 0 and 11.`);
     }
-
     if (date < 1) {
-        throw Error(
-            `Invalid date "${date}". Date has to be greater than 0.`
-        );
+        throw Error(`Invalid date "${date}". Date has to be greater than 0.`);
     }
-
     if (hours < 0 || hours > 23) {
-        throw Error(
-            `Invalid hours "${hours}". Hours has to be between 0 and 23.`
-        );
+        throw Error(`Invalid hours "${hours}". Hours has to be between 0 and 23.`);
     }
-
     if (minutes < 0 || minutes > 59) {
-        throw Error(
-            `Invalid minutes "${minutes}". Minutes has to between 0 and 59.`
-        );
+        throw Error(`Invalid minutes "${minutes}". Minutes has to between 0 and 59.`);
     }
-
     if (seconds < 0 || seconds > 59) {
-        throw Error(
-            `Invalid seconds "${seconds}". Seconds has to be between 0 and 59.`
-        );
+        throw Error(`Invalid seconds "${seconds}". Seconds has to be between 0 and 59.`);
     }
 
-    const result = createDateWithOverflow(
-        year,
-        month,
-        date,
-        hours,
-        minutes,
-        seconds
-    );
+    const result = createDateWithOverflow(year, month, date, hours, minutes, seconds);
 
-    // Check that the date wasn't above the upper bound for the month, causing the month to overflow
-    // For example, createDate(2017, 1, 31) would try to create a date 2017/02/31 which is invalid
+    // A day past the end of the month moves the date to the next one: February 31 is March 3
     if (result.getMonth() !== month) {
-        throw Error(
-            `Invalid date "${date}" for month with index "${month}".`
-        );
+        throw Error(`Invalid date "${date}" for month with index "${month}".`);
     }
 
     return result;
@@ -64,13 +40,7 @@ export function createDate(
 
 /** Gets the number of days in the month of the given date. */
 export function getNumDaysInMonth(date: Date): number {
-    const lastDateOfMonth = createDateWithOverflow(
-        date.getFullYear(),
-        date.getMonth() + 1,
-        0
-    );
-
-    return lastDateOfMonth.getDate();
+    return createDateWithOverflow(date.getFullYear(), date.getMonth() + 1, 0).getDate();
 }
 
 /** Creates a date but allows the month and date to overflow. */
@@ -83,7 +53,7 @@ function createDateWithOverflow(
     seconds = 0
 ): Date {
     const result = new Date(year, month, date, hours, minutes, seconds);
-
+    // The Date constructor reads a year from 0 to 99 as one of the 1900s
     if (year >= 0 && year < 100) {
         result.setFullYear(result.getFullYear() - 1900);
     }
@@ -100,43 +70,36 @@ type IntlField =
     | 'second'
     | 'dayPeriod';
 
-/**
- * Reads the fields of the text that the formatter writes,
- * e.g. `13.02.2026, 13:05` for `ru-RU` and the full input format.
- * The text is read by the same formatter that displays the date,
- * so the day and the month are never swapped, unlike with Date.parse.
- * Returns the typed fields only, the adapter makes the date of them (createDateFromFields):
- * the fields may make no real date (31.02.2026). Returns null if the text does not match the format.
- * - The year needs all its digits: 4, or 2 for a 2-digit year format.
- * - Whitespace in the format matches any whitespace,
- *   since Intl puts non-breaking spaces where the user types plain ones.
- * - Digits may be the locale's own or the Latin ones.
- * - Only the Gregorian calendar is supported, any text is rejected for the other ones.
- * @param dtf the formatter the adapter displays the date with, it must be in the UTC time zone
- * @param baseYear the year that a 2-digit year is the closest to
- */
-export function parseIntlFormat(
-    value: string,
-    dtf: Intl.DateTimeFormat,
-    baseYear: number = new Date().getFullYear()
-): OwlDateTimeFields | null {
-    const {
-        locale,
-        calendar,
-        numberingSystem,
-        hourCycle
-    } = dtf.resolvedOptions();
+/** What parseIntlFormat reads of a formatter, made once for it */
+interface IntlFormatReader {
+    /** Matches the text the formatter writes, with a group for each of the fields */
+    regex: RegExp;
+    /** The fields of the groups, in their order */
+    fields: IntlField[];
+    twoDigitYear: boolean;
+    /** The keys of the month names, null when the month is a number */
+    monthNames: string[] | null;
+    /** The keys of the names of AM and PM */
+    dayPeriods: string[];
+    hourCycle: string | undefined;
+    /** The text with the Latin digits and without the directionality characters */
+    clean(text: string): string;
+    /** The form to compare the names in: month names and AM/PM */
+    toKey(text: string): string;
+}
+
+/** The readers of the formatters, null for a calendar that is not read. A formatter never changes. */
+const intlFormatReaders = new WeakMap<Intl.DateTimeFormat, IntlFormatReader | null>();
+
+function createIntlFormatReader(dtf: Intl.DateTimeFormat): IntlFormatReader | null {
+    const { locale, calendar, numberingSystem, hourCycle } = dtf.resolvedOptions();
     if (calendar !== 'gregory') {
         return null;
     }
 
-    // Without the directionality characters, they are not typed and the adapters strip them
-    const clean = (text: string) =>
-        toLatinDigits(
-            text.replace(/[\u200e\u200f\u061c]/g, ''),
-            locale,
-            numberingSystem
-        );
+    const toLatinDigits = latinDigitsOf(locale, numberingSystem);
+    // The directionality characters are not typed, and the adapters strip them
+    const clean = (text: string) => toLatinDigits(text.replace(/[\u200e\u200f\u061c]/g, ''));
     const toPattern = (text: string) =>
         clean(text)
             .replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
@@ -146,7 +109,6 @@ export function parseIntlFormat(
             .sort((a, b) => b.length - a.length)
             .map(toPattern)
             .join('|');
-    // The form to compare the names in: month names and AM/PM
     const toKey = (text: string) =>
         clean(text)
             .replace(/\s+/g, ' ')
@@ -174,9 +136,7 @@ export function parseIntlFormat(
                 if (/^[0-9]+$/.test(clean(part.value))) {
                     field = '0?[1-9]|1[0-2]';
                 } else {
-                    const names = Array.from({ length: 12 }, (_, month) =>
-                        nameAt('month', month, 0)
-                    );
+                    const names = Array.from({ length: 12 }, (_, month) => nameAt('month', month, 0));
                     monthNames = names.map(toKey);
                     field = toAlternatives(names);
                 }
@@ -218,7 +178,49 @@ export function parseIntlFormat(
         pattern += `(${field})`;
     }
 
-    const match = new RegExp(`^${pattern}$`, 'i').exec(clean(value).trim());
+    return {
+        regex: new RegExp(`^${pattern}$`, 'i'),
+        fields,
+        twoDigitYear,
+        monthNames,
+        dayPeriods,
+        hourCycle,
+        clean,
+        toKey
+    };
+}
+
+/**
+ * Reads the fields of the text that the formatter writes,
+ * e.g. `13.02.2026, 13:05` for `ru-RU` and the full input format.
+ * The text is read by the same formatter that displays the date,
+ * so the day and the month are never swapped, unlike with Date.parse.
+ * Returns the typed fields only, the adapter makes the date of them (createDateFromFields):
+ * the fields may make no real date (31.02.2026). Returns null if the text does not match the format.
+ * - The year needs all its digits: 4, or 2 for a 2-digit year format.
+ * - Whitespace in the format matches any whitespace,
+ *   since Intl puts non-breaking spaces where the user types plain ones.
+ * - Digits may be the locale's own or the Latin ones.
+ * - Only the Gregorian calendar is supported, any text is rejected for the other ones.
+ * @param dtf the formatter the adapter displays the date with, it must be in the UTC time zone
+ * @param baseYear the year that a 2-digit year is the closest to: the one of the base date of the adapter
+ */
+export function parseIntlFormat(
+    value: string,
+    dtf: Intl.DateTimeFormat,
+    baseYear: number
+): OwlDateTimeFields | null {
+    let reader = intlFormatReaders.get(dtf);
+    if (reader === undefined) {
+        reader = createIntlFormatReader(dtf);
+        intlFormatReaders.set(dtf, reader);
+    }
+    if (!reader) {
+        return null;
+    }
+
+    const { fields, monthNames, dayPeriods, hourCycle, toKey } = reader;
+    const match = reader.regex.exec(reader.clean(value).trim());
     if (!match) {
         return null;
     }
@@ -233,7 +235,7 @@ export function parseIntlFormat(
     };
 
     let year = numberOf('year');
-    if (year !== undefined && twoDigitYear) {
+    if (year !== undefined && reader.twoDigitYear) {
         // The century that puts the year closest to the base one
         year += Math.round((baseYear - year) / 100) * 100;
     }
@@ -270,30 +272,51 @@ export function parseIntlFormat(
     };
 }
 
+/** The numbers in the digits of a locale, and the digits of the locale read back */
+export interface LocaleDigits {
+    /** The number in the digits of the locale, `١٣` for 13 in ar-EG, with leading zeros up to minDigits */
+    format(value: number, minDigits?: number): string;
+    /** The text with the digits of the locale replaced by the Latin ones */
+    toLatin(text: string): string;
+}
+
+/** The digits of the locale, from Intl. The Latin ones for a text that is not a locale. */
+export function localeDigits(locale: string): LocaleDigits {
+    let formatter: Intl.NumberFormat;
+    try {
+        formatter = new Intl.NumberFormat(locale || undefined, { useGrouping: false });
+    } catch {
+        formatter = new Intl.NumberFormat('en-US', { useGrouping: false });
+    }
+    const options = formatter.resolvedOptions();
+    const zero = formatter.format(0);
+    return {
+        format: (value, minDigits = 1) => {
+            const text = formatter.format(value);
+            return zero.repeat(Math.max(0, minDigits - text.length)) + text;
+        },
+        toLatin: latinDigitsOf(options.locale, options.numberingSystem)
+    };
+}
+
 /** Replaces the digits of the numbering system with the Latin ones, e.g. `٢٠٢٦` with `2026`. */
-function toLatinDigits(
-    text: string,
-    locale: string,
-    numberingSystem: string
-): string {
+function latinDigitsOf(locale: string, numberingSystem: string): (text: string) => string {
     if (numberingSystem === 'latn') {
-        return text;
+        return text => text;
     }
 
     const digits = Array.from(
-        new Intl.NumberFormat(locale, {
-            numberingSystem,
-            useGrouping: false
-        }).format(9876543210)
+        new Intl.NumberFormat(locale, { numberingSystem, useGrouping: false }).format(9876543210)
     ).reverse();
     if (digits.length !== 10) {
-        return text;
+        return text => text;
     }
 
-    return Array.from(text, char => {
-        const digit = digits.indexOf(char);
-        return digit < 0 ? char : String(digit);
-    }).join('');
+    return text =>
+        Array.from(text, char => {
+            const digit = digits.indexOf(char);
+            return digit < 0 ? char : String(digit);
+        }).join('');
 }
 
 /** The week info of Intl.Locale: the browsers have it, the ES2022 lib of TypeScript does not */
@@ -303,7 +326,7 @@ interface WeekInfo {
     /** The days of the year that the week 1 has at least: the browsers no longer give it */
     minimalDays?: number;
 }
-type LocaleWithWeekInfo = Intl.Locale & { getWeekInfo(): WeekInfo };
+type LocaleWithWeekInfo = Intl.Locale & { getWeekInfo?(): WeekInfo };
 
 /**
  * The regions where the week 1 has at least 4 days of the year, as in ISO 8601: the minDays of the week data
@@ -317,13 +340,13 @@ const FOUR_DAY_FIRST_WEEK_REGIONS = new Set([
 
 /**
  * The first day of the week of the locale, from the week info of Intl: 0 is Sunday, 6 is Saturday.
- * Sunday for a text that is not a locale.
+ * Sunday for a text that is not a locale, and in a browser without the week info.
  */
 export function getFirstDayOfWeek(locale: string): number {
     try {
-        const { firstDay } = (new Intl.Locale(locale) as LocaleWithWeekInfo).getWeekInfo();
+        const firstDay = (new Intl.Locale(locale) as LocaleWithWeekInfo).getWeekInfo?.().firstDay;
         // Intl counts the days from 1 (Monday) to 7 (Sunday)
-        return firstDay % 7;
+        return firstDay ? firstDay % 7 : 0;
     } catch {
         return 0;
     }
@@ -336,12 +359,11 @@ export function getFirstDayOfWeek(locale: string): number {
  */
 export function getMinimalDaysInFirstWeek(locale: string): number {
     try {
-        const intlLocale = new Intl.Locale(locale);
-        const { minimalDays } = (intlLocale as LocaleWithWeekInfo).getWeekInfo();
-        if (minimalDays) {
-            return minimalDays;
-        }
-        return FOUR_DAY_FIRST_WEEK_REGIONS.has(intlLocale.maximize().region ?? '') ? 4 : 1;
+        const intlLocale: LocaleWithWeekInfo = new Intl.Locale(locale);
+        return (
+            intlLocale.getWeekInfo?.().minimalDays ||
+            (FOUR_DAY_FIRST_WEEK_REGIONS.has(intlLocale.maximize().region ?? '') ? 4 : 1)
+        );
     } catch {
         return 1;
     }
@@ -390,10 +412,13 @@ export function getWeekNumber(
     minimalDays: number
 ): number {
     const day = 86_400_000;
-    const time = Date.UTC(year, month, date);
+    // Not Date.UTC(): it reads a year from 0 to 99 as one of the 1900s
+    const utc = (utcYear: number, utcMonth: number, utcDate: number) =>
+        new Date(0).setUTCFullYear(utcYear, utcMonth, utcDate);
+    const time = utc(year, month, date);
     const weekStart = time - ((new Date(time).getUTCDay() - firstDay + 7) % 7) * day;
     const firstWeekStart = (weekYear: number) => {
-        const january1 = Date.UTC(weekYear, 0, 1);
+        const january1 = utc(weekYear, 0, 1);
         const daysBefore = (new Date(january1).getUTCDay() - firstDay + 7) % 7;
         // The week of January 1 is the week 1 when it has enough days of the year
         return january1 - daysBefore * day + (7 - daysBefore >= minimalDays ? 0 : 7 * day);

@@ -2,7 +2,7 @@ import { Component, computed, forwardRef, inject, input, model } from '@angular/
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { DateTimeAdapter } from './adapter/date-time-adapter';
 import { OwlDateTimeIntl } from './date-time-intl';
-import { adapterLocale, hour12TimerInput, hourOfDay, numberInput } from './date-time-base';
+import { adapterLocale, hour12TimerInput, hourOf12Clock, hourOfDay, numberInput } from './date-time-base';
 import { getDayPeriodName, isHour12Locale } from '../utils/date-utils';
 import { OWL_DATE_TIME_OPTIONS } from './options';
 import { OwlTimerBox } from './timer-box';
@@ -57,13 +57,7 @@ export class OwlHourInput implements ControlValueAccessor {
     /** The value the box shows: the hour of the 12-hour clock in the hour12Timer mode */
     protected readonly boxValue = computed(() => {
         const hours = this.value();
-        if (hours === undefined || !this.hour12Clock()) {
-            return hours;
-        }
-        if (hours === 0) {
-            return 12;
-        }
-        return hours > 12 ? hours - 12 : hours;
+        return hours === undefined || !this.hour12Clock() ? hours : hourOf12Clock(hours);
     });
 
     private onChange?: (value: number) => void;

@@ -10,6 +10,7 @@
            [todayValue]="todayMonth()"
            [selectedValues]="selectedMonths()"
            [selectMode]="selectMode()"
+           [disabled]="disabled()"
            (keydown)="handleCalendarKeydown($event)"
            (selectedValueChange)="selectCalendarCell($event)">
     </tbody>

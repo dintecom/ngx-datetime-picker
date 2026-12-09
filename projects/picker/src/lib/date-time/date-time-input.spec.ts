@@ -1,13 +1,17 @@
 import { Component, Provider, signal, Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { provideOwlNativeDateTime } from './adapter/provide-native-date-time';
+import { provideOwlUnixTimestampDateTime } from './adapter/unix-timestamp-adapter/provide-unix-timestamp-date-time';
 import { OWL_DATE_TIME_LOCALE } from './adapter/date-time-adapter';
 import { OWL_DATE_TIME_FORMATS } from './adapter/date-time-format';
 import { OWL_NATIVE_DATE_TIME_FORMATS } from './adapter/native-date-time-format';
 import { provideOwlDateTime } from './options';
 import { PickerType } from './date-time-base';
-import { dispatchFakeEvent, OWL_DATE_TIME_IMPORTS } from '../../test-helpers';
+import { dispatchFakeEvent, dispatchKeyboardEvent, dispatchMouseEvent, OWL_DATE_TIME_IMPORTS } from '../../test-helpers';
+import { OwlDateTime } from './date-time';
+import { OwlDateTimeContainer } from './date-time-container';
 import { OwlDateTimeInputEvent } from './date-time-input';
 
 describe('OwlDateTimeInput', () => {
@@ -62,7 +66,313 @@ describe('OwlDateTimeInput', () => {
         });
     });
 
+    describe('popup', () => {
+        async function open(fixture: ComponentFixture<unknown>): Promise<OwlDateTimeContainer<Date>> {
+            fixture.debugElement.query(By.directive(OwlDateTime)).componentInstance.open();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            return fixture.debugElement.query(By.directive(OwlDateTimeContainer)).componentInstance;
+        }
+
+        function clickDay(label: string): void {
+            dispatchMouseEvent(document.querySelector(`.owl-dt-calendar-cell[aria-label="${label}"]`), 'click');
+        }
+
+        async function clickSet(fixture: ComponentFixture<unknown>): Promise<void> {
+            dispatchMouseEvent(document.querySelectorAll('.owl-dt-container-control-button')[1], 'click');
+            fixture.detectChanges();
+            await fixture.whenStable();
+        }
+
+        function pressKey(key: string): void {
+            dispatchKeyboardEvent(document.querySelector('.owl-dt-calendar-month-table tbody'), 'keydown', key);
+        }
+
+        it('should keep a range in order when both ends are the same day', async () => {
+            const fixture = createComponent(RangeInput, [], c => {
+                c.pickerType.set('both');
+                c.control.setValue([new Date(2026, 0, 1, 18), new Date(2026, 0, 3, 9)]);
+            });
+            await open(fixture);
+
+            clickDay('January 5, 2026');
+            fixture.detectChanges();
+            clickDay('January 5, 2026');
+            fixture.detectChanges();
+            await clickSet(fixture);
+
+            // The 'to' keeps its 09:00 only while it is not before the 'from'
+            expect(fixture.componentInstance.control.value).toEqual([new Date(2026, 0, 5, 18), new Date(2026, 0, 5, 18)]);
+            expect(fixture.componentInstance.control.valid).toBe(true);
+        });
+
+        it('should keep the end of a range before the max', async () => {
+            const max = new Date(2026, 0, 10, 12);
+            const fixture = createComponent(RangeInput, [], c => {
+                c.pickerType.set('both');
+                c.max.set(max);
+                c.control.setValue([new Date(2026, 0, 1, 8), new Date(2026, 0, 3, 18)]);
+            });
+            await open(fixture);
+
+            clickDay('January 5, 2026');
+            fixture.detectChanges();
+            clickDay('January 10, 2026');
+            fixture.detectChanges();
+            await clickSet(fixture);
+
+            expect(fixture.componentInstance.control.value).toEqual([new Date(2026, 0, 5, 8), max]);
+            expect(fixture.componentInstance.control.valid).toBe(true);
+        });
+
+        it('should set the date the picker shows when nothing is selected', async () => {
+            const min = new Date(2100, 0, 1);
+            const fixture = createComponent(SingleInput, [], c => {
+                c.pickerType.set('both');
+                c.min.set(min);
+            });
+            await open(fixture);
+
+            await clickSet(fixture);
+
+            expect(fixture.componentInstance.control.value).toEqual(min);
+            expect(fixture.componentInstance.control.valid).toBe(true);
+        });
+
+        it('should keep the time when the keyboard moves to the day of the max', async () => {
+            const fixture = createComponent(SingleInput, [], c => {
+                c.pickerType.set('both');
+                c.max.set(new Date(2026, 0, 10, 20));
+                c.control.setValue(new Date(2026, 0, 9, 15));
+            });
+            const container = await open(fixture);
+
+            pressKey('ArrowRight');
+            fixture.detectChanges();
+            expect(container.pickerMoment()).toEqual(new Date(2026, 0, 10, 15));
+
+            // Past the max it stays on its day
+            pressKey('ArrowRight');
+            fixture.detectChanges();
+            expect(container.pickerMoment()).toEqual(new Date(2026, 0, 10, 15));
+        });
+
+        it('should keep the time when the keyboard comes back from the day of the min', async () => {
+            const fixture = createComponent(SingleInput, [], c => {
+                c.pickerType.set('both');
+                c.min.set(new Date(2026, 0, 5, 10));
+                c.control.setValue(new Date(2026, 0, 5, 10));
+            });
+            const container = await open(fixture);
+
+            pressKey('ArrowLeft');
+            fixture.detectChanges();
+            pressKey('ArrowLeft');
+            fixture.detectChanges();
+            pressKey('ArrowRight');
+            fixture.detectChanges();
+
+            expect(container.pickerMoment()).toEqual(new Date(2026, 0, 6, 10));
+        });
+
+        it('should give the timer the clock of a format that has its own one', async () => {
+            const fixture = createComponent(SingleInput, [{
+                provide: OWL_DATE_TIME_FORMATS,
+                useValue: {
+                    ...OWL_NATIVE_DATE_TIME_FORMATS,
+                    fullPickerInput: { ...OWL_NATIVE_DATE_TIME_FORMATS.fullPickerInput, hour12: false }
+                }
+            }], c => {
+                c.pickerType.set('both');
+                c.control.setValue(new Date(2026, 0, 9, 15, 5));
+            });
+            await open(fixture);
+
+            // en-US has the 12-hour clock, the format has the 24-hour one
+            expect(getInput(fixture).value).toBe('1/9/2026, 15:05');
+            expect(document.querySelector('.owl-dt-timer-hour12')).toBeNull();
+            expect(document.querySelector<HTMLInputElement>('.owl-dt-timer-input')!.value).toBe('15');
+
+            // The hour12Timer input is for the timer, the format keeps its clock
+            fixture.componentInstance.hour12Timer.set(true);
+            fixture.detectChanges();
+            expect(document.querySelector('.owl-dt-timer-hour12')).not.toBeNull();
+            expect(getInput(fixture).value).toBe('1/9/2026, 15:05');
+        });
+
+        it('should take another input after its input is destroyed', () => {
+            const fixture = createComponent(ToggledInput);
+
+            fixture.componentInstance.show.set(false);
+            fixture.detectChanges();
+            fixture.componentInstance.show.set(true);
+            fixture.detectChanges();
+
+            const picker: OwlDateTime<Date> = fixture.debugElement.query(By.directive(OwlDateTime)).componentInstance;
+            expect(picker.dtInput?.elementRef.nativeElement).toBe(getInput(fixture));
+        });
+
+        it('should select the day of a min that has a time', async () => {
+            const min = new Date(2026, 1, 10, 10, 30);
+            const fixture = createComponent(SingleInput, [], c => {
+                c.control.setValue(new Date(2026, 1, 20));
+                c.min.set(min);
+            });
+            await open(fixture);
+
+            clickDay('February 10, 2026');
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(fixture.componentInstance.control.value).toEqual(min);
+            expect(fixture.componentInstance.control.valid).toBe(true);
+        });
+
+        it('should select a month with Enter when the popup closes at once', async () => {
+            const fixture = createComponent(SingleInput, [], c => {
+                c.control.setValue(new Date(2026, 1, 20));
+                c.yearOnly.set(true);
+            });
+            await open(fixture);
+
+            dispatchKeyboardEvent(document.querySelector('.owl-dt-calendar-year-table tbody'), 'keydown', 'Enter');
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(fixture.componentInstance.control.value).toEqual(new Date(2026, 1, 1));
+            expect(document.querySelector('owl-date-time-container')).toBeNull();
+        });
+
+        it('should select a year with Enter when the popup closes at once', async () => {
+            const fixture = createComponent(SingleInput, [], c => {
+                c.control.setValue(new Date(2026, 1, 20));
+                c.multiyearOnly.set(true);
+            });
+            await open(fixture);
+
+            dispatchKeyboardEvent(document.querySelector('.owl-dt-calendar-multi-year-table tbody'), 'keydown', 'Enter');
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(fixture.componentInstance.control.value).toEqual(new Date(2026, 0, 1));
+            expect(document.querySelector('owl-date-time-container')).toBeNull();
+        });
+    });
+
+    describe('with the Unix timestamp adapter', () => {
+        const UNIX = provideOwlUnixTimestampDateTime();
+
+        function openPicker(fixture: ComponentFixture<unknown>): OwlDateTime<number> {
+            const picker: OwlDateTime<number> = fixture.debugElement.query(By.directive(OwlDateTime)).componentInstance;
+            picker.open();
+            fixture.detectChanges();
+            return picker;
+        }
+
+        it('should show the timestamp 0', () => {
+            const fixture = createComponent(UnixInput, UNIX, c => c.control.setValue(0));
+
+            expect(getInput(fixture).value).toBe(new Date(0).toLocaleDateString('en-US'));
+        });
+
+        it('should validate by a min or a max of 0', () => {
+            const fixture = createComponent(UnixInput, UNIX, c => c.min.set(0));
+            const control = fixture.componentInstance.control;
+
+            control.setValue(-60_000);
+            expect(control.hasError('owlDateTimeMin')).toBe(true);
+
+            control.setValue(0);
+            expect(control.valid).toBe(true);
+        });
+
+        it('should set owlDateTimeParse for text that is not a date', () => {
+            const fixture = createComponent(UnixInput, UNIX);
+            const control = fixture.componentInstance.control;
+
+            typeText(fixture, '1/5/2026');
+            expect(control.value).toBe(new Date(2026, 0, 5).getTime());
+
+            typeText(fixture, '1/5/20x6');
+            expect(control.value).toBeNull();
+            expect(control.hasError('owlDateTimeParse')).toBe(true);
+        });
+
+        it('should open at the timestamp 0 and show it selected', async () => {
+            const fixture = createComponent(UnixInput, UNIX, c => c.control.setValue(0));
+            openPicker(fixture);
+            await fixture.whenStable();
+
+            const container: OwlDateTimeContainer<number> = fixture.debugElement.query(
+                By.directive(OwlDateTimeContainer)
+            ).componentInstance;
+            expect(container.pickerMoment()).toBe(0);
+            expect(document.querySelector('.owl-dt-calendar-cell-selected')!.textContent!.trim())
+                .toBe(String(new Date(0).getDate()));
+        });
+
+        it('should take undefined as no value', () => {
+            const fixture = createComponent(UnixInput, UNIX, c => c.control.setValue(0));
+            const control = fixture.componentInstance.control;
+
+            control.setValue(undefined as unknown as null);
+
+            expect(getInput(fixture).value).toBe('');
+            expect(control.valid).toBe(true);
+        });
+
+        it('should take a range with an end of 0 and an end that is undefined', async () => {
+            const fixture = createComponent(RangeInput, UNIX);
+            const control = fixture.componentInstance.control as unknown as FormControl<(number | undefined)[]>;
+
+            control.setValue([0, undefined]);
+            fixture.detectChanges();
+            expect(getInput(fixture).value).toBe(`${new Date(0).toLocaleDateString('en-US')} - `);
+            expect(control.valid).toBe(true);
+
+            // An array of one end only
+            control.setValue([0]);
+            fixture.detectChanges();
+            expect(getInput(fixture).value).toBe(`${new Date(0).toLocaleDateString('en-US')} - `);
+
+            const picker: OwlDateTime<number> = fixture.debugElement.query(By.directive(OwlDateTime)).componentInstance;
+            picker.open();
+            fixture.detectChanges();
+            await fixture.whenStable();
+            const container: OwlDateTimeContainer<number> = fixture.debugElement.query(
+                By.directive(OwlDateTimeContainer)
+            ).componentInstance;
+            expect(container.pickerMoment()).toBe(0);
+            expect(document.querySelector('.owl-dt-container-from .owl-dt-container-info-value')!.textContent)
+                .toBe(new Date(0).toLocaleDateString('en-US'));
+            expect(document.querySelector('.owl-dt-container-to .owl-dt-container-info-value')!.textContent).toBe('');
+        });
+
+        it('should give the timestamp 0 selected in the picker to the control', async () => {
+            const fixture = createComponent(UnixInput, UNIX, c => c.control.setValue(1000));
+            const picker = openPicker(fixture);
+            await fixture.whenStable();
+
+            picker.select(0);
+            fixture.detectChanges();
+            await fixture.whenStable();
+
+            expect(fixture.componentInstance.control.value).toBe(0);
+        });
+    });
+
     describe('valueChanges', () => {
+        it('should not emit when the input is created', () => {
+            const values: (Date | null)[] = [];
+            const fixture = createComponent(SingleInput, [], c => {
+                c.min.set(new Date(2020, 0, 1));
+                c.control.valueChanges.subscribe(value => values.push(value));
+            });
+            fixture.detectChanges();
+
+            expect(values).toEqual([]);
+        });
+
         it('should emit once for each typed text', () => {
             const fixture = createComponent(SingleInput);
             const control = fixture.componentInstance.control;
@@ -204,6 +514,23 @@ describe('OwlDateTimeInput', () => {
 
             expect(control.value!.getHours()).toBe(13);
             expect(control.valid).toBe(true);
+
+            control.setValue(new Date(2026, 1, 13, 14, 10));
+            expect(getInput(fixture).value).toMatch(/^2:10\sPM$/);
+        });
+
+        it('should show and parse a date of a locale that has another calendar in the Gregorian one', () => {
+            const fixture = createComponent(SingleInput, [{ provide: OWL_DATE_TIME_LOCALE, useValue: 'fa' }]);
+            const control = fixture.componentInstance.control;
+
+            control.setValue(new Date(2026, 1, 13));
+            fixture.detectChanges();
+            expect(getInput(fixture).value).toBe('۲۰۲۶/۲/۱۳');
+
+            typeText(fixture, '۲۰۲۶/۳/۱');
+            expect(control.value).toEqual(new Date(2026, 2, 1));
+            typeText(fixture, '2026/3/2');
+            expect(control.value).toEqual(new Date(2026, 2, 2));
         });
 
         it('should pass null and set owlDateTimeParse for a date that does not exist', () => {
@@ -324,7 +651,11 @@ describe('OwlDateTimeInput', () => {
 
             typeText(fixture, '2/1/2026 - x');
             expect(control.value).toEqual([new Date(2026, 1, 1), null]);
-            expect(control.hasError('owlDateTimeParse')).toBe(true);
+            expect(control.getError('owlDateTimeParse')).toEqual({ text: '2/1/2026 - x' });
+
+            // The error has the text as it is now
+            typeText(fixture, '2/1/2026 - xy');
+            expect(control.getError('owlDateTimeParse')).toEqual({ text: '2/1/2026 - xy' });
 
             typeText(fixture, '2/1/2026 -');
             expect(control.valid).toBe(true);
@@ -417,7 +748,7 @@ describe('OwlDateTimeInput', () => {
 
 @Component({
     template: `
-        <input [formControl]="control" [owlDateTime]="d" [strictFormat]="strict()" [min]="min()"
+        <input [formControl]="control" [owlDateTime]="d" [strictFormat]="strict()" [min]="min()" [max]="max()"
                (dateTimeInput)="addInput($event.value)">
         <owl-date-time [pickerType]="pickerType()" [yearOnly]="yearOnly()" [multiyearOnly]="multiyearOnly()"
                        [hour12Timer]="hour12Timer()" #d />
@@ -432,6 +763,7 @@ class SingleInput {
     readonly multiyearOnly = signal(false);
     readonly hour12Timer = signal<boolean | null>(null);
     readonly min = signal<Date | null>(null);
+    readonly max = signal<Date | null>(null);
     /** The values of the dateTimeInput events */
     readonly inputs = signal<OwlDateTimeInputEvent<Date>['value'][]>([]);
 
@@ -442,13 +774,40 @@ class SingleInput {
 
 @Component({
     template: `
-        <input [formControl]="control" [owlDateTime]="d" selectMode="range" [strictFormat]="true">
-        <owl-date-time [pickerType]="'calendar'" #d />
+        <input [formControl]="control" [owlDateTime]="d" selectMode="range" [strictFormat]="true" [max]="max()">
+        <owl-date-time [pickerType]="pickerType()" #d />
     `,
     imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS]
 })
 class RangeInput {
     readonly control = new FormControl<(Date | null)[] | null>(null);
+    readonly pickerType = signal<PickerType>('calendar');
+    readonly max = signal<Date | null>(null);
+}
+
+@Component({
+    template: `
+        <input [formControl]="control" [owlDateTime]="d" [strictFormat]="true" [min]="min()">
+        <owl-date-time [pickerType]="'calendar'" #d />
+    `,
+    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS]
+})
+class UnixInput {
+    readonly control = new FormControl<number | null>(null);
+    readonly min = signal<number | null>(null);
+}
+
+@Component({
+    template: `
+        @if (show()) {
+            <input [owlDateTime]="d">
+        }
+        <owl-date-time #d />
+    `,
+    imports: [OWL_DATE_TIME_IMPORTS]
+})
+class ToggledInput {
+    readonly show = signal(true);
 }
 
 @Component({

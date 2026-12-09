@@ -84,11 +84,11 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     private animated = false;
 
     protected get fromFormattedValue(): string {
-        return this.formatValue(this.picker.selecteds()[0]);
+        return this.formatValue(this.selectedEnds()[0]);
     }
 
     protected get toFormattedValue(): string {
-        return this.formatValue(this.picker.selecteds()[1]);
+        return this.formatValue(this.selectedEnds()[1]);
     }
 
     /**
@@ -115,12 +115,12 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
 
     ngOnInit(): void {
         if (this.picker.selectMode() === 'range') {
-            const [from, to] = this.picker.selecteds();
-            this.retainStartTime = from ? this.dateTimeAdapter.clone(from) : null;
-            this.retainEndTime = to ? this.dateTimeAdapter.clone(to) : null;
+            const [from, to] = this.selectedEnds();
+            this.retainStartTime = from === null ? null : this.dateTimeAdapter.clone(from);
+            this.retainEndTime = to === null ? null : this.dateTimeAdapter.clone(to);
         }
 
-        this.setPickerMoment(this.picker.startDate() || this.dateTimeAdapter.now());
+        this.setPickerMoment(this.picker.startDate() ?? this.dateTimeAdapter.now());
         this.activeSelectedIndex.set(this.picker.selectMode() === 'rangeTo' ? 1 : 0);
     }
 
@@ -138,8 +138,8 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     }
 
     /** Sets the picker moment, clamped between the min and the max. A missing date does not change it. */
-    setPickerMoment(value: T | null | undefined): void {
-        if (value) {
+    setPickerMoment(value: T | null): void {
+        if (value !== null) {
             this._pickerMoment.set(
                 this.dateTimeAdapter.clampDate(value, this.picker.minDateTime(), this.picker.maxDateTime())
             );
@@ -173,11 +173,19 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
             );
     }
 
+    /** Whether the picker takes the actions of the user: a disabled one does not */
+    protected isEnabled(): boolean {
+        return !this.picker.isDisabled();
+    }
+
     /** A date is selected in the calendar */
     protected dateSelected(date: T): void {
+        if (!this.isEnabled()) {
+            return;
+        }
         if (this.picker.isInSingleMode) {
             const result = this.dateSelectedInSingleMode(date);
-            if (result) {
+            if (result !== null) {
                 this.setPickerMoment(result);
                 this.picker.select(result);
             } else if (this.picker.pickerType() === 'calendar') {
@@ -188,7 +196,7 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
         }
 
         const result = this.dateSelectedInRangeMode(date);
-        if (result) {
+        if (result !== null) {
             this.setPickerMoment(result[this.activeSelectedIndex()]);
             this.picker.select(result);
         }
@@ -196,10 +204,13 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
 
     /** A time is selected in the timer */
     protected timeSelected(time: T): void {
+        if (!this.isEnabled()) {
+            return;
+        }
         this.setPickerMoment(this.dateTimeAdapter.clone(time));
         const moment = this.pickerMoment();
 
-        if (!moment || !this.picker.dateTimeChecker(moment)) {
+        if (moment === null || !this.picker.dateTimeChecker(moment)) {
             return;
         }
 
@@ -208,7 +219,7 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
             return;
         }
 
-        const selecteds = [...this.picker.selecteds()];
+        const selecteds = this.selectedEnds();
         if (!this.picker.lazyValidation() && this.isRangeInverted(selecteds)) {
             // 'from' is after 'to', or 'to' is before 'from': both become the same
             selecteds[0] = moment;
@@ -217,10 +228,10 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
             selecteds[this.activeSelectedIndex()] = moment;
         }
 
-        if (selecteds[0]) {
+        if (selecteds[0] !== null) {
             this.retainStartTime = this.dateTimeAdapter.clone(selecteds[0]);
         }
-        if (selecteds[1]) {
+        if (selecteds[1] !== null) {
             this.retainEndTime = this.dateTimeAdapter.clone(selecteds[1]);
         }
         this.picker.select(selecteds);
@@ -231,9 +242,17 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     }
 
     protected onSetClicked(): void {
+        if (!this.isEnabled()) {
+            return;
+        }
         this.checkInvertedRange();
 
-        if (this.picker.dateTimeChecker(this.pickerMoment())) {
+        const moment = this.pickerMoment();
+        if (this.picker.dateTimeChecker(moment)) {
+            // Nothing is selected yet: the date the picker shows is
+            if (this.picker.isInSingleMode && this.picker.selected() === null && moment !== null) {
+                this.picker.select(moment);
+            }
             this.confirmSelected$.next();
         } else {
             this.hidePicker$.next();
@@ -241,13 +260,18 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     }
 
     protected handleClickOnInfoGroup(event: Event, index: number): void {
-        this.setActiveSelectedIndex(index);
+        if (this.isEnabled()) {
+            this.setActiveSelectedIndex(index);
+        }
         event.preventDefault();
         event.stopPropagation();
     }
 
     /** The arrow keys move between the 'from' and the 'to' of the range info, the space activates one */
     protected handleKeydownOnInfoGroup(event: KeyboardEvent, next: HTMLElement, index: number): void {
+        if (!this.isEnabled()) {
+            return;
+        }
         switch (event.key) {
             case 'ArrowDown':
             case 'ArrowRight':
@@ -296,8 +320,8 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
             .finished.then(done);
     }
 
-    private formatValue(value: T | null | undefined): string {
-        return value ? this.dateTimeAdapter.format(value, this.picker.formatString()) : '';
+    private formatValue(value: T | null): string {
+        return value === null ? '' : this.dateTimeAdapter.format(value, this.picker.formatString());
     }
 
     private setActiveSelectedIndex(index: number): void {
@@ -306,8 +330,8 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
         }
 
         this.activeSelectedIndex.set(index);
-        const selected = this.picker.selecteds()[index];
-        if (selected) {
+        const selected = this.selectedEnds()[index];
+        if (selected !== null) {
             this.setPickerMoment(this.dateTimeAdapter.clone(selected));
         }
         this.checkInvertedRange();
@@ -323,20 +347,24 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     /** The dates to select in the range modes, null when the date is not selectable */
     private dateSelectedInRangeMode(date: T): (T | null)[] | null {
         const result = this.updateAndCheckCalendarDate(date);
-        if (!result) {
+        if (result === null) {
             return null;
         }
 
-        let [from, to] = this.picker.selecteds();
+        let [from, to] = this.selectedEnds();
         switch (this.picker.selectMode()) {
             case 'range':
-                if (from && !to && (this.dateTimeAdapter.differenceInCalendarDays(result, from) ?? -1) >= 0) {
+                if (from !== null && to === null && (this.dateTimeAdapter.differenceInCalendarDays(result, from) ?? -1) >= 0) {
                     // The day of 'from' or a day after it: it is the 'to'
-                    to = this.withTimeOf(result, this.retainEndTime ?? this.picker.endDate());
+                    to = this.withRetainedTime(result, this.retainEndTime ?? this.picker.endDate());
+                    // On the day of 'from' the time of 'to' may be before it
+                    if (this.dateTimeAdapter.compare(to, from) < 0) {
+                        to = from;
+                    }
                     this.activeSelectedIndex.set(1);
                 } else {
                     // Otherwise a new range starts
-                    from = this.withTimeOf(result, this.retainStartTime ?? this.picker.startDate());
+                    from = this.withRetainedTime(result, this.retainStartTime ?? this.picker.startDate());
                     to = null;
                     this.activeSelectedIndex.set(0);
                 }
@@ -344,25 +372,31 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
 
             case 'rangeFrom':
                 from = result;
-                if (to && this.dateTimeAdapter.compare(from, to) > 0) {
+                if (to !== null && this.dateTimeAdapter.compare(from, to) > 0) {
                     to = null;
                 }
                 break;
 
             case 'rangeTo':
                 to = result;
-                if (from && this.dateTimeAdapter.compare(from, to) > 0) {
+                if (from !== null && this.dateTimeAdapter.compare(from, to) > 0) {
                     from = null;
                 }
                 break;
         }
 
-        return [from ?? null, to ?? null];
+        return [from, to];
+    }
+
+    /** The 'from' and the 'to' selected in the picker: null for an end that is not there, as in an empty range */
+    private selectedEnds(): [T | null, T | null] {
+        const [from = null, to = null] = this.picker.selecteds();
+        return [from, to];
     }
 
     /** The day of the date with the time of another date, the date itself when there is no other one */
     private withTimeOf(date: T, time: T | null): T {
-        return time
+        return time !== null
             ? this.dateTimeAdapter.createDate(
                   this.dateTimeAdapter.getYear(date),
                   this.dateTimeAdapter.getMonth(date),
@@ -374,33 +408,42 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
             : date;
     }
 
+    /** The day with the time an end of the range had before, between the min and the max */
+    private withRetainedTime(date: T, time: T | null): T {
+        return this.dateTimeAdapter.clampDate(
+            this.withTimeOf(date, time),
+            this.picker.minDateTime(),
+            this.picker.maxDateTime()
+        );
+    }
+
     /**
      * The date time of a day of the calendar, null when it is not selectable.
      * A day of the calendar has no time: with the timer shown, it takes the time of the picker moment.
+     * On the day of the min or the max it is clamped to them: the start of the day of a min
+     * that has a time is before the min.
      */
     private updateAndCheckCalendarDate(date: T): T | null {
-        const result =
+        const result = this.dateTimeAdapter.clampDate(
             this.picker.pickerType() === 'both'
-                ? this.dateTimeAdapter.clampDate(
-                      this.withTimeOf(date, this.pickerMoment()),
-                      this.picker.minDateTime(),
-                      this.picker.maxDateTime()
-                  )
-                : this.dateTimeAdapter.clone(date);
+                ? this.withTimeOf(date, this.pickerMoment())
+                : this.dateTimeAdapter.clone(date),
+            this.picker.minDateTime(),
+            this.picker.maxDateTime()
+        );
 
         return this.picker.dateTimeChecker(result) ? result : null;
     }
 
     /** Whether the picker moment of the active end is after 'to', or before 'from' */
-    private isRangeInverted(selecteds: (T | null)[]): boolean {
+    private isRangeInverted([from, to]: [T | null, T | null]): boolean {
         const moment = this.pickerMoment();
-        const [from, to] = selecteds;
-        if (!moment) {
+        if (moment === null) {
             return false;
         }
         return this.activeSelectedIndex() === 0
-            ? !!to && this.dateTimeAdapter.compare(moment, to) > 0
-            : !!from && this.dateTimeAdapter.compare(moment, from) < 0;
+            ? to !== null && this.dateTimeAdapter.compare(moment, to) > 0
+            : from !== null && this.dateTimeAdapter.compare(moment, from) < 0;
     }
 
     /** With lazyValidation, sets both the 'from' and the 'to' to the picker moment when the range is inverted */
@@ -409,7 +452,7 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
             return;
         }
 
-        if (this.isRangeInverted(this.picker.selecteds())) {
+        if (this.isRangeInverted(this.selectedEnds())) {
             const moment = this.pickerMoment();
             this.picker.select([moment, moment]);
         }

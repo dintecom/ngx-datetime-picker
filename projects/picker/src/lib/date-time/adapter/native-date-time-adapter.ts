@@ -11,6 +11,9 @@ import { createDate, getNumDaysInMonth, parseIntlFormat } from '../../utils/date
 const ISO_8601_REGEX = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|(?:[+-]\d{2}:\d{2}))?)?$/;
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
+/** The format of the name of a year: one object, so that the adapter keeps its formatter */
+const YEAR_NAME_FORMAT: Intl.DateTimeFormatOptions = { year: 'numeric' };
+
 const MILLISECONDS_IN_MINUTE = 60_000;
 const MILLISECONDS_IN_DAY = 86_400_000;
 
@@ -83,7 +86,7 @@ export class NativeDateTimeAdapter extends DateTimeAdapter<Date> {
     }
 
     getYearName(date: Date): string {
-        return this.formatWith(this.createFormatter({ year: 'numeric' }), date);
+        return this.formatWith(this.getFormatter(YEAR_NAME_FORMAT), date);
     }
 
     getMonthNames(style: 'long' | 'short' | 'narrow'): string[] {
@@ -96,9 +99,16 @@ export class NativeDateTimeAdapter extends DateTimeAdapter<Date> {
         return range(7, i => this.formatWith(formatter, new Date(2017, 0, i + 1)));
     }
 
+    /**
+     * The days of the month in the digits of the locale: ١٣ in ar-EG.
+     * The day alone, without the 日 that Intl writes after it in ja and zh.
+     */
     getDateNames(): string[] {
         const formatter = this.createFormatter({ day: 'numeric' });
-        return range(31, i => this.formatWith(formatter, new Date(2017, 0, i + 1)));
+        return range(31, i =>
+            formatter.formatToParts(new Date(Date.UTC(2017, 0, i + 1))).find(part => part.type === 'day')?.value ??
+            String(i + 1)
+        );
     }
 
     toIso8601(date: Date): string {
@@ -175,6 +185,12 @@ export class NativeDateTimeAdapter extends DateTimeAdapter<Date> {
         return result;
     }
 
+    override addSeconds(date: Date, amount: number): Date {
+        const result = this.clone(date);
+        result.setTime(result.getTime() + amount * 1000);
+        return result;
+    }
+
     createDate(year: number, month: number, date: number, hours = 0, minutes = 0, seconds = 0): Date {
         return createDate(year, month, date, hours, minutes, seconds);
     }
@@ -213,12 +229,12 @@ export class NativeDateTimeAdapter extends DateTimeAdapter<Date> {
     override parseStrict(
         value: string,
         displayFormat: Intl.DateTimeFormatOptions,
-        base?: Date | null
+        base: Date | null = null
     ): Date | null {
         if (!value) {
             return null;
         }
-        const from = base && this.isValid(base) ? base : this.now();
+        const from = base !== null && this.isValid(base) ? base : this.now();
         const fields = parseIntlFormat(value, this.getFormatter(displayFormat), this.getYear(from));
         try {
             return fields ? this.createDateFromFields(fields, from) : this.invalid();
@@ -271,9 +287,13 @@ export class NativeDateTimeAdapter extends DateTimeAdapter<Date> {
         return formatter;
     }
 
-    /** A formatter in UTC: formatWith() gives it the local date and time as the UTC ones */
+    /**
+     * A formatter in UTC: formatWith() gives it the local date and time as the UTC ones.
+     * In the Gregorian calendar, the one of the calendar of the picker, with the names and the digits of the locale:
+     * fa and th have the Persian and the Buddhist calendars by default, `۲۰۲۶/۲/۱۳` in fa.
+     */
     private createFormatter(displayFormat: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
-        return new Intl.DateTimeFormat(this.getLocale(), { ...displayFormat, timeZone: 'utc' });
+        return new Intl.DateTimeFormat(this.getLocale(), { ...displayFormat, calendar: 'gregory', timeZone: 'utc' });
     }
 
     /**

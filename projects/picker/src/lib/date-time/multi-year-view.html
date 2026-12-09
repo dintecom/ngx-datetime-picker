@@ -1,5 +1,5 @@
 <button class="owl-dt-control-button owl-dt-control-arrow-button"
-        [disabled]="!previousEnabled()" [attr.aria-label]="prevButtonLabel()"
+        [disabled]="disabled() || !previousEnabled()" [attr.aria-label]="prevButtonLabel()"
         type="button" tabindex="0" (click)="prevYearList($event)">
     <span class="owl-dt-control-button-content" tabindex="-1">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250.738 250.738"
@@ -20,11 +20,12 @@
            [todayValue]="todayYear"
            [selectedValues]="selectedYears()"
            [selectMode]="selectMode()"
+           [disabled]="disabled()"
            (keydown)="handleCalendarKeydown($event)"
            (selectedValueChange)="selectCalendarCell($event)"></tbody>
 </table>
 <button class="owl-dt-control-button owl-dt-control-arrow-button"
-        [disabled]="!nextEnabled()" [attr.aria-label]="nextButtonLabel()"
+        [disabled]="disabled() || !nextEnabled()" [attr.aria-label]="nextButtonLabel()"
         type="button" tabindex="0" (click)="nextYearList($event)">
     <span class="owl-dt-control-button-content" tabindex="-1">
     <svg xmlns="http://www.w3.org/2000/svg"

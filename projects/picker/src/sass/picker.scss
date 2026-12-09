@@ -450,7 +450,6 @@ $theme-color: #3f51b5;
 .owl-dt-container-disabled,
 .owl-dt-trigger-disabled {
   opacity: 0.35;
-  filter: Alpha(Opacity=35);
   background-image: none;
   cursor: default !important;
 }

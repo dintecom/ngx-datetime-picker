@@ -33,7 +33,7 @@ describe('parseIntlFormat', () => {
         locale: string,
         format: Intl.DateTimeFormatOptions
     ): Intl.DateTimeFormat {
-        return new Intl.DateTimeFormat(locale, { ...format, timeZone: 'utc' });
+        return new Intl.DateTimeFormat(locale, { ...format, calendar: 'gregory', timeZone: 'utc' });
     }
 
     // The date that the native adapter makes of the typed fields, null for a text it does not take
@@ -51,7 +51,7 @@ describe('parseIntlFormat', () => {
 
     it('should return the typed fields only', () => {
         const fieldsOf = (text: string, format: Intl.DateTimeFormatOptions) =>
-            parseIntlFormat(text, createFormatter('en-US', format));
+            parseIntlFormat(text, createFormatter('en-US', format), BASE.getFullYear());
 
         expect(fieldsOf('9/2026', { year: 'numeric', month: 'numeric' })).toEqual({ year: 2026, month: 8 });
         expect(fieldsOf('1:05 PM', TIME)).toEqual({ hours: 13, minutes: 5 });
@@ -187,8 +187,14 @@ describe('parseIntlFormat', () => {
         expect(parse('2/13/2026', 'en-US', format)).toBeNull();
     });
 
-    it('should reject any text for a calendar other than the Gregorian one', () => {
-        expect(parse('13/2/2569', 'th-TH', DATE)).toBeNull();
+    it('should reject any text for a formatter of a calendar other than the Gregorian one', () => {
+        const buddhist = new Intl.DateTimeFormat('th-TH', { ...DATE, timeZone: 'utc' });
+        expect(parseIntlFormat('13/2/2569', buddhist, 2026)).toBeNull();
+    });
+
+    it('should read the Gregorian dates of a locale that has another calendar', () => {
+        expect(parse('13/2/2026', 'th-TH', DATE)).toEqual(new Date(2026, 1, 13));
+        expect(parse('۲۰۲۶/۲/۱۳', 'fa', DATE)).toEqual(new Date(2026, 1, 13));
     });
 });
 
@@ -241,9 +247,19 @@ describe('getWeekNumber', () => {
     });
 
     it('should number the weeks that start on Saturday', () => {
-        // January 1, 2026 is a Thursday: the week of Saturday, December 27, 2025 has 4 days of 2026
+        // January 1, 2026 is a Thursday: the week of Saturday, December 27, 2025 has 2 days of 2026
         expect(getWeekNumber(2025, 11, 27, 6, 1)).toBe(1);
         expect(getWeekNumber(2026, 0, 3, 6, 1)).toBe(2);
+        // They are not enough for the week 1 of 4 days: it is the last week of 2025
+        expect(getWeekNumber(2025, 11, 27, 6, 4)).toBe(52);
+        expect(getWeekNumber(2026, 0, 3, 6, 4)).toBe(1);
+    });
+
+    it('should number the weeks of a year below 100', () => {
+        // January 1 of the year 26 is a Thursday, the one of 1926 is a Friday of the week 53
+        expect(getWeekNumber(26, 0, 1, 1, 4)).toBe(1);
+        // January 1 of the year 100 is a Friday of the week 53 of the year 99
+        expect(getWeekNumber(100, 0, 1, 1, 4)).toBe(53);
     });
 });
 

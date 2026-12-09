@@ -13,6 +13,7 @@ import {
 } from './multi-year-view';
 import { dispatchMouseEvent, dispatchKeyboardEvent } from '../../test-helpers';
 import { provideOwlDateTime } from './options';
+import { DateTimeAdapter } from './adapter/date-time-adapter';
 
 const YEAR_ROWS = 7;
 const YEARS_PER_ROW = 3;
@@ -44,6 +45,14 @@ describe('OwlMultiYearView', () => {
             multiYearViewElement = multiYearViewDebugElement.nativeElement;
             testComponent = fixture.componentInstance;
             multiYearViewInstance = multiYearViewDebugElement.componentInstance;
+        });
+
+        it('should write the years in the digits of the locale', () => {
+            TestBed.inject(DateTimeAdapter).setLocale('ar-EG');
+            fixture.detectChanges();
+
+            expect(multiYearViewElement.querySelector('.owl-dt-calendar-cell-selected')!.textContent!.trim()).toBe('٢٠٢٠');
+            expect(multiYearViewElement.querySelector('.owl-dt-calendar-header th')!.textContent!.trim()).toBe('٢٠١٦ - ٢٠٣٦');
         });
 
         it('should have correct number of years', () => {

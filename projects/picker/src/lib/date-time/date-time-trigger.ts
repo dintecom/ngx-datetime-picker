@@ -1,23 +1,16 @@
-import { booleanAttribute, computed, Directive, ElementRef, inject, input } from '@angular/core';
+import { booleanAttribute, computed, Directive, effect, ElementRef, inject, input, Renderer2 } from '@angular/core';
 import { OwlDateTime } from './date-time';
 
 @Directive({
     selector: '[owlDateTimeTrigger]',
     host: {
         '(click)': 'handleClickOnHost($event)',
-        '[class.owl-dt-trigger-disabled]': 'isDisabled()',
-        // A button turns natively disabled: no clicks, no Tab stop, the :disabled styles
-        '[attr.disabled]': 'isButton && isDisabled() ? "" : null',
-        // Other elements (a span with an icon) tell the screen readers. The disabled state of an input is its own
-        '[attr.aria-disabled]': '!isButton && !isInput && isDisabled() ? "true" : null'
+        '[class.owl-dt-trigger-disabled]': 'isDisabled()'
     }
 })
 export class OwlDateTimeTrigger<T> {
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-
-    protected readonly isButton = this.host.localName === 'button';
-
-    protected readonly isInput = this.host.localName === 'input';
+    private readonly renderer = inject(Renderer2);
 
     /** The picker the trigger opens */
     readonly owlDateTimeTrigger = input<OwlDateTime<T> | null | undefined>(null);
@@ -31,6 +24,24 @@ export class OwlDateTimeTrigger<T> {
     readonly isDisabled = computed(
         () => this.disabled() ?? this.owlDateTimeTrigger()?.isDisabled() ?? false
     );
+
+    constructor() {
+        // A button turns natively disabled: no clicks, no Tab stop, the :disabled styles.
+        // Other elements (a span with an icon) tell the screen readers.
+        // An input that is its own trigger is left alone: its disabled state is its own.
+        // Not host bindings: a binding that gives null removes the attribute, and it would enable a disabled input.
+        const tag = this.host.localName;
+        const attribute = tag === 'button' ? 'disabled' : tag === 'input' ? null : 'aria-disabled';
+        if (attribute) {
+            effect(() => {
+                if (this.isDisabled()) {
+                    this.renderer.setAttribute(this.host, attribute, attribute === 'disabled' ? '' : 'true');
+                } else {
+                    this.renderer.removeAttribute(this.host, attribute);
+                }
+            });
+        }
+    }
 
     handleClickOnHost(event: Event): void {
         const picker = this.owlDateTimeTrigger();

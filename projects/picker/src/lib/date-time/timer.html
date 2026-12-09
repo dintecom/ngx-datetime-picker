@@ -11,9 +11,10 @@
     [step]="stepHour()"
     [wrap]="wrapTimer()"
     [inputDebounce]="timerInputDebounce()"
+    [disabled]="disabled()"
     [inputLabel]="pickerIntl.labels().hourInputLabel"
     (inputChange)="setHourValueViaInput($event)"
-    (valueChange)="setHourValue($event)"
+    (valueChange)="stepTo('Hours', $event)"
 />
 <owl-date-time-timer-box
     [showDivider]="true"
@@ -27,9 +28,10 @@
     [step]="stepMinute()"
     [wrap]="wrapTimer()"
     [inputDebounce]="timerInputDebounce()"
+    [disabled]="disabled()"
     [inputLabel]="pickerIntl.labels().minuteInputLabel"
     (inputChange)="setMinuteValue($event)"
-    (valueChange)="setMinuteValue($event)"
+    (valueChange)="stepTo('Minutes', $event)"
 />
 @if (showSecondsTimer()) {
     <owl-date-time-timer-box
@@ -44,9 +46,10 @@
         [step]="stepSecond()"
         [wrap]="wrapTimer()"
         [inputDebounce]="timerInputDebounce()"
+        [disabled]="disabled()"
         [inputLabel]="pickerIntl.labels().secondInputLabel"
         (inputChange)="setSecondValue($event)"
-        (valueChange)="setSecondValue($event)"
+        (valueChange)="stepTo('Seconds', $event)"
     />
 }
 @if (hour12Clock()) {
@@ -55,6 +58,7 @@
             class="owl-dt-control-button owl-dt-timer-hour12-box"
             type="button"
             tabindex="0"
+            [disabled]="disabled()"
             (click)="setMeridiem($event)"
         >
             <span class="owl-dt-control-button-content" tabindex="-1">

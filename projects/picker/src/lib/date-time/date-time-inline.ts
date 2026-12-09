@@ -118,32 +118,32 @@ export class OwlDateTimeInline<T> extends OwlDateTimeBase<T> implements ControlV
      */
     readonly startDate = computed<T | null>(() => {
         const startAt = this.startAt();
-        if (startAt) {
+        if (startAt !== null) {
             return startAt;
         }
         switch (this.selectMode()) {
             case 'single':
-                return this.selected() || null;
+                return this.selected();
             case 'range':
             case 'rangeFrom':
-                return this.selecteds()[0] || null;
+                return this.selecteds()[0] ?? null;
             case 'rangeTo':
-                return this.selecteds()[1] || null;
+                return this.selecteds()[1] ?? null;
         }
     });
 
     /** The end date for range calendar: the endAt input, otherwise the 'to' value */
     readonly endDate = computed<T | null>(() => {
         const endAt = this.endAt();
-        if (endAt) {
+        if (endAt !== null) {
             return endAt;
         }
         switch (this.selectMode()) {
             case 'single':
-                return this.selected() || null;
+                return this.selected();
             case 'range':
             case 'rangeFrom':
-                return this.selecteds()[1] || null;
+                return this.selecteds()[1] ?? null;
             default:
                 return null;
         }
@@ -159,26 +159,22 @@ export class OwlDateTimeInline<T> extends OwlDateTimeBase<T> implements ControlV
         effect(() => {
             const value = this.value();
             if (value !== undefined) {
-                untracked(() => this._selected.set(value));
+                untracked(() => this.setSelected(value));
             }
         });
         effect(() => {
             const values = this.values();
             if (values !== undefined) {
-                untracked(() => this._selecteds.set(values));
+                untracked(() => this.setSelecteds(values));
             }
         });
     }
 
     writeValue(value: unknown): void {
-        // The container may not be there yet: it starts at the value then
-        const container = this.container();
         if (this.isInSingleMode) {
-            this._selected.set(this.toDate(value));
-            container?.setPickerMoment(this._selected());
+            this.setSelected(this.toDate(value));
         } else {
-            this._selecteds.set(this.toDates(value as unknown[] | null));
-            container?.setPickerMoment(this._selecteds()[container.activeSelectedIndex()]);
+            this.setSelecteds(this.toDates(value as unknown[] | null));
         }
     }
 
@@ -208,11 +204,24 @@ export class OwlDateTimeInline<T> extends OwlDateTimeBase<T> implements ControlV
         this.onModelTouched?.();
     }
 
+    /** Sets the value from the code, the calendar and the timer go to it. The container may not be there yet: it starts at the value then. */
+    private setSelected(value: T | null): void {
+        this._selected.set(value);
+        this.container()?.setPickerMoment(value);
+    }
+
+    /** Sets the values from the code, the calendar and the timer go to the active one */
+    private setSelecteds(values: (T | null)[]): void {
+        this._selecteds.set(values);
+        const container = this.container();
+        container?.setPickerMoment(values[container.activeSelectedIndex()] ?? null);
+    }
+
     /** The valid dates of the range modes, copied so the picker does not change the given ones */
     private toDates(values: unknown[] | null | undefined): (T | null)[] {
         return (values ?? []).map(value => {
             const date = this.toDate(value);
-            return date ? this.dateTimeAdapter.clone(date) : null;
+            return date === null ? null : this.dateTimeAdapter.clone(date);
         });
     }
 }

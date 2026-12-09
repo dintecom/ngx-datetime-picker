@@ -71,13 +71,13 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     private readonly dateTimeFormats = injectDateTimeFormats();
     private readonly toDate = dateInput(this.dateTimeAdapter);
 
-    /** Required flag to be used for range of [null, null] */
+    /** Range modes: whether both ends are required */
     readonly required = input(false, { transform: booleanAttribute });
 
-    /** The date time picker that this input is associated with. */
+    /** The picker of the input */
     readonly owlDateTime = input.required<OwlDateTime<T>>();
 
-    /** A function to filter date time */
+    /** Whether a date can be selected */
     readonly owlDateTimeFilter = input<((date: T | null) => boolean) | null | undefined>(null);
 
     /** Whether the input is disabled, see isDisabled for the state in use. */
@@ -96,10 +96,10 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
      */
     readonly strictFormat = input(this.options.strictFormat, { transform: booleanAttribute });
 
-    /** The picker's select mode */
+    /** The select mode of the input and its picker */
     readonly selectMode = input<SelectMode, SelectMode>('single', { transform: selectModeInput });
 
-    /** The text to separate the 'from' and 'to' in input value. Global option. */
+    /** The text between the 'from' and the 'to' in the range mode. Global option. */
     readonly rangeSeparator = input(this.options.rangeSeparator);
 
     /** The value of the single mode, see currentValue for the value in use. */
@@ -154,15 +154,15 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
     readonly minIso8601 = computed(() => {
         const min = this.minDate();
-        return min ? this.dateTimeAdapter.toIso8601(min) : null;
+        return min === null ? null : this.dateTimeAdapter.toIso8601(min);
     });
 
     readonly maxIso8601 = computed(() => {
         const max = this.maxDate();
-        return max ? this.dateTimeAdapter.toIso8601(max) : null;
+        return max === null ? null : this.dateTimeAdapter.toIso8601(max);
     });
 
-    /** The date-time-picker that this input is associated with. */
+    /** The picker of the input */
     get dtPicker(): OwlDateTime<T> {
         return this.owlDateTime();
     }
@@ -176,6 +176,9 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     }
 
     private dtPickerSub: Subscription = Subscription.EMPTY;
+
+    /** The picker the input is registered in */
+    private registeredPicker?: OwlDateTime<T>;
 
     private lastValueValid = true;
 
@@ -198,17 +201,17 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         const min = this.minDate();
         if (this.isInSingleMode) {
             const controlValue = this.toDate(control.value);
-            return !min ||
-                !controlValue ||
+            return min === null ||
+                controlValue === null ||
                 this.dateTimeAdapter.compare(min, controlValue) <= 0
                 ? null
                 : { owlDateTimeMin: { min, actual: controlValue } };
         } else if (this.isInRangeMode && control.value) {
             const controlValueFrom = this.toDate(control.value[0]);
             const controlValueTo = this.toDate(control.value[1]);
-            return !min ||
-                !controlValueFrom ||
-                !controlValueTo ||
+            return min === null ||
+                controlValueFrom === null ||
+                controlValueTo === null ||
                 this.dateTimeAdapter.compare(min, controlValueFrom) <= 0
                 ? null
                 : {
@@ -227,17 +230,17 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         const max = this.maxDate();
         if (this.isInSingleMode) {
             const controlValue = this.toDate(control.value);
-            return !max ||
-                !controlValue ||
+            return max === null ||
+                controlValue === null ||
                 this.dateTimeAdapter.compare(max, controlValue) >= 0
                 ? null
                 : { owlDateTimeMax: { max, actual: controlValue } };
         } else if (this.isInRangeMode && control.value) {
             const controlValueFrom = this.toDate(control.value[0]);
             const controlValueTo = this.toDate(control.value[1]);
-            return !max ||
-                !controlValueFrom ||
-                !controlValueTo ||
+            return max === null ||
+                controlValueFrom === null ||
+                controlValueTo === null ||
                 this.dateTimeAdapter.compare(max, controlValueTo) >= 0
                 ? null
                 : {
@@ -255,15 +258,12 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     ): ValidationErrors | null => {
         const filter = this.owlDateTimeFilter();
         const controlValue = this.toDate(control.value);
-        return !filter || !controlValue || filter(controlValue)
+        return !filter || controlValue === null || filter(controlValue)
             ? null
             : { owlDateTimeFilter: true };
     }
 
-    /**
-     * The form control validator for the range.
-     * Check whether the 'before' value is before the 'to' value
-     */
+    /** Range modes: the 'from' is not after the 'to' */
     private rangeValidator: ValidatorFn = (
         control: AbstractControl
     ): ValidationErrors | null => {
@@ -274,17 +274,14 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         const controlValueFrom = this.toDate(control.value[0]);
         const controlValueTo = this.toDate(control.value[1]);
 
-        return !controlValueFrom ||
-            !controlValueTo ||
+        return controlValueFrom === null ||
+            controlValueTo === null ||
             this.dateTimeAdapter.compare(controlValueFrom, controlValueTo) <= 0
             ? null
             : { owlDateTimeRange: true };
     }
 
-    /**
-     * The form control validator for the range when required.
-     * Check whether the 'before' and 'to' values are present
-     */
+    /** Range modes with required: both the 'from' and the 'to' are there */
     private requiredRangeValidator: ValidatorFn = (
         control: AbstractControl
     ): ValidationErrors | null => {
@@ -295,8 +292,7 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         const controlValueFrom = this.toDate(control.value[0]);
         const controlValueTo = this.toDate(control.value[1]);
 
-        return !controlValueFrom ||
-            !controlValueTo
+        return controlValueFrom === null || controlValueTo === null
             ? { owlRequiredDateTimeRange: [controlValueFrom, controlValueTo] }
             : null;
     }
@@ -334,14 +330,19 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
             untracked(() => this.formatNativeInputValue());
         });
 
-        // The validators read these inputs
+        // The validators read these inputs. The form validates a new control itself:
+        // a validation of the first values would only make it emit its value once more.
+        let validated = false;
         effect(() => {
             this.required();
             this.minDate();
             this.maxDate();
             this.owlDateTimeFilter();
             this.selectMode();
-            untracked(() => this.validatorOnChange?.());
+            if (validated) {
+                untracked(() => this.validatorOnChange?.());
+            }
+            validated = true;
         });
 
         // Native input elements blur when they turn disabled. Blur it here, so it does not
@@ -358,6 +359,7 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     ngOnInit(): void {
         const picker = this.owlDateTime();
         picker.registerInput(this);
+        this.registeredPicker = picker;
 
         // A value confirmed in the picker
         this.dtPickerSub = picker.confirmSelectedChange.subscribe(selecteds => {
@@ -376,6 +378,7 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
     ngOnDestroy(): void {
         this.dtPickerSub.unsubscribe();
+        this.registeredPicker?.unregisterInput(this);
         this.valueChange.complete();
     }
 
@@ -428,8 +431,9 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
             : selectMode === 'range'
                 ? this.changeInputInRangeMode(value)
                 : this.changeInputInRangeFromToMode(value);
-        // The model change validates the control: without it, the parse error needs a validation of its own
-        if (!changed && this.lastValueValid !== wasValid) {
+        // The model change validates the control. Without it, the parse error needs a validation of its own:
+        // when it comes, goes, or has another text
+        if (!changed && !(wasValid && this.lastValueValid)) {
             this.validatorOnChange?.();
         }
     }
@@ -441,16 +445,16 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     /** Writes the value as text into the input element */
     formatNativeInputValue(): void {
         const formatString = this.dtPicker.formatString();
-        const format = (date: T | null) => (date ? this.dateTimeAdapter.format(date, formatString) : '');
+        const format = (date: T | null) => (date === null ? '' : this.dateTimeAdapter.format(date, formatString));
         let text: string | null = '';
 
         if (this.isInSingleMode) {
             text = format(this._value());
         } else {
-            const values = this._values();
-            if (values.length > 0) {
-                const fromFormatted = format(values[0]);
-                const toFormatted = format(values[1]);
+            if (this._values().length > 0) {
+                const [from, to] = this.rangeEnds();
+                const fromFormatted = format(from);
+                const toFormatted = format(to);
 
                 switch (this.selectMode()) {
                     case 'range':
@@ -474,7 +478,7 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     /** Set the value of the single mode from the code: the value input, the form or the picker */
     private setValue(value: unknown): void {
         const date = this.dateTimeAdapter.deserialize(value);
-        this.lastValueValid = !date || this.dateTimeAdapter.isValid(date);
+        this.lastValueValid = date === null || this.dateTimeAdapter.isValid(date);
         const validDate = this.dateTimeAdapter.getValidDateOrNull(date);
         const oldDate = this._value();
         this._value.set(validDate);
@@ -487,16 +491,9 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
     /** Set the values of the range modes from the code: the values input, the form or the picker */
     private setValues(values: unknown[] | null | undefined): void {
-        if (values && values.length > 0) {
-            const dates = values.map(v => this.toDate(v));
-            this._values.set(dates);
-            this.lastValueValid =
-                (!dates[0] || this.dateTimeAdapter.isValid(dates[0])) &&
-                (!dates[1] || this.dateTimeAdapter.isValid(dates[1]));
-        } else {
-            this._values.set([]);
-            this.lastValueValid = true;
-        }
+        // The values are valid dates or null: there is no text that is not a date
+        this._values.set(values && values.length > 0 ? values.map(v => this.toDate(v)) : []);
+        this.lastValueValid = true;
 
         this.formatNativeInputValue();
         this.valueChange.next(this._values());
@@ -516,12 +513,10 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         if (this.strictFormat()) {
             const adapter = this.dateTimeAdapter;
             const result = adapter.parseStrict(text, this.dtPicker.formatString(), current);
-            if (result && adapter.isValid(result) &&
-                (adapter.compare(result, this.strictMin) < 0 || adapter.compare(result, this.strictMax) > 0)) {
-                return adapter.invalid();
-            }
             if (result !== undefined) {
-                return result;
+                const outOfYears = result !== null && adapter.isValid(result) &&
+                    (adapter.compare(result, this.strictMin) < 0 || adapter.compare(result, this.strictMax) > 0);
+                return outOfYears ? adapter.invalid() : result;
             }
         }
 
@@ -529,32 +524,19 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
             ? this.convertTimeStringToDateTimeString(text, current)
             : text;
 
-        return this.dateTimeAdapter.parse(
-            input,
-            this.dateTimeFormats.parseInput
-        );
+        return this.dateTimeAdapter.parse(input, this.dateTimeFormats.parseInput);
     }
 
-    /**
-     * Convert a time string to a date-time string
-     * When pickerType is 'timer', the value in the picker's input is a time string.
-     * The dateTimeAdapter parse fn could not parse a time string to a Date Object.
-     * Therefore we need this fn to convert a time string to a date-time string.
-     */
+    /** The text of a timer picker is a time: the adapter parses it after the date it belongs to */
     private convertTimeStringToDateTimeString(
         timeString: string,
         dateTime: T | null
     ): string | null {
-        if (timeString) {
-            const v = dateTime || this.dateTimeAdapter.now();
-            const dateString = this.dateTimeAdapter.format(
-                v,
-                this.dateTimeFormats.datePickerInput
-            );
-            return dateString + ' ' + timeString;
-        } else {
+        if (!timeString) {
             return null;
         }
+        const date = dateTime ?? this.dateTimeAdapter.now();
+        return this.dateTimeAdapter.format(date, this.dateTimeFormats.datePickerInput) + ' ' + timeString;
     }
 
     /**
@@ -598,11 +580,10 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         inputValue = (inputValue || '').trim();
 
         let result = this.parseInputText(inputValue, this._value());
-        this.lastValueValid = !result || this.dateTimeAdapter.isValid(result);
+        this.lastValueValid = result === null || this.dateTimeAdapter.isValid(result);
         result = this.dateTimeAdapter.getValidDateOrNull(result);
 
-        // if the newValue is the same as the oldValue, we intend to not fire the valueChange event
-        // result equals to null means there is input event, but the input value is invalid
+        // The same date is not emitted again. A text that gives no date is: the model gets null
         if (!this.isSameValue(result, this._value()) || result === null) {
             this._value.set(result);
             this.valueChange.next(result);
@@ -618,24 +599,22 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         inputValue = (inputValue || '').trim();
 
         const selectMode = this.selectMode();
-        const values = this._values();
-        const originalValue = selectMode === 'rangeFrom' ? values[0] : values[1];
+        const [from, to] = this.rangeEnds();
+        const originalValue = selectMode === 'rangeFrom' ? from : to;
 
         let result = this.parseInputText(inputValue, originalValue);
-        this.lastValueValid = !result || this.dateTimeAdapter.isValid(result);
+        this.lastValueValid = result === null || this.dateTimeAdapter.isValid(result);
         result = this.dateTimeAdapter.getValidDateOrNull(result);
 
-        // if the newValue is the same as the oldValue, we intend to not fire the valueChange event
+        // The same date is not emitted again
         if (
-            (selectMode === 'rangeFrom' && this.isSameValue(result, values[0]) && result) ||
-            (selectMode === 'rangeTo' && this.isSameValue(result, values[1]) && result)
+            result !== null &&
+            this.isSameValue(result, originalValue)
         ) {
             return false;
         }
 
-        const newValues = selectMode === 'rangeFrom'
-            ? [result, values[1]]
-            : [values[0], result];
+        const newValues = selectMode === 'rangeFrom' ? [result, to] : [from, result];
         this._values.set(newValues);
         this.valueChange.next(newValues);
         this.onModelChange?.(newValues);
@@ -646,20 +625,20 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     /** Returns whether the model got the values */
     private changeInputInRangeMode(inputValue: string): boolean {
         const [fromString, toString] = this.splitRangeText(inputValue || '');
-        const values = this._values();
+        const [oldFrom, oldTo] = this.rangeEnds();
 
-        let from = this.parseInputText(fromString, values[0]);
-        let to = this.parseInputText(toString, values[1]);
+        let from = this.parseInputText(fromString, oldFrom);
+        let to = this.parseInputText(toString, oldTo);
         this.lastValueValid =
-            (!from || this.dateTimeAdapter.isValid(from)) &&
-            (!to || this.dateTimeAdapter.isValid(to));
+            (from === null || this.dateTimeAdapter.isValid(from)) &&
+            (to === null || this.dateTimeAdapter.isValid(to));
         from = this.dateTimeAdapter.getValidDateOrNull(from);
         to = this.dateTimeAdapter.getValidDateOrNull(to);
 
-        // if the newValue is the same as the oldValue, we intend to not fire the valueChange event
+        // The same dates are not emitted again. A text that gives no dates is: the model gets nulls
         if (
-            !this.isSameValue(from, values[0]) ||
-            !this.isSameValue(to, values[1]) ||
+            !this.isSameValue(from, oldFrom) ||
+            !this.isSameValue(to, oldTo) ||
             (from === null && to === null)
         ) {
             const newValues = [from, to];
@@ -673,10 +652,15 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     }
 
     private isSameValue(first: T | null, second: T | null): boolean {
-        if (first && second) {
-            return this.dateTimeAdapter.compare(first, second) === 0;
+        if (first === null || second === null) {
+            return first === second;
         }
+        return this.dateTimeAdapter.compare(first, second) === 0;
+    }
 
-        return first === second;
+    /** The 'from' and the 'to' of the range modes: null for an end that is not there, as in an empty range */
+    private rangeEnds(): [T | null, T | null] {
+        const [from = null, to = null] = this._values();
+        return [from, to];
     }
 }

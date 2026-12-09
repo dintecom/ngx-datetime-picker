@@ -13,7 +13,9 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { of, Subject, timer } from 'rxjs';
 import { debounce } from 'rxjs/operators';
-import { hourOfDay, numberInput } from './date-time-base';
+import { DateTimeAdapter } from './adapter/date-time-adapter';
+import { adapterLocale, hourOfDay, numberInput } from './date-time-base';
+import { localeDigits } from '../utils/date-utils';
 import { OWL_DATE_TIME_OPTIONS } from './options';
 
 /** A box of the timer: the hours, the minutes or the seconds with the arrows to step them */
@@ -28,6 +30,10 @@ import { OWL_DATE_TIME_OPTIONS } from './options';
 export class OwlTimerBox {
     private readonly options = inject(OWL_DATE_TIME_OPTIONS);
     private readonly injector = inject(Injector);
+    private readonly locale = adapterLocale(inject(DateTimeAdapter, { optional: true }));
+
+    /** The digits of the locale: the box shows the value in them and takes them typed, as the Latin ones */
+    private readonly digits = computed(() => localeDigits(this.locale()));
 
     readonly showDivider = input(false);
 
@@ -95,11 +101,11 @@ export class OwlTimerBox {
             return this.valueInput().nativeElement.value;
         }
 
-        const value = this.boxValue() || this.value();
+        const value = this.boxValue() ?? this.value();
         if (value === null || value === undefined || isNaN(value)) {
             return '';
         }
-        return value < 10 ? '0' + value : String(value);
+        return this.digits().format(value, 2);
     }
 
     constructor() {
@@ -141,6 +147,9 @@ export class OwlTimerBox {
 
     /** The wheel over the box steps the value instead of scrolling the page */
     protected handleWheel(event: WheelEvent): void {
+        if (this.disabled()) {
+            return;
+        }
         if (event.deltaY < 0 && !this.upDisabled()) {
             this.upBtnClicked();
         } else if (event.deltaY > 0 && !this.downDisabled()) {
@@ -181,7 +190,7 @@ export class OwlTimerBox {
 
     /** The typed number between the min and the max, null for other text: a letter does not give 0 */
     private parseTyped(text: string): number | null {
-        const trimmed = text.trim();
+        const trimmed = this.digits().toLatin(text.trim());
         if (!/^\d+$/.test(trimmed)) {
             return null;
         }

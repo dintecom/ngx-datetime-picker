@@ -1,4 +1,4 @@
-import { afterNextRender, Component, ElementRef, inject, Injector, input, output } from '@angular/core';
+import { afterNextRender, booleanAttribute, Component, ElementRef, inject, Injector, input, output } from '@angular/core';
 import { SelectMode } from './date-time-base';
 
 /** A cell of a calendar view: a day, a month or a year */
@@ -46,11 +46,16 @@ export class OwlCalendarBody {
     /** The select mode of the picker */
     readonly selectMode = input<SelectMode>('single');
 
+    /** Whether the cells are disabled: they take no clicks or focus */
+    readonly disabled = input(false, { transform: booleanAttribute });
+
     /** Emits when a calendar cell is selected */
     readonly selectedValueChange = output<CalendarCell>();
 
     selectCell(cell: CalendarCell): void {
-        this.selectedValueChange.emit(cell);
+        if (!this.disabled()) {
+            this.selectedValueChange.emit(cell);
+        }
     }
 
     isActiveCell(rowIndex: number, colIndex: number): boolean {

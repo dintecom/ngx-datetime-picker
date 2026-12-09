@@ -85,16 +85,16 @@ export abstract class DateTimeAdapter<T> {
     /** Get a list of week names */
     abstract getDayOfWeekNames(style: 'long' | 'short' | 'narrow'): string[];
 
-    /** Gets a list of names for the dates of the month. */
+    /** The names of the days of the month, from 1 to 31: the month view shows the days by them */
     abstract getDateNames(): string[];
 
     /** Return a Date object as a string, using the ISO standard */
     abstract toIso8601(date: T): string;
 
-    /** Check if the give dates are equal */
+    /** Check if the given dates are equal */
     abstract isEqual(dateLeft: T | null, dateRight: T | null): boolean;
 
-    /** Check if the give dates are the same day */
+    /** Check if the given dates are the same day */
     abstract isSameDay(dateLeft: T | null, dateRight: T | null): boolean;
 
     /** Checks whether the given date is valid. */
@@ -123,6 +123,15 @@ export abstract class DateTimeAdapter<T> {
 
     /** Set the seconds to the given date. */
     abstract setSeconds(date: T, amount: number): T;
+
+    /**
+     * Adds the seconds to the date as the time that passes: the arrows of the timer step by it,
+     * so they step over the hour that the clock skips or repeats when the summer time starts or ends.
+     * The default sets the seconds of the date, which does not: the pre-made adapters add the time.
+     */
+    addSeconds(date: T, amount: number): T {
+        return this.setSeconds(date, this.getSeconds(date) + amount);
+    }
 
     /**
      * Creates a date with the given year, month, date, hour, minute and second. Does not allow over/under-flow of the
@@ -205,20 +214,6 @@ export abstract class DateTimeAdapter<T> {
     }
 
     /**
-     * Check if two given dates are in the same year
-     * 1 if the first date's year is after the second,
-     * -1 if the first date's year is before the second
-     * 0 if two given dates are in the same year
-     */
-    compareYear(first: T, second: T): number {
-        if (!this.isValid(first) || !this.isValid(second)) {
-            throw Error('DateTimeAdapter: Cannot compare invalid dates.');
-        }
-
-        return Math.sign(this.getYear(first) - this.getYear(second));
-    }
-
-    /**
      * Attempts to deserialize a value to a valid date object. This is different from parsing in that
      * deserialize should only accept non-ambiguous, locale-independent formats (e.g. a ISO 8601
      * string). The default implementation does not allow any deserialization, it simply checks that
@@ -228,10 +223,10 @@ export abstract class DateTimeAdapter<T> {
      * used by your backend.
      */
     deserialize(value: unknown): T | null {
-        if (value == null || (this.isDateInstance(value) && this.isValid(value as T))) {
-            return value as T | null;
+        if (value === null || value === undefined) {
+            return null;
         }
-        return this.invalid();
+        return this.isDateInstance(value) && this.isValid(value as T) ? (value as T) : this.invalid();
     }
 
     /** Returns the given value if it is a valid date of this adapter, null otherwise. */
@@ -251,11 +246,11 @@ export abstract class DateTimeAdapter<T> {
     }
 
     /** Clamp the given date between min and max dates. */
-    clampDate(date: T, min?: T | null, max?: T | null): T {
-        if (min && this.compare(date, min) < 0) {
+    clampDate(date: T, min: T | null = null, max: T | null = null): T {
+        if (min !== null && this.compare(date, min) < 0) {
             return min;
         }
-        if (max && this.compare(date, max) > 0) {
+        if (max !== null && this.compare(date, max) > 0) {
             return max;
         }
         return date;

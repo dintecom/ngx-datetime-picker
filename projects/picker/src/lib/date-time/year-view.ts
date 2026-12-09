@@ -2,6 +2,8 @@ import {
     booleanAttribute,
     Component,
     computed,
+    DestroyRef,
+    inject,
     input,
     output,
     viewChild
@@ -12,7 +14,7 @@ import {
 } from './calendar-body';
 import { injectDateTimeAdapter } from './adapter/date-time-adapter';
 import { injectDateTimeFormats } from './adapter/date-time-format';
-import { adapterLocale, dateInput, SelectMode } from './date-time-base';
+import { adapterLocale, dateInput, isDateSelectable, SelectMode } from './date-time-base';
 
 const MONTHS_PER_YEAR = 12;
 const MONTHS_PER_ROW = 3;
@@ -31,6 +33,7 @@ export class OwlYearView<T> {
     private readonly toDate = dateInput(this.dateTimeAdapter);
     private readonly dateTimeFormats = injectDateTimeFormats();
     private readonly locale = adapterLocale(this.dateTimeAdapter);
+    private readonly destroyRef = inject(DestroyRef);
 
     /** The select mode of the picker */
     readonly selectMode = input<SelectMode>('single');
@@ -60,17 +63,17 @@ export class OwlYearView<T> {
     /** Whether the picker selects a month: a month cell is enabled when its first day is selectable */
     readonly yearOnly = input(false, { transform: booleanAttribute });
 
+    /** Whether the view is disabled: it takes no clicks, keys or focus */
+    readonly disabled = input(false, { transform: booleanAttribute });
+
     /** Emits the picker moment in the selected month */
     readonly selectedChange = output<T>();
 
     /** Emits the selected month. This doesn't imply a change on the selected date */
     readonly monthSelected = output<T>();
 
-    /** Emits when any date is activated. */
+    /** Emits the date the keyboard moved the active cell to */
     readonly pickerMomentChange = output<T>();
-
-    /** Emits when use keyboard enter to select a calendar cell */
-    readonly keyboardEnter = output<void>();
 
     /** The body of calendar table */
     readonly calendarBodyElm = viewChild.required(OwlCalendarBody);
@@ -100,26 +103,19 @@ export class OwlYearView<T> {
 
     readonly todayMonth = computed(() => this.getMonthInCurrentYear(this.dateTimeAdapter.now(), this.year()));
 
-    /**
-     * The months of the selected dates in the year.
-     * In single mode, it has only one value which represent the month the selected date in
-     * In range mode, it would has two values, one for the month the fromValue in and the other for the month the toValue in
-     */
+    /** The months of the selected dates: one in the single mode, 'from' and 'to' in the range modes */
     readonly selectedMonths = computed<(number | null)[]>(() => {
         const year = this.year();
         if (this.selectMode() === 'single') {
             const selected = this.selected();
-            return selected ? [this.getMonthInCurrentYear(selected, year)] : [];
+            return selected !== null ? [this.getMonthInCurrentYear(selected, year)] : [];
         }
-        const selecteds = this.selecteds();
-        return [
-            this.getMonthInCurrentYear(selecteds[0], year),
-            this.getMonthInCurrentYear(selecteds[1], year)
-        ];
+        const [from = null, to = null] = this.selecteds();
+        return [this.getMonthInCurrentYear(from, year), this.getMonthInCurrentYear(to, year)];
     });
 
     selectCalendarCell(cell: CalendarCell): void {
-        if (cell.enabled) {
+        if (cell.enabled && !this.disabled()) {
             this.selectMonth(cell.value);
         }
     }
@@ -145,55 +141,45 @@ export class OwlYearView<T> {
     }
 
     handleCalendarKeydown(event: KeyboardEvent): void {
+        if (this.disabled()) {
+            return;
+        }
         const adapter = this.dateTimeAdapter;
         const moment = this.pickerMoment();
         let next: T | undefined;
         switch (event.key) {
-            // minus 1 month
             case 'ArrowLeft':
                 next = adapter.addCalendarMonths(moment, -1);
                 break;
-
-            // add 1 month
             case 'ArrowRight':
                 next = adapter.addCalendarMonths(moment, 1);
                 break;
-
-            // minus 3 months
             case 'ArrowUp':
                 next = adapter.addCalendarMonths(moment, -3);
                 break;
-
-            // add 3 months
             case 'ArrowDown':
                 next = adapter.addCalendarMonths(moment, 3);
                 break;
-
-            // move to first month of current year
             case 'Home':
                 next = adapter.addCalendarMonths(moment, -adapter.getMonth(moment));
                 break;
-
-            // move to last month of current year
             case 'End':
                 next = adapter.addCalendarMonths(moment, 11 - adapter.getMonth(moment));
                 break;
-
-            // minus 1 year (or 10 year)
+            // A year, with Alt 10 years
             case 'PageUp':
                 next = adapter.addCalendarYears(moment, event.altKey ? -10 : -1);
                 break;
-
-            // add 1 year (or 10 year)
             case 'PageDown':
                 next = adapter.addCalendarYears(moment, event.altKey ? 10 : 1);
                 break;
-
-            // Select current month
             case 'Enter':
                 if (this.isMonthEnabled(adapter.getYear(moment), adapter.getMonth(moment))) {
                     this.selectMonth(adapter.getMonth(moment));
-                    this.keyboardEnter.emit();
+                    // With yearOnly the month is the selection: the popup may have closed and destroyed the view
+                    if (this.destroyRef.destroyed) {
+                        return;
+                    }
                 }
                 break;
             default:
@@ -208,19 +194,16 @@ export class OwlYearView<T> {
     }
 
     private createMonthCell(year: number, month: number, monthName: string): CalendarCell {
-        const startDateOfMonth = this.dateTimeAdapter.createDate(year, month, 1);
-        const ariaLabel = this.dateTimeAdapter.format(
-            startDateOfMonth,
-            this.dateTimeFormats.monthYearA11yLabel
-        );
-        const cellClass = 'owl-dt-month-' + month;
         return new CalendarCell(
             month,
             monthName,
-            ariaLabel,
+            this.dateTimeAdapter.format(
+                this.dateTimeAdapter.createDate(year, month, 1),
+                this.dateTimeFormats.monthYearA11yLabel
+            ),
             this.isMonthEnabled(year, month),
             false,
-            cellClass
+            'owl-dt-month-' + month
         );
     }
 
@@ -242,35 +225,20 @@ export class OwlYearView<T> {
     }
 
     private isDateEnabled(date: T): boolean {
-        const dateFilter = this.dateFilter();
-        const minDate = this.minDate();
-        const maxDate = this.maxDate();
-        return (
-            !!date &&
-            (!dateFilter || dateFilter(date)) &&
-            (!minDate || this.dateTimeAdapter.compare(date, minDate) >= 0) &&
-            (!maxDate || this.dateTimeAdapter.compare(date, maxDate) <= 0)
-        );
+        return isDateSelectable(this.dateTimeAdapter, date, this.dateFilter(), this.minDate(), this.maxDate());
     }
 
-    /**
-     * Gets the month in the given year that the given Date falls on.
-     * Returns -1 for a date of a year before it, 12 for a year after it, null for no date.
-     */
-    private getMonthInCurrentYear(value: T | null, year: number): number | null {
-        const date = this.toDate(value);
-        if (!date) {
+    /** The month of the date in the given year: -1 for a year before it, 12 for a year after it, null for no date */
+    private getMonthInCurrentYear(date: T | null, year: number): number | null {
+        if (date === null) {
             return null;
         }
 
         const dateYear = this.dateTimeAdapter.getYear(date);
         if (dateYear < year) {
             return -1;
-        } else if (dateYear > year) {
-            return 12;
-        } else {
-            return this.dateTimeAdapter.getMonth(date);
         }
+        return dateYear > year ? 12 : this.dateTimeAdapter.getMonth(date);
     }
 
     private focusActiveCell() {

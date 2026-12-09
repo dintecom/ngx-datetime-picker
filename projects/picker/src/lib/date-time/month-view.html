@@ -1,6 +1,6 @@
 @if (showCalendarWeeks()) {
     <ul class="week-number">
-        @for (week of weekNumbers(); track week) {
+        @for (week of weekNumberNames(); track $index) {
             <li>
                 <span>{{ week }}</span>
             </li>
@@ -41,6 +41,7 @@
         [todayValue]="todayDate()"
         [selectedValues]="selectedDates()"
         [selectMode]="selectMode()"
+           [disabled]="disabled()"
         [activeCell]="activeCell()"
         (keydown)="handleCalendarKeydown($event)"
         (selectedValueChange)="selectCalendarCell($event)"

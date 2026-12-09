@@ -132,6 +132,10 @@ export class UnixTimestampDateTimeAdapter extends DateTimeAdapter<number> {
         return new Date(date).setSeconds(amount);
     }
 
+    override addSeconds(date: number, amount: number): number {
+        return date + amount * 1000;
+    }
+
     createDate(year: number, month: number, date: number, hours = 0, minutes = 0, seconds = 0): number {
         return this.dates.createDate(year, month, date, hours, minutes, seconds).getTime();
     }
@@ -162,13 +166,13 @@ export class UnixTimestampDateTimeAdapter extends DateTimeAdapter<number> {
     override parseStrict(
         value: string,
         displayFormat: Intl.DateTimeFormatOptions,
-        base?: number | null
+        base: number | null = null
     ): number | null {
         const result = this.dates.parseStrict(
             value,
             displayFormat,
-            base != null && this.isValid(base) ? new Date(base) : null
+            base !== null && this.isValid(base) ? new Date(base) : null
         );
-        return result && result.getTime();
+        return result === null ? null : result.getTime();
     }
 }

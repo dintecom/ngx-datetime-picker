@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { OWL_DATE_TIME_LOCALE } from '../date-time-adapter';
 import { NativeDateTimeAdapter } from '../native-date-time-adapter';
 import { UnixTimestampDateTimeAdapter } from './unix-timestamp-date-time-adapter';
+import { isDateSelectable } from '../../date-time-base';
 
 describe('UnixTimestampDateTimeAdapter', () => {
     let adapter: UnixTimestampDateTimeAdapter;
@@ -95,5 +96,27 @@ describe('UnixTimestampDateTimeAdapter', () => {
         expect(adapter.parseStrict('1/31/2020', format)).toBe(new Date(2020, 0, 31).getTime());
         expect(adapter.parseStrict('', format)).toBeNull();
         expect(adapter.parseStrict('31.01.2020', format)).toBeNaN();
+    });
+
+    it('should take the timestamp 0 as a date', () => {
+        expect(adapter.clampDate(-1000, 0, null)).toBe(0);
+        expect(adapter.clampDate(1000, null, 0)).toBe(0);
+        expect(adapter.getValidDateOrNull(0)).toBe(0);
+        expect(adapter.deserialize(0)).toBe(0);
+        expect(isDateSelectable(adapter, 0, null, null, null)).toBe(true);
+        expect(isDateSelectable(adapter, -1000, null, 0, null)).toBe(false);
+    });
+
+    it('should add the seconds as the time that passes', () => {
+        expect(adapter.addSeconds(time, -3600)).toBe(time - 3_600_000);
+    });
+
+    it('should take undefined as no date', () => {
+        expect(adapter.deserialize(undefined)).toBeNull();
+        expect(adapter.getValidDateOrNull(undefined)).toBeNull();
+        expect(adapter.isEqual(0, undefined as unknown as null)).toBe(false);
+        expect(adapter.isEqual(undefined as unknown as null, undefined as unknown as null)).toBe(false);
+        expect(adapter.isSameDay(0, undefined as unknown as null)).toBe(false);
+        expect(adapter.clampDate(1000, undefined, undefined)).toBe(1000);
     });
 });

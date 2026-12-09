@@ -56,6 +56,33 @@ export function hourOfDay(hours: number, isPM: boolean): number {
 }
 
 /**
+ * The hour of the 12-hour clock for an hour of the day: 0 and 12 are 12, 13 is 1.
+ * @docs-private
+ */
+export function hourOf12Clock(hours: number): number {
+    return hours % 12 || 12;
+}
+
+/**
+ * Whether the date can be selected: it passes the filter and is between the min and the max.
+ * @docs-private
+ */
+export function isDateSelectable<T>(
+    adapter: DateTimeAdapter<T>,
+    date: T | null,
+    filter: ((date: T) => boolean) | null | undefined,
+    min: T | null,
+    max: T | null
+): boolean {
+    return (
+        date !== null &&
+        (!filter || filter(date)) &&
+        (min === null || adapter.compare(date, min) >= 0) &&
+        (max === null || adapter.compare(date, max) <= 0)
+    );
+}
+
+/**
  * The transform of a number input: a value that is not a number gives the fallback.
  * @docs-private
  */
@@ -238,6 +265,19 @@ export abstract class OwlDateTimeBase<T> {
         }
     });
 
+    /**
+     * The clock of the timer: the hour12Timer input, otherwise the clock of the format that has its own one,
+     * so that the timer and the text of the input agree. Null takes it from the locale.
+     */
+    readonly timerHour12 = computed<boolean | null>(() => {
+        const format = this.formatString();
+        if (this.hour12Timer() !== null || !format || typeof format !== 'object') {
+            return this.hour12Timer();
+        }
+        const { hour12, hourCycle }: Intl.DateTimeFormatOptions = format;
+        return hour12 ?? (hourCycle ? hourCycle === 'h11' || hourCycle === 'h12' : null);
+    });
+
     get isInSingleMode(): boolean {
         return this.selectMode() === 'single';
     }
@@ -248,14 +288,12 @@ export abstract class OwlDateTimeBase<T> {
 
     /** Whether the date time is selectable: it passes the filter and is between the min and the max */
     dateTimeChecker(dateTime: T | null): boolean {
-        const filter = this.dateTimeFilter();
-        const min = this.minDateTime();
-        const max = this.maxDateTime();
-        return (
-            !!dateTime &&
-            (!filter || filter(dateTime)) &&
-            (!min || this.dateTimeAdapter.compare(dateTime, min) >= 0) &&
-            (!max || this.dateTimeAdapter.compare(dateTime, max) <= 0)
+        return isDateSelectable(
+            this.dateTimeAdapter,
+            dateTime,
+            this.dateTimeFilter(),
+            this.minDateTime(),
+            this.maxDateTime()
         );
     }
 
@@ -274,10 +312,9 @@ export abstract class OwlDateTimeBase<T> {
         this.dateSelected.emit(normalizedDate);
     }
 
-    /** Adds the seconds to a format of Intl options, a format of another kind (a string of a custom adapter) stays */
     /**
      * The format with the time of the timer: the seconds with showSecondsTimer, the clock of hour12Timer
-     * unless the format has its own one
+     * unless the format has its own one. A format that is not Intl options (a string of a custom adapter) stays.
      */
     private withTimer(format: unknown): unknown {
         if (!format || typeof format !== 'object') {

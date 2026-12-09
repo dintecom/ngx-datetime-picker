@@ -12,9 +12,22 @@ import {
 import { OwlDateTimeIntl } from './date-time-intl';
 import { injectDateTimeAdapter } from './adapter/date-time-adapter';
 import { OwlTimerBox } from './timer-box';
-import { adapterLocale, dateInput, hour12TimerInput, hourOfDay, numberInput } from './date-time-base';
+import {
+    adapterLocale,
+    dateInput,
+    hour12TimerInput,
+    hourOf12Clock,
+    hourOfDay,
+    numberInput
+} from './date-time-base';
 import { getDayPeriodName, isHour12Locale } from '../utils/date-utils';
 import { OWL_DATE_TIME_OPTIONS } from './options';
+
+/** The seconds in a step of a box of the timer */
+const SECONDS_IN = { Hours: 3600, Minutes: 60, Seconds: 1 } as const;
+
+/** A box of the timer */
+type TimerUnit = keyof typeof SECONDS_IN;
 
 /** The timer of a picker: the boxes of the hours, the minutes and the seconds, and the AM/PM button */
 @Component({
@@ -75,6 +88,9 @@ export class OwlTimer<T> {
         transform: numberInput(this.options.timerInputDebounce)
     });
 
+    /** Whether the timer is disabled: it takes no clicks, keys or focus */
+    readonly disabled = input(false, { transform: booleanAttribute });
+
     readonly selectedChange = output<T>();
 
     readonly hourValue = computed(() => this.dateTimeAdapter.getHours(this.pickerMoment()));
@@ -89,13 +105,7 @@ export class OwlTimer<T> {
     /** The value the hour box shows: the hour of the 12-hour clock in the hour12Timer mode */
     readonly hourBoxValue = computed(() => {
         const hours = this.hourValue();
-        if (!this.hour12Clock()) {
-            return hours;
-        }
-        if (hours === 0) {
-            return 12;
-        }
-        return hours > 12 ? hours - 12 : hours;
+        return this.hour12Clock() ? hourOf12Clock(hours) : hours;
     });
 
     readonly hour12ButtonLabel = computed(() => {
@@ -133,6 +143,22 @@ export class OwlTimer<T> {
         this.selectedChange.emit(this.dateTimeAdapter.setSeconds(this.pickerMoment(), seconds));
     }
 
+    /**
+     * Applies a step of the arrows, the arrow keys or the wheel of a box: the value it steps to.
+     * A step from the value of the timer moves the time by the step, over the hour that the clock skips
+     * or repeats when the summer time starts or ends. A wrap (59 → 0) or a step from a typed value sets the field.
+     */
+    protected stepTo(unit: TimerUnit, value: number): void {
+        const adapter = this.dateTimeAdapter;
+        const moment = this.pickerMoment();
+        const amount = value - adapter[`get${unit}`](moment);
+        this.selectedChange.emit(
+            Math.abs(amount) === this.stepOf(unit)
+                ? adapter.addSeconds(moment, amount * SECONDS_IN[unit])
+                : adapter[`set${unit}`](moment, value)
+        );
+    }
+
     /** Toggle AM and PM: the hour moves by 12 */
     setMeridiem(event: Event): void {
         const hours = this.hourValue() + (this.isPM() ? -12 : 12);
@@ -143,11 +169,34 @@ export class OwlTimer<T> {
     }
 
     /** Whether the hours, the minutes or the seconds can step by the amount: the result is between the min and the max */
-    private isStepEnabled(unit: 'Hours' | 'Minutes' | 'Seconds', amount: number): boolean {
+    private isStepEnabled(unit: TimerUnit, amount: number): boolean {
+        const adapter = this.dateTimeAdapter;
+        const result = this.stepResult(unit, amount);
+        const min = this.minDateTime();
+        const max = this.maxDateTime();
+        return (min === null || adapter.compare(result, min) >= 0) && (max === null || adapter.compare(result, max) <= 0);
+    }
+
+    /** The time a step of the box gives, as stepTo() applies it: with wrapTimer past the end of the field it wraps */
+    private stepResult(unit: TimerUnit, amount: number): T {
         const adapter = this.dateTimeAdapter;
         const moment = this.pickerMoment();
-        const result = adapter[`set${unit}`](moment, adapter[`get${unit}`](moment) + amount);
-        const limit = amount > 0 ? this.maxDateTime() : this.minDateTime();
-        return !limit || (amount > 0 ? adapter.compare(result, limit) <= 0 : adapter.compare(result, limit) >= 0);
+        const value = adapter[`get${unit}`](moment) + amount;
+        const max = unit === 'Hours' ? 23 : 59;
+        if (this.wrapTimer() && (value < 0 || value > max)) {
+            return adapter[`set${unit}`](moment, value < 0 ? max : 0);
+        }
+        return adapter.addSeconds(moment, amount * SECONDS_IN[unit]);
+    }
+
+    private stepOf(unit: TimerUnit): number {
+        switch (unit) {
+            case 'Hours':
+                return this.stepHour();
+            case 'Minutes':
+                return this.stepMinute();
+            default:
+                return this.stepSecond();
+        }
     }
 }

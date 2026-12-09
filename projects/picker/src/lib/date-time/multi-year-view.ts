@@ -2,6 +2,7 @@ import {
     booleanAttribute,
     Component,
     computed,
+    DestroyRef,
     inject,
     input,
     linkedSignal,
@@ -10,7 +11,8 @@ import {
 } from '@angular/core';
 import { injectDateTimeAdapter } from './adapter/date-time-adapter';
 import { CalendarCell, OwlCalendarBody } from './calendar-body';
-import { dateInput, SelectMode } from './date-time-base';
+import { adapterLocale, dateInput, isDateSelectable, SelectMode } from './date-time-base';
+import { localeDigits } from '../utils/date-utils';
 import { OwlDateTimeIntl } from './date-time-intl';
 import { OWL_DATE_TIME_OPTIONS } from './options';
 
@@ -24,9 +26,14 @@ import { OWL_DATE_TIME_OPTIONS } from './options';
 })
 export class OwlMultiYearView<T> {
     private readonly pickerIntl = inject(OwlDateTimeIntl);
+    private readonly destroyRef = inject(DestroyRef);
 
     private readonly dateTimeAdapter = injectDateTimeAdapter<T>();
     private readonly toDate = dateInput(this.dateTimeAdapter);
+    private readonly locale = adapterLocale(this.dateTimeAdapter);
+
+    /** The digits of the locale: the years are written in them */
+    private readonly digits = computed(() => localeDigits(this.locale()));
 
     /** The grid of the view, from the multiYear option */
     readonly grid = inject(OWL_DATE_TIME_OPTIONS).multiYear;
@@ -65,17 +72,17 @@ export class OwlMultiYearView<T> {
     /** Whether the picker selects a year: a year cell is enabled when its January 1 is selectable */
     readonly multiyearOnly = input(false, { transform: booleanAttribute });
 
+    /** Whether the view is disabled: it takes no clicks, keys or focus */
+    readonly disabled = input(false, { transform: booleanAttribute });
+
     /** Emits the picker moment in the selected year */
     readonly selectedChange = output<T>();
 
     /** Emits the selected year. This doesn't imply a change on the selected date */
     readonly yearSelected = output<T>();
 
-    /** Emits when any date is activated. */
+    /** Emits the date the keyboard moved the active cell to */
     readonly pickerMomentChange = output<T>();
-
-    /** Emits when use keyboard enter to select a calendar cell */
-    readonly keyboardEnter = output<void>();
 
     /** The body of calendar table */
     readonly calendarBodyElm = viewChild.required(OwlCalendarBody);
@@ -94,11 +101,13 @@ export class OwlMultiYearView<T> {
 
     readonly years = computed(() => {
         const firstYear = this.firstYear();
+        const digits = this.digits();
         const years: CalendarCell[][] = [];
         for (let i = 0; i < this.grid.yearRows; i++) {
             const row: CalendarCell[] = [];
             for (let j = 0; j < this.grid.yearsPerRow; j++) {
-                row.push(this.createYearCell(firstYear + j + i * this.grid.yearsPerRow));
+                const year = firstYear + j + i * this.grid.yearsPerRow;
+                row.push(this.createYearCell(year, digits.format(year)));
             }
             years.push(row);
         }
@@ -110,10 +119,10 @@ export class OwlMultiYearView<T> {
     readonly selectedYears = computed<(number | null)[]>(() => {
         if (this.selectMode() === 'single') {
             const selected = this.selected();
-            return selected ? [this.dateTimeAdapter.getYear(selected)] : [];
+            return selected !== null ? [this.dateTimeAdapter.getYear(selected)] : [];
         }
         return this.selecteds().map(selected =>
-            selected && this.dateTimeAdapter.isValid(selected)
+            selected !== null && this.dateTimeAdapter.isValid(selected)
                 ? this.dateTimeAdapter.getYear(selected)
                 : null
         );
@@ -125,19 +134,20 @@ export class OwlMultiYearView<T> {
 
     readonly tableHeader = computed(() => {
         const firstYear = this.firstYear();
-        return `${firstYear} - ${firstYear + this.pageSize - 1}`;
+        const digits = this.digits();
+        return `${digits.format(firstYear)} - ${digits.format(firstYear + this.pageSize - 1)}`;
     });
 
     /** Whether the previous page button is enabled: the page is not the one of the min date */
     protected readonly previousEnabled = computed(() => {
         const minDate = this.minDate();
-        return !minDate || !this.isSameYearList(this.moment(), minDate);
+        return minDate === null || !this.isSameYearList(this.moment(), minDate);
     });
 
     /** Whether the next page button is enabled: the page is not the one of the max date */
     protected readonly nextEnabled = computed(() => {
         const maxDate = this.maxDate();
-        return !maxDate || !this.isSameYearList(this.moment(), maxDate);
+        return maxDate === null || !this.isSameYearList(this.moment(), maxDate);
     });
 
     readonly prevButtonLabel = computed(() =>
@@ -149,7 +159,7 @@ export class OwlMultiYearView<T> {
     );
 
     selectCalendarCell(cell: CalendarCell): void {
-        if (cell.enabled) {
+        if (cell.enabled && !this.disabled()) {
             this.selectYear(cell.value);
         }
     }
@@ -186,58 +196,48 @@ export class OwlMultiYearView<T> {
     }
 
     handleCalendarKeydown(event: KeyboardEvent): void {
+        if (this.disabled()) {
+            return;
+        }
         const adapter = this.dateTimeAdapter;
         const moment = this.moment();
         const year = adapter.getYear(moment);
         let next: T | undefined;
         switch (event.key) {
-            // minus 1 year
             case 'ArrowLeft':
                 next = adapter.addCalendarYears(moment, -1);
                 break;
-
-            // add 1 year
             case 'ArrowRight':
                 next = adapter.addCalendarYears(moment, 1);
                 break;
-
-            // minus a row of years
             case 'ArrowUp':
                 next = adapter.addCalendarYears(moment, -this.grid.yearsPerRow);
                 break;
-
-            // add a row of years
             case 'ArrowDown':
                 next = adapter.addCalendarYears(moment, this.grid.yearsPerRow);
                 break;
-
-            // go to the first year of the year page
             case 'Home':
                 next = adapter.addCalendarYears(moment, -this.mod(year, this.pageSize));
                 break;
-
-            // go to the last year of the year page
             case 'End':
                 next = adapter.addCalendarYears(moment, this.pageSize - this.mod(year, this.pageSize) - 1);
                 break;
-
-            // minus 1 year page (or 10 year pages)
+            // A page of years, with Alt 10 pages
             case 'PageUp':
                 next = adapter.addCalendarYears(moment, (event.altKey ? -10 : -1) * this.pageSize);
                 break;
-
-            // add 1 year page (or 10 year pages)
             case 'PageDown':
                 next = adapter.addCalendarYears(moment, (event.altKey ? 10 : 1) * this.pageSize);
                 break;
-
             case 'Enter':
                 if (this.isYearEnabled(year)) {
                     this.selectYear(year);
-                    this.keyboardEnter.emit();
+                    // With multiyearOnly the year is the selection: the popup may have closed and destroyed the view
+                    if (this.destroyRef.destroyed) {
+                        return;
+                    }
                 }
                 break;
-
             default:
                 return;
         }
@@ -249,11 +249,16 @@ export class OwlMultiYearView<T> {
         event.preventDefault();
     }
 
-    private createYearCell(year: number): CalendarCell {
-        const startDateOfYear = this.dateTimeAdapter.createDate(year, 0, 1);
-        const ariaLabel = this.dateTimeAdapter.getYearName(startDateOfYear);
-        const cellClass = 'owl-dt-year-' + year;
-        return new CalendarCell(year, year.toString(), ariaLabel, this.isYearEnabled(year), false, cellClass);
+    /** @param yearName the year in the digits of the locale */
+    private createYearCell(year: number, yearName: string): CalendarCell {
+        return new CalendarCell(
+            year,
+            yearName,
+            this.dateTimeAdapter.getYearName(this.dateTimeAdapter.createDate(year, 0, 1)),
+            this.isYearEnabled(year),
+            false,
+            'owl-dt-year-' + year
+        );
     }
 
     private isYearEnabled(year: number): boolean {
@@ -261,7 +266,7 @@ export class OwlMultiYearView<T> {
         const minDate = this.minDate();
         const maxDate = this.maxDate();
 
-        if ((maxDate && year > adapter.getYear(maxDate)) || (minDate && year < adapter.getYear(minDate))) {
+        if ((maxDate !== null && year > adapter.getYear(maxDate)) || (minDate !== null && year < adapter.getYear(minDate))) {
             return false;
         }
 
@@ -296,15 +301,7 @@ export class OwlMultiYearView<T> {
     }
 
     private isDateEnabled(date: T): boolean {
-        const dateFilter = this.dateFilter();
-        const minDate = this.minDate();
-        const maxDate = this.maxDate();
-        return (
-            !!date &&
-            (!dateFilter || dateFilter(date)) &&
-            (!minDate || this.dateTimeAdapter.compare(date, minDate) >= 0) &&
-            (!maxDate || this.dateTimeAdapter.compare(date, maxDate) <= 0)
-        );
+        return isDateSelectable(this.dateTimeAdapter, date, this.dateFilter(), this.minDate(), this.maxDate());
     }
 
     private isSameYearList(date1: T, date2: T): boolean {

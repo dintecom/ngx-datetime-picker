@@ -1683,6 +1683,16 @@ describe('OwlDateTime', () => {
             });
         });
 
+        describe('DateTimePicker with a FormControl disabled from the start', () => {
+            it('should keep the input that is its own trigger disabled', () => {
+                const fixture = createComponent(DateTimePickerWithFormControl, [provideOwlNativeDateTime()]);
+                fixture.componentInstance.formControl.disable();
+                fixture.detectChanges();
+
+                expect(fixture.debugElement.query(By.css('input')).nativeElement.disabled).toBe(true);
+            });
+        });
+
         describe('DateTimePicker with owlDateTimeTrigger', () => {
             let fixture: ComponentFixture<DateTimePickerWithTrigger>;
             let testComponent: DateTimePickerWithTrigger;
@@ -2548,6 +2558,36 @@ describe('OwlDateTime', () => {
             expect(document.querySelector('.cdk-overlay-pane owl-date-time-container')).toBeNull();
             expect(picker.isOpen()).toBe(false);
             expect(testComponent.beforeCloseSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('should open at once when it is opened while its leave animation plays', async () => {
+            const picker = testComponent.dateTimePicker();
+            const opened = nextEmission(picker.afterPickerOpen);
+            picker.open();
+            await fixture.whenStable();
+            animations.finish();
+            await opened;
+
+            picker.close();
+            expect(picker.closing).toBe(true);
+            picker.open();
+
+            // The closing ends at once, and a new opening starts
+            expect(testComponent.closedSpy).toHaveBeenCalledTimes(1);
+            expect(picker.closing).toBe(false);
+            expect(picker.opening).toBe(true);
+            expect(document.querySelectorAll('.cdk-overlay-pane owl-date-time-container')).toHaveLength(1);
+
+            // The end of the old leave animation does not close the new picker
+            const openedAgain = nextEmission(picker.afterPickerOpen);
+            await fixture.whenStable();
+            animations.finish();
+            await openedAgain;
+            await fixture.whenStable();
+
+            expect(picker.isOpen()).toBe(true);
+            expect(testComponent.closedSpy).toHaveBeenCalledTimes(1);
+            expect(document.querySelector('.cdk-overlay-pane owl-date-time-container')).not.toBeNull();
         });
 
         it('should close while it is opening', async () => {

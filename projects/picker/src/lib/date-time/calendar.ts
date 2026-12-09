@@ -14,7 +14,14 @@ import {
 import { OwlDateTimeIntl } from './date-time-intl';
 import { injectDateTimeAdapter } from './adapter/date-time-adapter';
 import { injectDateTimeFormats } from './adapter/date-time-format';
-import { dateInput, DateView, DateViewType, firstDayOfWeekInput, SelectMode } from './date-time-base';
+import {
+    dateInput,
+    DateView,
+    DateViewType,
+    firstDayOfWeekInput,
+    isDateSelectable,
+    SelectMode
+} from './date-time-base';
 import { OWL_DATE_TIME_OPTIONS } from './options';
 import { CdkMonitorFocus } from '@angular/cdk/a11y';
 import { OwlMonthView } from './month-view';
@@ -58,7 +65,7 @@ export class OwlCalendar<T> {
         transform: values => (values ?? []).map(value => this.toDate(value))
     });
 
-    /** Date filter for the month and year view */
+    /** Whether a date can be selected */
     readonly dateFilter = input<((date: T) => boolean) | null | undefined>(null);
 
     /** The first day of week: 0 is Sunday, 6 is Saturday, null takes it from the locale. Global option. */
@@ -84,14 +91,14 @@ export class OwlCalendar<T> {
     /** Whether to hide dates in other months at the start or end of the current month. Global option. */
     readonly hideOtherMonths = input(this.options.hideOtherMonths, { transform: booleanAttribute });
 
-    /** Emits when the selected date changes. */
+    /** Whether the calendar is disabled: it takes no clicks, keys or focus */
+    readonly disabled = input(false, { transform: booleanAttribute });
+
+    /** Emits the date the user selected, before selectedChange. The picker emits it as dateSelected. */
     readonly dateClicked = output<T>();
 
-    /** Emits when the currently selected date changes. */
+    /** Emits the date selected in the month view, or the month or the year with yearOnly and multiyearOnly */
     readonly selectedChange = output<T>();
-
-    /** Emits when any date is selected. */
-    readonly userSelection = output<void>();
 
     /** Emits the selected year. This doesn't imply a change on the selected date */
     readonly yearSelected = output<T>();
@@ -161,13 +168,13 @@ export class OwlCalendar<T> {
     /** Whether the previous period button is enabled: the period is not the one of the min date */
     protected readonly prevButtonEnabled = computed(() => {
         const minDate = this.minDate();
-        return !minDate || !this.isSameView(this.moment(), minDate);
+        return minDate === null || !this.isSameView(this.moment(), minDate);
     });
 
     /** Whether the next period button is enabled: the period is not the one of the max date */
     protected readonly nextButtonEnabled = computed(() => {
         const maxDate = this.maxDate();
-        return !maxDate || !this.isSameView(this.moment(), maxDate);
+        return maxDate === null || !this.isSameView(this.moment(), maxDate);
     });
 
     /** Switch to the given view and move the focus to its active cell */
@@ -206,7 +213,7 @@ export class OwlCalendar<T> {
     }
 
     dateSelected(date: T): void {
-        if (this.isDateSelectable(date)) {
+        if (isDateSelectable(this.dateTimeAdapter, date, this.dateFilter(), this.minDate(), this.maxDate())) {
             this.dateClicked.emit(date);
             this.selectedChange.emit(date);
         }
@@ -231,8 +238,22 @@ export class OwlCalendar<T> {
         }
     }
 
+    /** Moves the picker moment to the date, to the day of the min or the max when it is past them. Its time stays. */
     handlePickerMomentChange(date: T): void {
-        this.pickerMoment.set(this.dateTimeAdapter.clampDate(date, this.minDate(), this.maxDate()));
+        const adapter = this.dateTimeAdapter;
+        const day = adapter.clampDate(date, this.minDate(), this.maxDate());
+        this.pickerMoment.set(
+            adapter.isSameDay(day, date)
+                ? date
+                : adapter.createDate(
+                    adapter.getYear(day),
+                    adapter.getMonth(day),
+                    adapter.getDate(day),
+                    adapter.getHours(date),
+                    adapter.getMinutes(date),
+                    adapter.getSeconds(date)
+                )
+        );
     }
 
     /** Moves the focus to the active cell after the next render: the cell of a new view is not there yet */
@@ -240,19 +261,6 @@ export class OwlCalendar<T> {
         afterNextRender(
             () => this.elmRef.nativeElement.querySelector<HTMLElement>('.owl-dt-calendar-cell-active')?.focus(),
             { injector: this.injector }
-        );
-    }
-
-    /** Whether the date passes the filter and is between the min and the max dates */
-    private isDateSelectable(date: T): boolean {
-        const dateFilter = this.dateFilter();
-        const minDate = this.minDate();
-        const maxDate = this.maxDate();
-        return (
-            !!date &&
-            (!dateFilter || dateFilter(date)) &&
-            (!minDate || this.dateTimeAdapter.compare(date, minDate) >= 0) &&
-            (!maxDate || this.dateTimeAdapter.compare(date, maxDate) <= 0)
         );
     }
 
@@ -272,7 +280,7 @@ export class OwlCalendar<T> {
     /** A valid date without its time */
     private toDay(value: unknown): T | null {
         const date = this.toDate(value);
-        return date
+        return date !== null
             ? this.dateTimeAdapter.createDate(
                 this.dateTimeAdapter.getYear(date),
                 this.dateTimeAdapter.getMonth(date),

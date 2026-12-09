@@ -296,6 +296,81 @@ describe('OwlTimer', () => {
             );
         });
 
+        describe('around a change of the clock', () => {
+            // The clocks of America go forward at 02:00 on March 8, 2026 and back at 02:00 on November 1
+            const HAS_US_DST = new Date(2026, 2, 8, 2, 30).getHours() !== 2;
+            const HOUR = 3_600_000;
+
+            function clickArrow(index: number): void {
+                timerElement.querySelectorAll<HTMLButtonElement>('button.owl-dt-control-arrow-button')[index].click();
+                fixture.detectChanges();
+            }
+
+            function start(moment: Date): void {
+                testComponent.minDateTime.set(null);
+                testComponent.maxDateTime.set(null);
+                testComponent.pickerMoment.set(moment);
+                fixture.detectChanges();
+            }
+
+            it.skipIf(!HAS_US_DST)('should step the hour down over the hour that the clock skips', () => {
+                const moment = new Date(2026, 2, 8, 3, 15);
+                start(moment);
+
+                clickArrow(1);
+
+                expect(testComponent.pickerMoment().getTime()).toBe(moment.getTime() - HOUR);
+                expect(testComponent.pickerMoment().getHours()).toBe(1);
+            });
+
+            it.skipIf(!HAS_US_DST)('should step the minute down over the hour that the clock skips', () => {
+                start(new Date(2026, 2, 8, 3, 0));
+
+                clickArrow(3);
+
+                expect(testComponent.pickerMoment()).toEqual(new Date(2026, 2, 8, 1, 59));
+            });
+
+            it.skipIf(!HAS_US_DST)('should step the hour up to the hour that the clock repeats', () => {
+                const moment = new Date(2026, 10, 1, 1, 30);
+                start(moment);
+
+                clickArrow(0);
+
+                // 01:30 again, an hour later
+                expect(testComponent.pickerMoment().getTime()).toBe(moment.getTime() + HOUR);
+                expect(testComponent.pickerMoment().getHours()).toBe(1);
+            });
+        });
+
+        describe('with wrapTimer at the min and the max', () => {
+            beforeEach(() => {
+                testComponent.wrapTimer.set(true);
+                testComponent.minDateTime.set(new Date(2018, JAN, 31, 0, 0));
+            });
+
+            it('should enable the hour up that wraps to the start of the day', () => {
+                testComponent.maxDateTime.set(new Date(2018, JAN, 31, 23, 30));
+                testComponent.pickerMoment.set(new Date(2018, JAN, 31, 23, 0));
+                fixture.detectChanges();
+                const hourUp = timerElement.querySelectorAll<HTMLButtonElement>('button.owl-dt-control-arrow-button')[0];
+
+                expect(hourUp.disabled).toBe(false);
+                hourUp.click();
+                fixture.detectChanges();
+                expect(testComponent.pickerMoment()).toEqual(new Date(2018, JAN, 31, 0, 0));
+            });
+
+            it('should disable the minute down that wraps past the max', () => {
+                testComponent.maxDateTime.set(new Date(2018, JAN, 31, 11, 30));
+                testComponent.pickerMoment.set(new Date(2018, JAN, 31, 11, 0));
+                fixture.detectChanges();
+                const minuteDown = timerElement.querySelectorAll<HTMLButtonElement>('button.owl-dt-control-arrow-button')[3];
+
+                expect(minuteDown.disabled).toBe(true);
+            });
+        });
+
         it('should disable all down arrow button if pickerMoment equals to minDateTime', () => {
             testComponent.showSecondsTimer.set(true);
             fixture.detectChanges();
@@ -304,7 +379,7 @@ describe('OwlTimer', () => {
             );
             expect(arrowBtns.length).toBe(6);
 
-            testComponent.pickerMoment.set(new Date(testComponent.minDateTime()));
+            testComponent.pickerMoment.set(new Date(testComponent.minDateTime()!));
             fixture.detectChanges();
 
             // up arrow buttons
@@ -326,7 +401,7 @@ describe('OwlTimer', () => {
             );
             expect(arrowBtns.length).toBe(6);
 
-            testComponent.pickerMoment.set(new Date(testComponent.maxDateTime()));
+            testComponent.pickerMoment.set(new Date(testComponent.maxDateTime()!));
             fixture.detectChanges();
 
             // up arrow buttons
@@ -406,6 +481,27 @@ describe('OwlTimer', () => {
 
             expect(timerElement.querySelector('button.owl-dt-timer-hour12-box')).toBeNull();
             expect(hourCell.value).toBe('15');
+        });
+
+        it('should show and take the digits of the locale', () => {
+            TestBed.inject(DateTimeAdapter).setLocale('ar-EG');
+            testComponent.pickerMoment.set(new Date(2018, JAN, 31, 7, 5));
+            fixture.detectChanges();
+            const [hourCell, minuteCell] = timerElement.querySelectorAll<HTMLInputElement>('.owl-dt-timer-input');
+
+            expect(hourCell.value).toBe('٠٧');
+            expect(minuteCell.value).toBe('٠٥');
+
+            // The digits of the locale and the Latin ones
+            typeInto(minuteCell, '٤٥');
+            dispatchFakeEvent(minuteCell, 'focusout');
+            fixture.detectChanges();
+            expect(testComponent.pickerMoment().getMinutes()).toBe(45);
+
+            typeInto(minuteCell, '20');
+            dispatchFakeEvent(minuteCell, 'focusout');
+            fixture.detectChanges();
+            expect(testComponent.pickerMoment().getMinutes()).toBe(20);
         });
 
         it('should step a typed hour in the PM of the value in the hour12Timer mode', () => {
@@ -542,6 +638,7 @@ describe('OwlTimer', () => {
                 [stepSecond]="stepSecond()"
                 [minDateTime]="minDateTime()"
                 [maxDateTime]="maxDateTime()"
+                [wrapTimer]="wrapTimer()"
                 (selectedChange)="handleSelectedChange($event)" />
     `,
     imports: [OWL_DATE_TIME_IMPORTS]
@@ -553,8 +650,9 @@ class StandardTimer {
     readonly hour12Timer = signal<boolean | null>(false);
     readonly showSecondsTimer = signal(false);
     readonly pickerMoment = signal(new Date(2018, JAN, 31, 12, 30, 30));
-    readonly minDateTime = signal(new Date(2018, JAN, 29, 12, 30, 30));
-    readonly maxDateTime = signal(new Date(2018, FEB, 1, 12, 30, 30));
+    readonly minDateTime = signal<Date | null>(new Date(2018, JAN, 29, 12, 30, 30));
+    readonly maxDateTime = signal<Date | null>(new Date(2018, FEB, 1, 12, 30, 30));
+    readonly wrapTimer = signal(false);
 
     handleSelectedChange(val: Date) {
         this.pickerMoment.set(val);

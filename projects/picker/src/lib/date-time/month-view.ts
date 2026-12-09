@@ -13,9 +13,9 @@ import {
 } from './calendar-body';
 import { injectDateTimeAdapter } from './adapter/date-time-adapter';
 import { injectDateTimeFormats } from './adapter/date-time-format';
-import { adapterLocale, dateInput, firstDayOfWeekInput, SelectMode } from './date-time-base';
+import { adapterLocale, dateInput, firstDayOfWeekInput, isDateSelectable, SelectMode } from './date-time-base';
 import { OWL_DATE_TIME_OPTIONS } from './options';
-import { getFirstDayOfWeek, getMinimalDaysInFirstWeek, getWeekNumber } from '../utils/date-utils';
+import { getFirstDayOfWeek, getMinimalDaysInFirstWeek, getWeekNumber, localeDigits } from '../utils/date-utils';
 
 const DAYS_PER_WEEK = 7;
 const WEEKS_PER_VIEW = 6;
@@ -73,13 +73,13 @@ export class OwlMonthView<T> {
     /** The maximum selectable date. */
     readonly maxDate = input<T | null, unknown>(null, { transform: this.toDate });
 
-    /** Callback to invoke when a new date is selected */
+    /** Whether the view is disabled: it takes no clicks, keys or focus */
+    readonly disabled = input(false, { transform: booleanAttribute });
+
+    /** Emits the selected date */
     readonly selectedChange = output<T>();
 
-    /** Callback to invoke when any date is selected. */
-    readonly userSelection = output<void>();
-
-    /** Emits when any date is activated. */
+    /** Emits the date the keyboard moved the active cell to */
     readonly pickerMomentChange = output<T>();
 
     /** The body of calendar table */
@@ -116,47 +116,43 @@ export class OwlMonthView<T> {
     /** The cells of the month and what goes with them */
     private readonly calendar = computed(() => {
         // The labels of the cells follow the locale
-        this.locale();
+        const locale = this.locale();
+        const adapter = this.dateTimeAdapter;
         const firstDateOfMonth = this.firstDateOfMonth();
+        const daysInMonth = adapter.getNumDaysInMonth(firstDateOfMonth);
         const weekStart = this.weekStart();
-        const showCalendarWeeks = this.showCalendarWeeks();
-        const now = this.dateTimeAdapter.now();
+        const minimalDays = this.showCalendarWeeks() ? getMinimalDaysInFirstWeek(locale) : null;
+        const dateNames = adapter.getDateNames();
+        const now = adapter.now();
 
-        // the amount of days from the first date of the month
-        // if it is < 0, it means the date is in previous month
-        const startWeekdayOfMonth = this.dateTimeAdapter.getDay(firstDateOfMonth);
-        let daysDiff =
-            0 -
-            ((startWeekdayOfMonth + (DAYS_PER_WEEK - weekStart)) % DAYS_PER_WEEK);
-
-        // the index of cell that contains the first date of the month
-        const firstRowOffset = Math.abs(daysDiff);
+        // The days of the previous month that the first row starts with
+        const firstRowOffset = (adapter.getDay(firstDateOfMonth) - weekStart + DAYS_PER_WEEK) % DAYS_PER_WEEK;
         let todayDate: number | null = null;
         const weekNumbers: number[] = [];
         const days: CalendarCell[][] = [];
 
+        // The day of the month of a cell: below 1 in the previous month, above the days of the month in the next one
+        let day = 1 - firstRowOffset;
         for (let i = 0; i < WEEKS_PER_VIEW; i++) {
             const week: CalendarCell[] = [];
-            const firstDateOfWeek = this.dateTimeAdapter.addCalendarDays(firstDateOfMonth, daysDiff);
-            for (let j = 0; j < DAYS_PER_WEEK; j++) {
-                const date = this.dateTimeAdapter.addCalendarDays(firstDateOfMonth, daysDiff);
-                week.push(this.createDateCell(date, daysDiff, firstDateOfMonth));
-                if (this.dateTimeAdapter.isSameDay(now, date)) {
-                    todayDate = daysDiff + 1;
+            for (let j = 0; j < DAYS_PER_WEEK; j++, day++) {
+                const date = adapter.addCalendarDays(firstDateOfMonth, day - 1);
+                if (j === 0 && minimalDays !== null) {
+                    // The row is the week of its first day, numbered by the rule of the locale
+                    weekNumbers.push(getWeekNumber(
+                        adapter.getYear(date),
+                        adapter.getMonth(date),
+                        adapter.getDate(date),
+                        weekStart,
+                        minimalDays
+                    ));
                 }
-                daysDiff += 1;
+                week.push(this.createDateCell(date, day, day < 1 || day > daysInMonth, dateNames));
+                if (adapter.isSameDay(now, date)) {
+                    todayDate = day;
+                }
             }
             days.push(week);
-            if (showCalendarWeeks) {
-                // The row is a week of the first day of the view, numbered by the rule of the locale
-                weekNumbers.push(getWeekNumber(
-                    this.dateTimeAdapter.getYear(firstDateOfWeek),
-                    this.dateTimeAdapter.getMonth(firstDateOfWeek),
-                    this.dateTimeAdapter.getDate(firstDateOfWeek),
-                    this.weekStart(),
-                    getMinimalDaysInFirstWeek(this.locale())
-                ));
-            }
         }
 
         return { days, todayDate, weekNumbers, firstRowOffset };
@@ -167,23 +163,25 @@ export class OwlMonthView<T> {
     /** The date of the month that today falls on. */
     readonly todayDate = computed(() => this.calendar().todayDate);
 
-    /** Week day numbers */
+    /** The numbers of the weeks of the rows, with showCalendarWeeks */
     readonly weekNumbers = computed(() => this.calendar().weekNumbers);
+
+    /** The numbers of the weeks in the digits of the locale */
+    protected readonly weekNumberNames = computed(() => {
+        const digits = localeDigits(this.locale());
+        return this.weekNumbers().map(week => digits.format(week));
+    });
 
     readonly activeCell = computed(
         () => this.dateTimeAdapter.getDate(this.pickerMoment()) + this.calendar().firstRowOffset - 1
     );
 
-    /**
-     * The day numbers of the selected dates in the month.
-     * In single mode, it has only one value which represent the selected date
-     * In range mode, it would has two values, one for the fromValue and the other for the toValue
-     */
+    /** The days of the month of the selected dates: one in the single mode, 'from' and 'to' in the range modes */
     readonly selectedDates = computed<(number | null)[]>(() => {
         const firstDateOfMonth = this.firstDateOfMonth();
         const dayOf = (selected: T | null): number | null => {
-            const days = selected && this.dateTimeAdapter.differenceInCalendarDays(selected, firstDateOfMonth);
-            return days == null ? null : days + 1;
+            const days = selected === null ? null : this.dateTimeAdapter.differenceInCalendarDays(selected, firstDateOfMonth);
+            return days === null ? null : days + 1;
         };
 
         if (this.selectMode() === 'single') {
@@ -194,76 +192,56 @@ export class OwlMonthView<T> {
     });
 
     selectCalendarCell(cell: CalendarCell): void {
-        // Cases in which the date would not be selected
-        // 1, the calendar cell is NOT enabled (is NOT valid)
-        // 2, the selected date is NOT in current picker's month and the hideOtherMonths is enabled
-        if (!cell.enabled || (this.hideOtherMonths() && cell.out)) {
-            return;
+        // A hidden day of another month is not selected
+        if (cell.enabled && !this.disabled() && !(this.hideOtherMonths() && cell.out)) {
+            this.selectDate(cell.value);
         }
-
-        this.selectDate(cell.value);
     }
 
     private selectDate(date: number): void {
-        const selected = this.dateTimeAdapter.addCalendarDays(this.firstDateOfMonth(), date - 1);
-
-        this.userSelection.emit();
-        this.selectedChange.emit(selected);
+        this.selectedChange.emit(this.dateTimeAdapter.addCalendarDays(this.firstDateOfMonth(), date - 1));
     }
 
     handleCalendarKeydown(event: KeyboardEvent): void {
+        if (this.disabled()) {
+            return;
+        }
         const adapter = this.dateTimeAdapter;
         const moment = this.pickerMoment();
         let next: T | undefined;
         switch (event.key) {
-            // minus 1 day
             case 'ArrowLeft':
                 next = adapter.addCalendarDays(moment, -1);
                 break;
-
-            // add 1 day
             case 'ArrowRight':
                 next = adapter.addCalendarDays(moment, 1);
                 break;
-
-            // minus 1 week
             case 'ArrowUp':
                 next = adapter.addCalendarDays(moment, -7);
                 break;
-
-            // add 1 week
             case 'ArrowDown':
                 next = adapter.addCalendarDays(moment, 7);
                 break;
-
-            // move to first day of current month
             case 'Home':
                 next = adapter.addCalendarDays(moment, 1 - adapter.getDate(moment));
                 break;
-
-            // move to last day of current month
             case 'End':
                 next = adapter.addCalendarDays(
                     moment,
                     adapter.getNumDaysInMonth(moment) - adapter.getDate(moment)
                 );
                 break;
-
-            // minus 1 month (or 1 year)
+            // A month, with Alt a year
             case 'PageUp':
                 next = event.altKey
                     ? adapter.addCalendarYears(moment, -1)
                     : adapter.addCalendarMonths(moment, -1);
                 break;
-
-            // add 1 month (or 1 year)
             case 'PageDown':
                 next = event.altKey
                     ? adapter.addCalendarYears(moment, 1)
                     : adapter.addCalendarMonths(moment, 1);
                 break;
-
-            // select the pickerMoment
             case 'Enter': {
                 const dateFilter = this.dateFilter();
                 if (!dateFilter || dateFilter(moment)) {
@@ -287,39 +265,19 @@ export class OwlMonthView<T> {
         event.preventDefault();
     }
 
-    private createDateCell(date: T, daysDiff: number, firstDateOfMonth: T): CalendarCell {
-        // total days of the month
-        const daysInMonth = this.dateTimeAdapter.getNumDaysInMonth(firstDateOfMonth);
-        const dateName = this.dateTimeAdapter.getDate(date).toString();
-        const ariaLabel = this.dateTimeAdapter.format(
-            date,
-            this.dateTimeFormats.dateA11yLabel
-        );
-
-        // check if date is not in current month
-        const dayValue = daysDiff + 1;
-        const out = dayValue < 1 || dayValue > daysInMonth;
-        const cellClass = 'owl-dt-day-' + this.dateTimeAdapter.getDay(date);
-
+    /**
+     * @param day the day of the month of the date: below 1 or above the days of the month for another month
+     * @param out whether the date is of another month
+     * @param dateNames the names of the days of the month, in the digits of the locale
+     */
+    private createDateCell(date: T, day: number, out: boolean, dateNames: string[]): CalendarCell {
         return new CalendarCell(
-            dayValue,
-            dateName,
-            ariaLabel,
-            this.isDateEnabled(date),
+            day,
+            dateNames[this.dateTimeAdapter.getDate(date) - 1],
+            this.dateTimeAdapter.format(date, this.dateTimeFormats.dateA11yLabel),
+            isDateSelectable(this.dateTimeAdapter, date, this.dateFilter(), this.minDate(), this.maxDate()),
             out,
-            cellClass
-        );
-    }
-
-    private isDateEnabled(date: T): boolean {
-        const dateFilter = this.dateFilter();
-        const minDate = this.minDate();
-        const maxDate = this.maxDate();
-        return (
-            !!date &&
-            (!dateFilter || dateFilter(date)) &&
-            (!minDate || this.dateTimeAdapter.compare(date, minDate) >= 0) &&
-            (!maxDate || this.dateTimeAdapter.compare(date, maxDate) <= 0)
+            'owl-dt-day-' + this.dateTimeAdapter.getDay(date)
         );
     }
 

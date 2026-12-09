@@ -4,7 +4,7 @@
         type="button"
         tabindex="0"
         [style.visibility]="showControlArrows() ? 'visible' : 'hidden'"
-        [disabled]="!prevButtonEnabled()"
+        [disabled]="disabled() || !prevButtonEnabled()"
         [attr.aria-label]="prevButtonLabel()"
         (click)="previousClicked()"
     >
@@ -31,6 +31,7 @@
             type="button"
             tabindex="0"
             [attr.aria-label]="periodButtonLabel()"
+            [disabled]="disabled()"
             (click)="toggleViews()"
         >
             <span
@@ -68,7 +69,7 @@
         type="button"
         tabindex="0"
         [style.visibility]="showControlArrows() ? 'visible' : 'hidden'"
-        [disabled]="!nextButtonEnabled()"
+        [disabled]="disabled() || !nextButtonEnabled()"
         [attr.aria-label]="nextButtonLabel()"
         (click)="nextClicked()"
     >
@@ -105,9 +106,9 @@
                 [maxDate]="maxDate()"
                 [dateFilter]="dateFilter()"
                 [hideOtherMonths]="hideOtherMonths()"
+                [disabled]="disabled()"
                 (pickerMomentChange)="handlePickerMomentChange($event)"
-                (selectedChange)="dateSelected($event)"
-                (userSelection)="userSelection.emit()" />
+                (selectedChange)="dateSelected($event)" />
         }
         @case (DateView.YEAR) {
             <owl-date-time-year-view
@@ -119,7 +120,7 @@
                 [maxDate]="maxDate()"
                 [dateFilter]="dateFilter()"
                 [yearOnly]="yearOnly()"
-                (keyboardEnter)="focusActiveCell()"
+                [disabled]="disabled()"
                 (pickerMomentChange)="handlePickerMomentChange($event)"
                 (monthSelected)="monthSelected.emit($event)"
                 (selectedChange)="goToDateInView($event, DateView.MONTH)" />
@@ -135,7 +136,7 @@
                 [dateFilter]="dateFilter()"
                 [yearOnly]="yearOnly()"
                 [multiyearOnly]="multiyearOnly()"
-                (keyboardEnter)="focusActiveCell()"
+                [disabled]="disabled()"
                 (pickerMomentChange)="handlePickerMomentChange($event)"
                 (yearSelected)="yearSelected.emit($event)"
                 (selectedChange)="goToDateInView($event, DateView.YEAR)" />

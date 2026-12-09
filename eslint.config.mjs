@@ -47,6 +47,8 @@ export default defineConfig(
       "@typescript-eslint/ban-tslint-comment": "warn",
       "no-self-assign": "warn",
       "no-useless-escape": "warn",
+      // A null or an undefined value is compared to itself: == null hides which of the two comes
+      eqeqeq: ["error", "always"],
     },
   },
   {

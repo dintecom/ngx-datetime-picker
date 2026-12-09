@@ -159,7 +159,7 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
      */
     readonly startDate = computed<T | null>(() => {
         const startAt = this.startAt();
-        if (startAt) {
+        if (startAt !== null) {
             return startAt;
         }
 
@@ -169,19 +169,19 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
         }
         switch (dtInput.selectMode()) {
             case 'single':
-                return dtInput.currentValue() || null;
+                return dtInput.currentValue();
             case 'range':
             case 'rangeFrom':
-                return dtInput.currentValues()[0] || null;
+                return dtInput.currentValues()[0] ?? null;
             case 'rangeTo':
-                return dtInput.currentValues()[1] || null;
+                return dtInput.currentValues()[1] ?? null;
         }
     });
 
     /** The end date for range calendar: the endAt input, otherwise the 'to' value of the input */
     readonly endDate = computed<T | null>(() => {
         const endAt = this.endAt();
-        if (endAt) {
+        if (endAt !== null) {
             return endAt;
         }
 
@@ -191,10 +191,10 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
         }
         switch (dtInput.selectMode()) {
             case 'single':
-                return dtInput.currentValue() || null;
+                return dtInput.currentValue();
             case 'range':
             case 'rangeFrom':
-                return dtInput.currentValues()[1] || null;
+                return dtInput.currentValues()[1] ?? null;
             default:
                 return null;
         }
@@ -212,6 +212,9 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
 
     /** Whether the picker is destroyed: a leave animation that ends after it must not close it */
     private destroyed = false;
+
+    /** Whether the leave animation plays: open() then ends the closing at once */
+    private leaving = false;
 
     /** Whether the dialog may close now: the leave animation is done */
     private dialogClosable = false;
@@ -257,7 +260,19 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
         });
     }
 
+    /** Releases an input that is destroyed, so that the one created in its place can register */
+    unregisterInput(input: OwlDateTimeInput<T>): void {
+        if (this._dtInput() === input) {
+            this.dtInputSub.unsubscribe();
+            this._dtInput.set(null);
+        }
+    }
+
     open(): void {
+        if (this.leaving && !this.isDisabled()) {
+            // Opened while the leave animation plays: the closing ends at once, without the rest of it
+            this.finishClose();
+        }
         if (this._opened() || this._opening || this._closing || this.isDisabled()) {
             return;
         }
@@ -281,7 +296,7 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
         // With startAt, the selected date takes its time, so that the timer opens at that time
         const selected = this.selected();
         const startAt = this.startAt();
-        if (selected && startAt && this.pickerType() !== 'calendar') {
+        if (selected !== null && startAt !== null && this.pickerType() !== 'calendar') {
             this.selected.set(
                 this.dateTimeAdapter.createDate(
                     this.dateTimeAdapter.getYear(selected),
@@ -331,12 +346,12 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
             return;
         }
 
-        const [from, to] = this.selecteds();
+        const [from = null, to = null] = this.selecteds();
         const complete = {
-            single: !!this.selected(),
-            range: !!from && !!to,
-            rangeFrom: !!from,
-            rangeTo: !!to
+            single: this.selected() !== null,
+            range: from !== null && to !== null,
+            rangeFrom: from !== null,
+            rangeTo: to !== null
         };
         if (complete[this.selectMode()]) {
             this.confirmSelect();
@@ -355,13 +370,16 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
         this.pickerClosing.emit();
         this.beforePickerClose.emit();
 
-        const leave = this.pickerContainer?.animateLeave();
+        const container = this.pickerContainer;
+        const leave = container?.animateLeave();
         if (!leave) {
             this.finishClose();
             return;
         }
+        this.leaving = true;
         leave.then(() => {
-            if (!this.destroyed) {
+            // A picker opened during the animation has ended this closing already
+            if (!this.destroyed && this.leaving && this.pickerContainer === container) {
                 this.finishClose();
             }
         });
@@ -370,7 +388,7 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
     /** Gives the selected value to the input and closes the picker */
     confirmSelect(): void {
         if (this.isInSingleMode) {
-            this.confirmSelectedChange.next(this.selected() || this.startDate() || this.dateTimeAdapter.now());
+            this.confirmSelectedChange.next(this.selected() ?? this.startDate() ?? this.dateTimeAdapter.now());
         } else {
             this.confirmSelectedChange.next(this.selecteds());
         }
@@ -380,6 +398,7 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
 
     /** Removes the popup or the dialog, restores the focus and emits afterPickerClosed */
     private finishClose(): void {
+        this.leaving = false;
         this.disposeOverlayResources();
 
         // The open events are not emitted any more for a picker closed while opening

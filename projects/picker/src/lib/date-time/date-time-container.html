@@ -15,10 +15,11 @@
             [showCalendarWeeks]="picker.showCalendarWeeks()"
             [multiyearOnly]="picker.multiyearOnly()"
             [hideOtherMonths]="picker.hideOtherMonths()"
-            (pickerMomentChange)="setPickerMoment($event)"
-            (yearSelected)="picker.selectYear($event)"
-            (monthSelected)="picker.selectMonth($event)"
-            (dateClicked)="picker.selectDate($event)"
+            [disabled]="picker.isDisabled()"
+            (pickerMomentChange)="isEnabled() && setPickerMoment($event)"
+            (yearSelected)="isEnabled() && picker.selectYear($event)"
+            (monthSelected)="isEnabled() && picker.selectMonth($event)"
+            (dateClicked)="isEnabled() && picker.selectDate($event)"
             (selectedChange)="dateSelected($event)"
         />
     }
@@ -29,12 +30,13 @@
             [minDateTime]="picker.minDateTime()"
             [maxDateTime]="picker.maxDateTime()"
             [showSecondsTimer]="picker.showSecondsTimer()"
-            [hour12Timer]="picker.hour12Timer()"
+            [hour12Timer]="picker.timerHour12()"
             [stepHour]="picker.stepHour()"
             [stepMinute]="picker.stepMinute()"
             [stepSecond]="picker.stepSecond()"
             [wrapTimer]="picker.wrapTimer()"
             [timerInputDebounce]="picker.timerInputDebounce()"
+            [disabled]="picker.isDisabled()"
             (selectedChange)="timeSelected($event)"
         />
     }
@@ -42,8 +44,9 @@
         <div role="radiogroup" class="owl-dt-container-info owl-dt-container-row">
             <div
                 role="radio"
-                [tabindex]="activeSelectedIndex() === 0 ? 0 : -1"
+                [tabindex]="activeSelectedIndex() === 0 && isEnabled() ? 0 : -1"
                 [attr.aria-checked]="activeSelectedIndex() === 0"
+                [attr.aria-disabled]="isEnabled() ? null : 'true'"
                 class="owl-dt-control owl-dt-container-range owl-dt-container-from"
                 [class.owl-dt-container-info-active]="activeSelectedIndex() === 0"
                 (click)="handleClickOnInfoGroup($event, 0)"
@@ -57,8 +60,9 @@
             </div>
             <div
                 role="radio"
-                [tabindex]="activeSelectedIndex() === 1 ? 0 : -1"
+                [tabindex]="activeSelectedIndex() === 1 && isEnabled() ? 0 : -1"
                 [attr.aria-checked]="activeSelectedIndex() === 1"
+                [attr.aria-disabled]="isEnabled() ? null : 'true'"
                 class="owl-dt-control owl-dt-container-range owl-dt-container-to"
                 [class.owl-dt-container-info-active]="activeSelectedIndex() === 1"
                 (click)="handleClickOnInfoGroup($event, 1)"
@@ -88,6 +92,7 @@
                 class="owl-dt-control owl-dt-control-button owl-dt-container-control-button"
                 type="button"
                 tabindex="0"
+                [disabled]="!isEnabled()"
                 (click)="onSetClicked()"
             >
                 <span class="owl-dt-control-content owl-dt-control-button-content" tabindex="-1">

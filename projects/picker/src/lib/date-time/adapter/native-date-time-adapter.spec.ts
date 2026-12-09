@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { OWL_DATE_TIME_LOCALE } from './date-time-adapter';
 import { NativeDateTimeAdapter } from './native-date-time-adapter';
 
-describe('NativeDateTimeAdapter deserialize', () => {
+describe('NativeDateTimeAdapter', () => {
     let adapter: NativeDateTimeAdapter;
 
     beforeEach(() => {
@@ -10,6 +10,48 @@ describe('NativeDateTimeAdapter deserialize', () => {
             providers: [NativeDateTimeAdapter, { provide: OWL_DATE_TIME_LOCALE, useValue: 'en-US' }]
         });
         adapter = TestBed.inject(NativeDateTimeAdapter);
+    });
+
+    it('should name the days by the digits of the locale, in the Gregorian calendar', () => {
+        expect(adapter.getDateNames().slice(0, 3)).toEqual(['1', '2', '3']);
+        adapter.setLocale('ar-EG');
+        expect(adapter.getDateNames()[12]).toBe('١٣');
+        // Persian has its own calendar: the days are still the Gregorian ones
+        adapter.setLocale('fa');
+        expect(adapter.getDateNames()[12]).toBe('۱۳');
+        adapter.setLocale('ja');
+        expect(adapter.getDateNames()[12]).toBe('13');
+        expect(adapter.getDateNames()).toHaveLength(31);
+    });
+
+    it('should write the dates in the Gregorian calendar, with the names and the digits of the locale', () => {
+        const date = new Date(2026, 1, 13);
+        const format: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'numeric', day: 'numeric' };
+
+        // Persian and Thai have their own calendars by default: the picker shows the Gregorian one
+        adapter.setLocale('fa');
+        expect(adapter.format(date, format)).toBe('۲۰۲۶/۲/۱۳');
+        expect(adapter.getMonthNames('long')[1]).toBe('فوریه');
+        expect(adapter.getYearName(date)).toBe('۲۰۲۶');
+        adapter.setLocale('th');
+        expect(adapter.format(date, format)).toBe('13/2/2026');
+        // Also a calendar asked by the locale
+        adapter.setLocale('en-US-u-ca-buddhist');
+        expect(adapter.getYearName(date)).toBe('2026');
+
+        // And reads them back
+        adapter.setLocale('fa');
+        expect(adapter.parseStrict('۲۰۲۶/۲/۱۳', format)).toEqual(date);
+        adapter.setLocale('th');
+        expect(adapter.parseStrict('13/2/2026', format)).toEqual(date);
+    });
+
+    it('should add the seconds as the time that passes', () => {
+        const date = new Date(2026, 2, 8, 3, 15, 0);
+        expect(adapter.addSeconds(date, -3600).getTime()).toBe(date.getTime() - 3_600_000);
+        expect(adapter.addSeconds(date, 90).getTime()).toBe(date.getTime() + 90_000);
+        // A copy: the given date stays
+        expect(date).toEqual(new Date(2026, 2, 8, 3, 15, 0));
     });
 
     it('should read a date without a time as the local midnight', () => {

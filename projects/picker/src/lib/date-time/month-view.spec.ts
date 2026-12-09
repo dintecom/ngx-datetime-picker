@@ -325,6 +325,20 @@ describe('OwlMonthView', () => {
             );
             expect(weekdayCellsUs[0].getAttribute('aria-label')).toBe('Sunday');
         });
+
+        it('should write the days in the digits of the locale', () => {
+            const dayNames = () => [...monthViewElement.querySelectorAll('.owl-dt-calendar-cell-content')]
+                .map(cell => cell.textContent!.trim());
+
+            adapter.setLocale('ar-EG');
+            fixture.detectChanges();
+            expect(dayNames()).toContain('١٥');
+
+            // Without the 日 that Intl writes after a day alone
+            adapter.setLocale('ja');
+            fixture.detectChanges();
+            expect(dayNames()).toContain('15');
+        });
     });
 
     describe('month view with the week numbers', () => {
@@ -350,6 +364,14 @@ describe('OwlMonthView', () => {
 
             // The first row of January 2021 starts on Monday, December 28, 2020: the week 53 of 2020
             expect(weekNumbers()).toEqual(['53', '1', '2', '3', '4', '5']);
+        });
+
+        it('should write the week numbers in the digits of the locale', () => {
+            TestBed.inject(DateTimeAdapter).setLocale('ar-EG');
+            fixture.detectChanges();
+
+            // Egypt starts the week on Saturday: the first row of January 2026 starts on December 27, 2025
+            expect(weekNumbers()).toEqual(['١', '٢', '٣', '٤', '٥', '٦']);
         });
     });
 });
