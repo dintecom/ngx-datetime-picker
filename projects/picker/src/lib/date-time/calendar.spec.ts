@@ -10,15 +10,18 @@ import {
     MAR,
     NOV,
     OCT,
-    OWL_DATE_TIME_IMPORTS
+    NGX_DATE_TIME_IMPORTS,
+    fields
 } from '../../test-helpers';
-import { provideOwlNativeDateTime } from './adapter/provide-native-date-time';
-import { OwlCalendar } from './calendar';
-import { OwlDateTimeIntl } from './date-time-intl';
+import { NgxDateTimeFields } from '../utils/date-fields';
+import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
+import { DateTimeAdapter } from './adapters/date-time-adapter';
+import { NgxCalendar } from './calendar';
+import { NgxDateTimeIntl } from './date-time-intl';
 import { By } from '@angular/platform-browser';
-import { DateView, DateViewType, SelectMode } from './date-time-base';
+import { NgxCalendarView, NgxSelectMode } from './date-time-base';
 
-describe('OwlCalendar', () => {
+describe('NgxCalendar', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
             imports: [
@@ -27,7 +30,7 @@ describe('OwlCalendar', () => {
                 CalendarWithMinMax,
                 CalendarWithDateFilter
             ],
-            providers: [provideOwlNativeDateTime()]
+            providers: [provideNgxNativeDateAdapter()]
         });
     });
 
@@ -36,28 +39,28 @@ describe('OwlCalendar', () => {
         let testComponent: StandardCalendar;
         let calendarElement: HTMLElement;
         let periodButton: HTMLElement;
-        let calendarInstance: OwlCalendar<Date>;
+        let calendarInstance: NgxCalendar;
 
         beforeEach(() => {
             fixture = TestBed.createComponent(StandardCalendar);
             fixture.detectChanges();
 
             const calendarDebugElement = fixture.debugElement.query(
-                By.directive(OwlCalendar)
+                By.directive(NgxCalendar)
             );
             calendarElement = calendarDebugElement.nativeElement;
 
             periodButton = calendarElement.querySelector(
-                '.owl-dt-control-period-button'
+                '.ngx-dt-control-period-button'
             ) as HTMLElement;
             calendarInstance = calendarDebugElement.componentInstance;
             testComponent = fixture.componentInstance;
         });
 
         it('should be in month view with specified month active', () => {
-            expect(calendarInstance.currentView()).toBe(DateView.MONTH);
+            expect(calendarInstance.currentView()).toBe(NgxCalendarView.MONTH);
             expect(calendarInstance.moment()).toEqual(
-                new Date(2018, JAN, 31)
+                fields(2018, JAN, 31)
             );
         });
 
@@ -68,66 +71,92 @@ describe('OwlCalendar', () => {
             (monthCell as HTMLElement).click();
 
             fixture.detectChanges();
-            expect(calendarInstance.currentView()).toBe(DateView.MONTH);
-            expect(testComponent.selected()).toEqual(new Date(2018, JAN, 31));
+            expect(calendarInstance.currentView()).toBe(NgxCalendarView.MONTH);
+            expect(testComponent.selected()).toEqual(fields(2018, JAN, 31));
         });
 
         it('should emit the selected month on cell clicked in year view', () => {
             periodButton.click();
             fixture.detectChanges();
 
-            expect(calendarInstance.currentView()).toBe(DateView.MULTI_YEARS);
+            expect(calendarInstance.currentView()).toBe(NgxCalendarView.MULTI_YEAR);
             expect(calendarInstance.moment()).toEqual(
-                new Date(2018, JAN, 31)
+                fields(2018, JAN, 31)
             );
 
             (calendarElement.querySelector(
-                '.owl-dt-calendar-cell-active'
+                '.ngx-dt-calendar-cell-active'
             ) as HTMLElement).click();
 
             fixture.detectChanges();
 
-            expect(calendarInstance.currentView()).toBe(DateView.YEAR);
+            expect(calendarInstance.currentView()).toBe(NgxCalendarView.YEAR);
 
             (calendarElement.querySelector(
-                '.owl-dt-calendar-cell-active'
+                '.ngx-dt-calendar-cell-active'
             ) as HTMLElement).click();
 
             const normalizedMonth =
                 fixture.componentInstance.selectedMonth()!;
-            expect(normalizedMonth.getMonth()).toEqual(0);
+            expect(normalizedMonth.month).toEqual(0);
         });
 
         it('should emit the selected year on cell clicked in multi-years view', () => {
             periodButton.click();
             fixture.detectChanges();
 
-            expect(calendarInstance.currentView()).toBe(DateView.MULTI_YEARS);
+            expect(calendarInstance.currentView()).toBe(NgxCalendarView.MULTI_YEAR);
             expect(calendarInstance.moment()).toEqual(
-                new Date(2018, JAN, 31)
+                fields(2018, JAN, 31)
             );
             (calendarElement.querySelector(
-                '.owl-dt-calendar-cell-active'
+                '.ngx-dt-calendar-cell-active'
             ) as HTMLElement).click();
 
             fixture.detectChanges();
 
             const normalizedYear = fixture.componentInstance.selectedYear()!;
-            expect(normalizedYear.getFullYear()).toEqual(2018);
+            expect(normalizedYear.year).toEqual(2018);
         });
 
         it('should re-render when the i18n labels have changed', () => {
             const button = fixture.debugElement.nativeElement.querySelector(
-                '.owl-dt-control-period-button'
+                '.ngx-dt-control-period-button'
             );
 
-            TestBed.inject(OwlDateTimeIntl).labels.update(labels => ({
+            TestBed.inject(NgxDateTimeIntl).labels.update(labels => ({
                 ...labels,
                 switchToMultiYearViewLabel: 'Go to multi-year view?'
             }));
             fixture.detectChanges();
 
             expect(button.getAttribute('aria-label')).toBe('Go to multi-year view?');
+        });
+
+        it('should write the period in the locale of the adapter', () => {
+            expect(periodButton.textContent.trim()).toBe('Jan 2018');
+
+            TestBed.inject(DateTimeAdapter).setLocale('fr');
+            fixture.detectChanges();
+
+            expect(periodButton.textContent.trim()).toBe('janv. 2018');
+        });
+
+        it('should describe the period button and label the grid with the period text', () => {
+            const period = calendarElement.querySelector('.ngx-hidden-accessible[aria-live="polite"]')!;
+            const labelOfGrid = () =>
+                calendarElement.querySelector('table[role="grid"]')!.getAttribute('aria-labelledby');
+
+            expect(period.id).toBeTruthy();
+            expect(period.textContent.trim()).toBe('Jan 2018');
+            expect(periodButton.getAttribute('aria-describedby')).toBe(period.id);
+            expect(labelOfGrid()).toBe(period.id);
+
+            periodButton.click();
+            fixture.detectChanges();
+
+            expect(period.textContent.trim()).toBe('2018');
+            expect(labelOfGrid()).toBe(period.id);
         });
 
         it('should set all buttons to be `type="button"`', () => {
@@ -143,7 +172,7 @@ describe('OwlCalendar', () => {
 
                 beforeEach(() => {
                     calendarMainEl = calendarElement.querySelector(
-                        '.owl-dt-calendar-main'
+                        '.ngx-dt-calendar-main'
                     ) as HTMLElement;
                     expect(calendarMainEl).not.toBeNull();
 
@@ -153,7 +182,7 @@ describe('OwlCalendar', () => {
 
                 it('should initially set pickerMoment', () => {
                     expect(calendarInstance.moment()).toEqual(
-                        new Date(2018, JAN, 31)
+                        fields(2018, JAN, 31)
                     );
                 });
 
@@ -163,7 +192,7 @@ describe('OwlCalendar', () => {
 
                 it('should not move focus to the active cell on init', () => {
                     const activeCell = calendarMainEl.querySelector(
-                        '.owl-dt-calendar-cell-active'
+                        '.ngx-dt-calendar-cell-active'
                     ) as HTMLElement;
 
                     vi.spyOn(activeCell, 'focus');
@@ -178,12 +207,12 @@ describe('OwlCalendar', () => {
 
                     expect(focus).not.toHaveBeenCalled();
 
-                    calendarInstance.setView(DateView.MULTI_YEARS);
+                    calendarInstance.setView(NgxCalendarView.MULTI_YEAR);
                     fixture.detectChanges();
 
                     // The active cell of the new view
                     const activeCell = calendarMainEl.querySelector(
-                        'owl-date-time-multi-year-view .owl-dt-calendar-cell-active'
+                        'ngx-date-time-multi-year-view .ngx-dt-calendar-cell-active'
                     );
                     expect(activeCell).not.toBeNull();
                     expect(focus.mock.contexts).toContain(activeCell);
@@ -196,20 +225,20 @@ describe('OwlCalendar', () => {
                         fixture.detectChanges();
 
                         expect(calendarInstance.currentView()).toBe(
-                            DateView.MULTI_YEARS
+                            NgxCalendarView.MULTI_YEAR
                         );
 
                         (calendarMainEl.querySelector(
-                            '.owl-dt-calendar-cell-active'
+                            '.ngx-dt-calendar-cell-active'
                         ) as HTMLElement).click();
                         fixture.detectChanges();
 
-                        expect(calendarInstance.currentView()).toBe(DateView.YEAR);
+                        expect(calendarInstance.currentView()).toBe(NgxCalendarView.YEAR);
                     });
 
                     it('should return to month view on enter', () => {
                         const tableBodyEl = calendarMainEl.querySelector(
-                            '.owl-dt-calendar-body'
+                            '.ngx-dt-calendar-body'
                         ) as HTMLElement;
 
                         dispatchKeyboardEvent(
@@ -222,9 +251,9 @@ describe('OwlCalendar', () => {
                         dispatchKeyboardEvent(tableBodyEl, 'keydown', 'Enter');
                         fixture.detectChanges();
 
-                        expect(calendarInstance.currentView()).toBe(DateView.MONTH);
+                        expect(calendarInstance.currentView()).toBe(NgxCalendarView.MONTH);
                         expect(calendarInstance.moment()).toEqual(
-                            new Date(2018, FEB, 28)
+                            fields(2018, FEB, 28)
                         );
                         expect(testComponent.selected()).toBeNull();
                     });
@@ -236,13 +265,13 @@ describe('OwlCalendar', () => {
                         fixture.detectChanges();
 
                         expect(calendarInstance.currentView()).toBe(
-                            DateView.MULTI_YEARS
+                            NgxCalendarView.MULTI_YEAR
                         );
                     });
 
                     it('should return to year view on enter', () => {
                         const tableBodyEl = calendarMainEl.querySelector(
-                            '.owl-dt-calendar-body'
+                            '.ngx-dt-calendar-body'
                         ) as HTMLElement;
 
                         dispatchKeyboardEvent(
@@ -255,9 +284,9 @@ describe('OwlCalendar', () => {
                         dispatchKeyboardEvent(tableBodyEl, 'keydown', 'Enter');
                         fixture.detectChanges();
 
-                        expect(calendarInstance.currentView()).toBe(DateView.YEAR);
+                        expect(calendarInstance.currentView()).toBe(NgxCalendarView.YEAR);
                         expect(calendarInstance.moment()).toEqual(
-                            new Date(2019, JAN, 31)
+                            fields(2019, JAN, 31)
                         );
                         expect(testComponent.selected()).toBeNull();
                     });
@@ -267,9 +296,9 @@ describe('OwlCalendar', () => {
     });
 
     describe('first view', () => {
-        function createCalendar(inputs: Record<string, unknown>): OwlCalendar<Date> {
-            const fixture = TestBed.createComponent(OwlCalendar<Date>);
-            fixture.componentRef.setInput('pickerMoment', new Date(2018, JAN, 31));
+        function createCalendar(inputs: Record<string, unknown>): NgxCalendar {
+            const fixture = TestBed.createComponent(NgxCalendar);
+            fixture.componentRef.setInput('pickerMoment', fields(2018, JAN, 31));
             for (const [name, value] of Object.entries(inputs)) {
                 fixture.componentRef.setInput(name, value);
             }
@@ -278,63 +307,63 @@ describe('OwlCalendar', () => {
         }
 
         it('should open in the start view', () => {
-            expect(createCalendar({}).currentView()).toBe(DateView.MONTH);
-            expect(createCalendar({ startView: DateView.YEAR }).currentView()).toBe(DateView.YEAR);
+            expect(createCalendar({}).currentView()).toBe(NgxCalendarView.MONTH);
+            expect(createCalendar({ startView: NgxCalendarView.YEAR }).currentView()).toBe(NgxCalendarView.YEAR);
         });
 
         it('should open in the year view with yearOnly', () => {
-            expect(createCalendar({ yearOnly: true }).currentView()).toBe(DateView.YEAR);
-            expect(createCalendar({ yearOnly: true, startView: DateView.MULTI_YEARS }).currentView())
-                .toBe(DateView.MULTI_YEARS);
+            expect(createCalendar({ yearOnly: true }).currentView()).toBe(NgxCalendarView.YEAR);
+            expect(createCalendar({ yearOnly: true, startView: NgxCalendarView.MULTI_YEAR }).currentView())
+                .toBe(NgxCalendarView.MULTI_YEAR);
         });
 
-        it('should open in the multi-year view with multiyearOnly', () => {
-            expect(createCalendar({ multiyearOnly: true }).currentView()).toBe(DateView.MULTI_YEARS);
-            expect(createCalendar({ multiyearOnly: true, startView: DateView.YEAR }).currentView())
-                .toBe(DateView.MULTI_YEARS);
+        it('should open in the multi-year view with multiYearOnly', () => {
+            expect(createCalendar({ multiYearOnly: true }).currentView()).toBe(NgxCalendarView.MULTI_YEAR);
+            expect(createCalendar({ multiYearOnly: true, startView: NgxCalendarView.YEAR }).currentView())
+                .toBe(NgxCalendarView.MULTI_YEAR);
         });
 
         // The date that the views give has the day and the time of the picker moment
-        function selectedOf(calendar: OwlCalendar<Date>, view: DateViewType): Date[] {
-            const selected: Date[] = [];
+        function selectedOf(calendar: NgxCalendar, view: NgxCalendarView): NgxDateTimeFields[] {
+            const selected: NgxDateTimeFields[] = [];
             calendar.selectedChange.subscribe(date => selected.push(date));
-            calendar.goToDateInView(new Date(2019, MAR, 31, 10, 30, 15), view);
+            calendar.goToDateInView(fields(2019, MAR, 31, 10, 30, 15), view);
             return selected;
         }
 
         it('should select the first day of the month picked with yearOnly', () => {
             const calendar = createCalendar({ yearOnly: true });
 
-            expect(selectedOf(calendar, DateView.MONTH)).toEqual([new Date(2019, MAR, 1)]);
-            expect(calendar.currentView()).toBe(DateView.YEAR);
+            expect(selectedOf(calendar, NgxCalendarView.MONTH)).toEqual([fields(2019, MAR, 1)]);
+            expect(calendar.currentView()).toBe(NgxCalendarView.YEAR);
         });
 
-        it('should select the first day of the year picked with multiyearOnly', () => {
-            const calendar = createCalendar({ multiyearOnly: true });
+        it('should select the first day of the year picked with multiYearOnly', () => {
+            const calendar = createCalendar({ multiYearOnly: true });
 
-            expect(selectedOf(calendar, DateView.YEAR)).toEqual([new Date(2019, JAN, 1)]);
-            expect(calendar.currentView()).toBe(DateView.MULTI_YEARS);
+            expect(selectedOf(calendar, NgxCalendarView.YEAR)).toEqual([fields(2019, JAN, 1)]);
+            expect(calendar.currentView()).toBe(NgxCalendarView.MULTI_YEAR);
         });
 
         it('should go to the view of the days of the picked month without yearOnly', () => {
-            const calendar = createCalendar({ startView: DateView.YEAR });
+            const calendar = createCalendar({ startView: NgxCalendarView.YEAR });
 
-            expect(selectedOf(calendar, DateView.MONTH)).toEqual([]);
-            expect(calendar.currentView()).toBe(DateView.MONTH);
-            expect(calendar.moment()).toEqual(new Date(2019, MAR, 31, 10, 30, 15));
+            expect(selectedOf(calendar, NgxCalendarView.MONTH)).toEqual([]);
+            expect(calendar.currentView()).toBe(NgxCalendarView.MONTH);
+            expect(calendar.moment()).toEqual(fields(2019, MAR, 31, 10, 30, 15));
         });
     });
 
     describe('calendar with Calendar Weeks', () => {
         let fixture: ComponentFixture<CalendarWithCalendarWeeks>;
         let testComponent: CalendarWithCalendarWeeks;
-        let calendarInstance: OwlCalendar<Date>;
+        let calendarInstance: NgxCalendar;
 
         beforeEach(() => {
             fixture = TestBed.createComponent(CalendarWithCalendarWeeks);
 
             const calendarDebugElement = fixture.debugElement.query(
-                By.directive(OwlCalendar)
+                By.directive(NgxCalendar)
             );
             calendarInstance = calendarDebugElement.componentInstance;
             testComponent = fixture.componentInstance;
@@ -343,36 +372,29 @@ describe('OwlCalendar', () => {
         });
 
         it('should show calendar weeks when attribute showCalendarWeeks in true', () => {
-             // Check the initial value is false
             expect(calendarInstance.showCalendarWeeks()).toBe(false);
             testComponent.showCalendarWeeks.set(true);
-            fixture.detectChanges(); // Trigger change detection to apply the new value
-            // Now check if the calendarInstance reflects this change
+            fixture.detectChanges();
             expect(calendarInstance.showCalendarWeeks()).toBe(true);
         });
 
         it('should show calendar weeks classes only when attribute showCalendarWeeks in true', () => {
-             // Check the initial value is false
             expect(calendarInstance.showCalendarWeeks()).toBe(false);
 
-            // Verify classes are not present initially
             let weekNumberElement = fixture.debugElement.nativeElement.querySelector('.week-number');
-            let owlCalendarWeeksElement = fixture.debugElement.nativeElement.querySelector('.owl-calendar-weeks');
+            let ngxCalendarWeeksElement = fixture.debugElement.nativeElement.querySelector('.ngx-calendar-weeks');
             expect(weekNumberElement).toBeNull();
-            expect(owlCalendarWeeksElement).toBeNull();
+            expect(ngxCalendarWeeksElement).toBeNull();
 
-            // Set showCalendarWeeks to true
             testComponent.showCalendarWeeks.set(true);
-            fixture.detectChanges(); // Trigger change detection to apply the new value
+            fixture.detectChanges();
 
-            // Now check if the calendarInstance reflects this change
             expect(calendarInstance.showCalendarWeeks()).toBe(true);
 
-            // Verify classes are present after the change
             weekNumberElement = fixture.debugElement.nativeElement.querySelector('.week-number');
-            owlCalendarWeeksElement = fixture.debugElement.nativeElement.querySelector('.owl-calendar-weeks');
+            ngxCalendarWeeksElement = fixture.debugElement.nativeElement.querySelector('.ngx-calendar-weeks');
             expect(weekNumberElement).toBeTruthy();
-            expect(owlCalendarWeeksElement).toBeTruthy();
+            expect(ngxCalendarWeeksElement).toBeTruthy();
         });
     });
 
@@ -380,14 +402,14 @@ describe('OwlCalendar', () => {
         let fixture: ComponentFixture<CalendarWithMinMax>;
         let testComponent: CalendarWithMinMax;
         let calendarElement: HTMLElement;
-        let calendarInstance: OwlCalendar<Date>;
+        let calendarInstance: NgxCalendar;
 
         beforeEach(() => {
             fixture = TestBed.createComponent(CalendarWithMinMax);
             fixture.detectChanges();
 
             const calendarDebugElement = fixture.debugElement.query(
-                By.directive(OwlCalendar)
+                By.directive(NgxCalendar)
             );
             calendarElement = calendarDebugElement.nativeElement;
 
@@ -398,28 +420,28 @@ describe('OwlCalendar', () => {
         /** The cells of the current view that are disabled */
         function disabledCells(): string[] {
             return Array.from(
-                calendarElement.querySelectorAll('.owl-dt-calendar-cell-disabled')
+                calendarElement.querySelectorAll('.ngx-dt-calendar-cell-disabled')
             ).map(cell => cell.textContent.trim());
         }
 
         function showYearView(): void {
-            (calendarElement.querySelector('.owl-dt-control-period-button') as HTMLElement).click();
+            (calendarElement.querySelector('.ngx-dt-control-period-button') as HTMLElement).click();
             fixture.detectChanges();
-            (calendarElement.querySelector('.owl-dt-calendar-cell-active') as HTMLElement).click();
+            (calendarElement.querySelector('.ngx-dt-calendar-cell-active') as HTMLElement).click();
             fixture.detectChanges();
-            expect(calendarInstance.currentView()).toBe(DateView.YEAR);
+            expect(calendarInstance.currentView()).toBe(NgxCalendarView.YEAR);
         }
 
         function showMultiYearView(): void {
-            (calendarElement.querySelector('.owl-dt-control-period-button') as HTMLElement).click();
+            (calendarElement.querySelector('.ngx-dt-control-period-button') as HTMLElement).click();
             fixture.detectChanges();
-            expect(calendarInstance.currentView()).toBe(DateView.MULTI_YEARS);
+            expect(calendarInstance.currentView()).toBe(NgxCalendarView.MULTI_YEAR);
         }
 
         it('should re-render the month view when the minDate changes', () => {
             expect(disabledCells()).toEqual([]);
 
-            testComponent.minDate.set(new Date(2018, JAN, 3));
+            testComponent.minDate.set(fields(2018, JAN, 3));
             fixture.detectChanges();
 
             // The 2 days of January before the min, the last days of December shown before them
@@ -427,7 +449,7 @@ describe('OwlCalendar', () => {
         });
 
         it('should re-render the month view when the maxDate changes', () => {
-            testComponent.maxDate.set(new Date(2018, JAN, 31));
+            testComponent.maxDate.set(fields(2018, JAN, 31));
             fixture.detectChanges();
 
             // The days of February shown after January
@@ -438,7 +460,7 @@ describe('OwlCalendar', () => {
             showYearView();
             expect(disabledCells()).toEqual([]);
 
-            testComponent.minDate.set(new Date(2018, MAR, 1));
+            testComponent.minDate.set(fields(2018, MAR, 1));
             fixture.detectChanges();
 
             expect(disabledCells().length).toBe(2);
@@ -447,7 +469,7 @@ describe('OwlCalendar', () => {
         it('should re-render the year view when the maxDate changes', () => {
             showYearView();
 
-            testComponent.maxDate.set(new Date(2018, OCT, 31));
+            testComponent.maxDate.set(fields(2018, OCT, 31));
             fixture.detectChanges();
 
             expect(disabledCells().length).toBe(2);
@@ -457,7 +479,7 @@ describe('OwlCalendar', () => {
             showMultiYearView();
             const before = disabledCells().length;
 
-            testComponent.minDate.set(new Date(2018, JAN, 1));
+            testComponent.minDate.set(fields(2018, JAN, 1));
             fixture.detectChanges();
 
             expect(disabledCells().length).toBeGreaterThan(before);
@@ -468,7 +490,7 @@ describe('OwlCalendar', () => {
             showMultiYearView();
             const before = disabledCells().length;
 
-            testComponent.maxDate.set(new Date(2018, DEC, 31));
+            testComponent.maxDate.set(fields(2018, DEC, 31));
             fixture.detectChanges();
 
             expect(disabledCells().length).toBeGreaterThan(before);
@@ -486,7 +508,7 @@ describe('OwlCalendar', () => {
             fixture.detectChanges();
 
             const calendarDebugElement = fixture.debugElement.query(
-                By.directive(OwlCalendar)
+                By.directive(NgxCalendar)
             );
             calendarElement = calendarDebugElement.nativeElement;
             testComponent = fixture.componentInstance;
@@ -501,75 +523,75 @@ describe('OwlCalendar', () => {
             (monthCell as HTMLElement).click();
             fixture.detectChanges();
 
-            expect(testComponent.selected()).toEqual(new Date(2018, JAN, 2));
+            expect(testComponent.selected()).toEqual(fields(2018, JAN, 2));
         });
     });
 });
 
 @Component({
     template: `
-        <owl-date-time-calendar
+        <ngx-date-time-calendar
                 [(selected)]="selected"
                 [selectMode]="selectMode()"
                 [pickerMoment]="pickerMoment()"
                 (monthSelected)="selectedMonth.set($event)"
                 (yearSelected)="selectedYear.set($event)" />
     `,
-    imports: [OWL_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS]
 })
 class StandardCalendar {
-    readonly selectMode = signal<SelectMode>('single');
-    readonly selected = signal<Date | null>(null);
-    readonly selectedYear = signal<Date | null>(null);
-    readonly selectedMonth = signal<Date | null>(null);
-    readonly pickerMoment = signal(new Date(2018, JAN, 31));
+    readonly selectMode = signal<NgxSelectMode>('single');
+    readonly selected = signal<NgxDateTimeFields | null>(null);
+    readonly selectedYear = signal<NgxDateTimeFields | null>(null);
+    readonly selectedMonth = signal<NgxDateTimeFields | null>(null);
+    readonly pickerMoment = signal(fields(2018, JAN, 31));
 }
 
 @Component({
     template: `
-        <owl-date-time-calendar [selectMode]="selectMode()"
+        <ngx-date-time-calendar [selectMode]="selectMode()"
                                 [pickerMoment]="pickerMoment()"
                                 [minDate]="minDate()"
                                 [maxDate]="maxDate()" />
     `,
-    imports: [OWL_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS]
 })
 class CalendarWithMinMax {
-    readonly selectMode = signal<SelectMode>('single');
-    readonly minDate = signal(new Date(2016, JAN, 1));
-    readonly maxDate = signal(new Date(2019, JAN, 1));
-    readonly pickerMoment = signal(new Date(2018, JAN, 31));
+    readonly selectMode = signal<NgxSelectMode>('single');
+    readonly minDate = signal(fields(2016, JAN, 1));
+    readonly maxDate = signal(fields(2019, JAN, 1));
+    readonly pickerMoment = signal(fields(2018, JAN, 31));
 }
 
 @Component({
     template: `
-        <owl-date-time-calendar [selectMode]="selectMode()"
+        <ngx-date-time-calendar [selectMode]="selectMode()"
                                 [pickerMoment]="pickerMoment()"
                                 [showCalendarWeeks]="showCalendarWeeks()" />
     `,
-    imports: [OWL_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS]
 })
 class CalendarWithCalendarWeeks {
-    readonly selectMode = signal<SelectMode>('single');
+    readonly selectMode = signal<NgxSelectMode>('single');
     readonly showCalendarWeeks = signal(false);
-    readonly pickerMoment = signal(new Date(2018, JAN, 31));
+    readonly pickerMoment = signal(fields(2018, JAN, 31));
 }
 
 @Component({
     template: `
-        <owl-date-time-calendar [(selected)]="selected"
+        <ngx-date-time-calendar [(selected)]="selected"
                                 [selectMode]="selectMode()"
                                 [pickerMoment]="pickerMoment()"
                                 [dateFilter]="dateFilter" />
     `,
-    imports: [OWL_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS]
 })
 class CalendarWithDateFilter {
-    readonly selectMode = signal<SelectMode>('single');
-    readonly selected = signal<Date | null>(null);
-    readonly pickerMoment = signal(new Date(2018, JAN, 31));
+    readonly selectMode = signal<NgxSelectMode>('single');
+    readonly selected = signal<NgxDateTimeFields | null>(null);
+    readonly pickerMoment = signal(fields(2018, JAN, 31));
 
-    dateFilter(date: Date) {
-        return !(date.getDate() % 2) && date.getMonth() !== NOV;
+    dateFilter(date: NgxDateTimeFields) {
+        return !(date.date % 2) && date.month !== NOV;
     }
 }

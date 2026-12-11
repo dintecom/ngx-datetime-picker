@@ -1,22 +1,29 @@
-import { Component, Provider, signal, Type } from '@angular/core';
+import { Component, Injectable, Provider, signal, Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import { provideOwlNativeDateTime } from './adapter/provide-native-date-time';
-import { provideOwlUnixTimestampDateTime } from './adapter/unix-timestamp-adapter/provide-unix-timestamp-date-time';
-import { OWL_DATE_TIME_LOCALE } from './adapter/date-time-adapter';
-import { OWL_DATE_TIME_FORMATS } from './adapter/date-time-format';
-import { OWL_NATIVE_DATE_TIME_FORMATS } from './adapter/native-date-time-format';
-import { provideOwlDateTime } from './options';
-import { PickerType } from './date-time-base';
-import { dispatchFakeEvent, dispatchKeyboardEvent, dispatchMouseEvent, OWL_DATE_TIME_IMPORTS } from '../../test-helpers';
-import { OwlDateTime } from './date-time';
-import { OwlDateTimeContainer } from './date-time-container';
-import { OwlDateTimeInputEvent } from './date-time-input';
+import { NativeDateAdapter, toLocalFields } from './adapters/native-date/native-date-adapter';
+import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
+import { provideNgxUnixTimestampAdapter } from './adapters/unix-timestamp/provide-unix-timestamp-adapter';
+import { DateTimeAdapter, NGX_DATE_TIME_LOCALE } from './adapters/date-time-adapter';
+import { NGX_DATE_TIME_FORMATS } from './adapters/date-time-format';
+import { NGX_INTL_FORMATS } from './adapters/intl-format';
+import { NgxPickerType } from './date-time-base';
+import {
+    dispatchFakeEvent,
+    dispatchKeyboardEvent,
+    dispatchMouseEvent,
+    fields,
+    NGX_DATE_TIME_IMPORTS
+} from '../../test-helpers';
+import { NgxDateTime } from './date-time';
+import { NgxDateTimeContainer } from './date-time-container';
+import { NgxDateTimeInputEvent } from './date-time-input';
+import { provideNgxDateTime } from './options';
 
-describe('OwlDateTimeInput', () => {
-    const RU: Provider = { provide: OWL_DATE_TIME_LOCALE, useValue: 'ru-RU' };
-    const NL: Provider = { provide: OWL_DATE_TIME_LOCALE, useValue: 'nl-NL' };
+describe('NgxDateTimeInput', () => {
+    const RU: Provider = { provide: NGX_DATE_TIME_LOCALE, useValue: 'ru-RU' };
+    const NL: Provider = { provide: NGX_DATE_TIME_LOCALE, useValue: 'nl-NL' };
 
     function createComponent<C>(
         component: Type<C>,
@@ -25,7 +32,7 @@ describe('OwlDateTimeInput', () => {
     ): ComponentFixture<C> {
         TestBed.configureTestingModule({
             imports: [component],
-            providers: [provideOwlNativeDateTime(), ...providers]
+            providers: [provideNgxNativeDateAdapter(), ...providers]
         });
 
         const fixture = TestBed.createComponent(component);
@@ -45,52 +52,141 @@ describe('OwlDateTimeInput', () => {
         fixture.detectChanges();
     }
 
-    describe('without strictFormat', () => {
-        it('should accept any text that the adapter parses', () => {
-            const fixture = createComponent(SingleInput, [], c => c.strict.set(false));
+    describe('the years of the format', () => {
+        const picker = (fixture: ComponentFixture<unknown>): NgxDateTime<Date> =>
+            fixture.debugElement.query(By.directive(NgxDateTime)).componentInstance;
+
+        it('should take the years that a 4-digit year shows and reads back', () => {
+            const fixture = createComponent(SingleInput);
             const control = fixture.componentInstance.control;
 
-            typeText(fixture, 'Jan 16 2024');
+            control.setValue(new Date(999, 11, 31));
+            expect(control.hasError('ngxDateTimeMin')).toBe(true);
 
-            expect(control.value).toEqual(new Date(2024, 0, 16));
+            control.setValue(new Date(1000, 0, 1));
+            expect(control.valid).toBe(true);
+
+            control.setValue(new Date(9999, 11, 31, 23, 59, 59));
+            expect(control.valid).toBe(true);
+
+            control.setValue(new Date(10000, 0, 1));
+            expect(control.hasError('ngxDateTimeMax')).toBe(true);
+
+            expect(picker(fixture).minDateTime()).toEqual(new Date(1000, 0, 1));
+            expect(picker(fixture).maxDateTime()).toEqual(new Date(9999, 11, 31, 23, 59, 59));
+            expect(getInput(fixture).getAttribute('min')).toBe('1000-01-01T00:00:00');
+            expect(getInput(fixture).getAttribute('max')).toBe('9999-12-31T23:59:59');
+        });
+
+        it('should let min and max only narrow the years of the format', () => {
+            const fixture = createComponent(SingleInput, [], c => {
+                c.min.set(new Date(500, 0, 1));
+                c.max.set(new Date(12000, 0, 1));
+            });
+            const { control, min, max } = fixture.componentInstance;
+
+            // A min before the years of the format and a max after them do not widen them
+            control.setValue(new Date(999, 11, 31));
+            expect(control.hasError('ngxDateTimeMin')).toBe(true);
+            control.setValue(new Date(10000, 0, 1));
+            expect(control.hasError('ngxDateTimeMax')).toBe(true);
+            expect(picker(fixture).minDateTime()).toEqual(new Date(1000, 0, 1));
+            expect(picker(fixture).maxDateTime()).toEqual(new Date(9999, 11, 31, 23, 59, 59));
+
+            min.set(new Date(2026, 0, 10));
+            max.set(new Date(2026, 0, 20));
+            fixture.detectChanges();
+
+            expect(picker(fixture).minDateTime()).toEqual(new Date(2026, 0, 10));
+            expect(picker(fixture).maxDateTime()).toEqual(new Date(2026, 0, 20));
+            control.setValue(new Date(2026, 0, 9));
+            expect(control.hasError('ngxDateTimeMin')).toBe(true);
+            control.setValue(new Date(2026, 0, 21));
+            expect(control.hasError('ngxDateTimeMax')).toBe(true);
+            control.setValue(new Date(2026, 0, 15));
             expect(control.valid).toBe(true);
         });
 
-        it('should have no default min and max', () => {
-            const fixture = createComponent(SingleInput, [], c => c.strict.set(false));
+        it('should take the hundred years around the current one for a 2-digit year', () => {
+            const year = new Date().getFullYear();
+            const fixture = createComponent(SingleInput, [
+                provideNgxNativeDateAdapter({ datePickerInput: { year: '2-digit', month: 'numeric', day: 'numeric' } })
+            ]);
             const control = fixture.componentInstance.control;
 
-            control.setValue(new Date(999, 0, 1));
+            expect(picker(fixture).minDateTime()).toEqual(new Date(year - 49, 0, 1));
+            expect(picker(fixture).maxDateTime()).toEqual(new Date(year + 50, 11, 31, 23, 59, 59));
+
+            // Every year of them is read back as it is shown
+            for (const value of [new Date(year - 49, 0, 1), new Date(year, 5, 15), new Date(year + 50, 11, 31)]) {
+                control.setValue(value);
+                const text = getInput(fixture).value;
+                control.setValue(null);
+
+                typeText(fixture, text);
+
+                expect(control.value, text).toEqual(value);
+                expect(control.valid, text).toBe(true);
+            }
+
+            // The two digits of a year out of them are the ones of another year
+            control.setValue(new Date(year - 50, 5, 15));
+            expect(control.hasError('ngxDateTimeMin')).toBe(true);
+            control.setValue(new Date(year + 51, 5, 15));
+            expect(control.hasError('ngxDateTimeMax')).toBe(true);
+        });
+
+        it('should take any year for a format without one', () => {
+            const fixture = createComponent(SingleInput, [], c => c.pickerType.set('time'));
+            const control = fixture.componentInstance.control;
+
+            control.setValue(new Date(999, 11, 31, 13, 5));
 
             expect(control.valid).toBe(true);
+            expect(picker(fixture).minDateTime()).toBeNull();
+            expect(picker(fixture).maxDateTime()).toBeNull();
+            expect(getInput(fixture).hasAttribute('min')).toBe(false);
+
+            // The typed time keeps the date of the value
+            typeText(fixture, '2:15 PM');
+            expect(control.value).toEqual(new Date(999, 11, 31, 14, 15));
+        });
+
+        it('should follow the format when the type of the picker changes', () => {
+            const fixture = createComponent(SingleInput, [], c => c.pickerType.set('time'));
+
+            fixture.componentInstance.pickerType.set('dateTime');
+            fixture.detectChanges();
+
+            expect(picker(fixture).minDateTime()).toEqual(new Date(1000, 0, 1));
         });
     });
 
     describe('popup', () => {
-        async function open(fixture: ComponentFixture<unknown>): Promise<OwlDateTimeContainer<Date>> {
-            fixture.debugElement.query(By.directive(OwlDateTime)).componentInstance.open();
+        async function open(fixture: ComponentFixture<unknown>): Promise<NgxDateTimeContainer<Date>> {
+            fixture.debugElement.query(By.directive(NgxDateTime)).componentInstance.open();
             fixture.detectChanges();
             await fixture.whenStable();
-            return fixture.debugElement.query(By.directive(OwlDateTimeContainer)).componentInstance;
+            return fixture.debugElement.query(By.directive(NgxDateTimeContainer)).componentInstance;
         }
 
         function clickDay(label: string): void {
-            dispatchMouseEvent(document.querySelector(`.owl-dt-calendar-cell[aria-label="${label}"]`), 'click');
+            dispatchMouseEvent(document.querySelector(`.ngx-dt-calendar-cell[aria-label="${label}"]`), 'click');
         }
 
         async function clickSet(fixture: ComponentFixture<unknown>): Promise<void> {
-            dispatchMouseEvent(document.querySelectorAll('.owl-dt-container-control-button')[1], 'click');
+            dispatchMouseEvent(document.querySelectorAll('.ngx-dt-container-control-button')[1], 'click');
             fixture.detectChanges();
             await fixture.whenStable();
         }
 
         function pressKey(key: string): void {
-            dispatchKeyboardEvent(document.querySelector('.owl-dt-calendar-month-table tbody'), 'keydown', key);
+            dispatchKeyboardEvent(document.querySelector('.ngx-dt-calendar-month-table tbody'), 'keydown', key);
         }
 
         it('should keep a range in order when both ends are the same day', async () => {
             const fixture = createComponent(RangeInput, [], c => {
-                c.pickerType.set('both');
+                c.pickerType.set('dateTime');
                 c.control.setValue([new Date(2026, 0, 1, 18), new Date(2026, 0, 3, 9)]);
             });
             await open(fixture);
@@ -106,10 +202,50 @@ describe('OwlDateTimeInput', () => {
             expect(fixture.componentInstance.control.valid).toBe(true);
         });
 
+        it('should confirm the selected date when the calendar has moved to a date that cannot be selected', async () => {
+            const fixture = createComponent(SingleInput, [], c => {
+                c.pickerType.set('dateTime');
+                // The working days
+                c.filter.set(date => !!date && date.getDay() !== 0 && date.getDay() !== 6);
+                c.control.setValue(new Date(2026, 1, 2, 9));
+            });
+            await open(fixture);
+
+            clickDay('February 17, 2026');
+            fixture.detectChanges();
+            // May 17, 2026 is a Sunday
+            for (let month = 0; month < 3; month++) {
+                dispatchMouseEvent(document.querySelector('button[aria-label="Next month"]'), 'click');
+                fixture.detectChanges();
+            }
+            await clickSet(fixture);
+
+            expect(fixture.componentInstance.control.value).toEqual(new Date(2026, 1, 17, 9));
+        });
+
+        it('should give back the end of a range that is not changed as it is', async () => {
+            // The date and time on the clock have no milliseconds: a date made of them has none
+            const to = new Date(2026, 0, 3, 9, 0, 0, 250);
+            const fixture = createComponent(RangeInput, [], c => {
+                c.pickerType.set('dateTime');
+                c.control.setValue([new Date(2026, 0, 1, 18), to]);
+            });
+            await open(fixture);
+
+            // The hour of the 'from' up
+            document.querySelector<HTMLButtonElement>('.ngx-dt-timer .ngx-dt-control-arrow-button')!.click();
+            fixture.detectChanges();
+            await clickSet(fixture);
+
+            const [from, sameTo] = fixture.componentInstance.control.value!;
+            expect(from).toEqual(new Date(2026, 0, 1, 19));
+            expect(sameTo).toBe(to);
+        });
+
         it('should keep the end of a range before the max', async () => {
             const max = new Date(2026, 0, 10, 12);
             const fixture = createComponent(RangeInput, [], c => {
-                c.pickerType.set('both');
+                c.pickerType.set('dateTime');
                 c.max.set(max);
                 c.control.setValue([new Date(2026, 0, 1, 8), new Date(2026, 0, 3, 18)]);
             });
@@ -128,7 +264,7 @@ describe('OwlDateTimeInput', () => {
         it('should set the date the picker shows when nothing is selected', async () => {
             const min = new Date(2100, 0, 1);
             const fixture = createComponent(SingleInput, [], c => {
-                c.pickerType.set('both');
+                c.pickerType.set('dateTime');
                 c.min.set(min);
             });
             await open(fixture);
@@ -141,7 +277,7 @@ describe('OwlDateTimeInput', () => {
 
         it('should keep the time when the keyboard moves to the day of the max', async () => {
             const fixture = createComponent(SingleInput, [], c => {
-                c.pickerType.set('both');
+                c.pickerType.set('dateTime');
                 c.max.set(new Date(2026, 0, 10, 20));
                 c.control.setValue(new Date(2026, 0, 9, 15));
             });
@@ -149,17 +285,17 @@ describe('OwlDateTimeInput', () => {
 
             pressKey('ArrowRight');
             fixture.detectChanges();
-            expect(container.pickerMoment()).toEqual(new Date(2026, 0, 10, 15));
+            expect(container.pickerMoment()).toEqual(fields(2026, 0, 10, 15));
 
             // Past the max it stays on its day
             pressKey('ArrowRight');
             fixture.detectChanges();
-            expect(container.pickerMoment()).toEqual(new Date(2026, 0, 10, 15));
+            expect(container.pickerMoment()).toEqual(fields(2026, 0, 10, 15));
         });
 
         it('should keep the time when the keyboard comes back from the day of the min', async () => {
             const fixture = createComponent(SingleInput, [], c => {
-                c.pickerType.set('both');
+                c.pickerType.set('dateTime');
                 c.min.set(new Date(2026, 0, 5, 10));
                 c.control.setValue(new Date(2026, 0, 5, 10));
             });
@@ -172,31 +308,31 @@ describe('OwlDateTimeInput', () => {
             pressKey('ArrowRight');
             fixture.detectChanges();
 
-            expect(container.pickerMoment()).toEqual(new Date(2026, 0, 6, 10));
+            expect(container.pickerMoment()).toEqual(fields(2026, 0, 6, 10));
         });
 
         it('should give the timer the clock of a format that has its own one', async () => {
             const fixture = createComponent(SingleInput, [{
-                provide: OWL_DATE_TIME_FORMATS,
+                provide: NGX_DATE_TIME_FORMATS,
                 useValue: {
-                    ...OWL_NATIVE_DATE_TIME_FORMATS,
-                    fullPickerInput: { ...OWL_NATIVE_DATE_TIME_FORMATS.fullPickerInput, hour12: false }
+                    ...NGX_INTL_FORMATS,
+                    dateTimePickerInput: { ...NGX_INTL_FORMATS.dateTimePickerInput, hour12: false }
                 }
             }], c => {
-                c.pickerType.set('both');
+                c.pickerType.set('dateTime');
                 c.control.setValue(new Date(2026, 0, 9, 15, 5));
             });
             await open(fixture);
 
             // en-US has the 12-hour clock, the format has the 24-hour one
             expect(getInput(fixture).value).toBe('1/9/2026, 15:05');
-            expect(document.querySelector('.owl-dt-timer-hour12')).toBeNull();
-            expect(document.querySelector<HTMLInputElement>('.owl-dt-timer-input')!.value).toBe('15');
+            expect(document.querySelector('.ngx-dt-timer-hour12')).toBeNull();
+            expect(document.querySelector<HTMLInputElement>('.ngx-dt-timer-input')!.value).toBe('15');
 
             // The hour12Timer input is for the timer, the format keeps its clock
             fixture.componentInstance.hour12Timer.set(true);
             fixture.detectChanges();
-            expect(document.querySelector('.owl-dt-timer-hour12')).not.toBeNull();
+            expect(document.querySelector('.ngx-dt-timer-hour12')).not.toBeNull();
             expect(getInput(fixture).value).toBe('1/9/2026, 15:05');
         });
 
@@ -208,7 +344,7 @@ describe('OwlDateTimeInput', () => {
             fixture.componentInstance.show.set(true);
             fixture.detectChanges();
 
-            const picker: OwlDateTime<Date> = fixture.debugElement.query(By.directive(OwlDateTime)).componentInstance;
+            const picker: NgxDateTime<Date> = fixture.debugElement.query(By.directive(NgxDateTime)).componentInstance;
             expect(picker.dtInput?.elementRef.nativeElement).toBe(getInput(fixture));
         });
 
@@ -235,35 +371,35 @@ describe('OwlDateTimeInput', () => {
             });
             await open(fixture);
 
-            dispatchKeyboardEvent(document.querySelector('.owl-dt-calendar-year-table tbody'), 'keydown', 'Enter');
+            dispatchKeyboardEvent(document.querySelector('.ngx-dt-calendar-year-table tbody'), 'keydown', 'Enter');
             fixture.detectChanges();
             await fixture.whenStable();
 
             expect(fixture.componentInstance.control.value).toEqual(new Date(2026, 1, 1));
-            expect(document.querySelector('owl-date-time-container')).toBeNull();
+            expect(document.querySelector('ngx-date-time-container')).toBeNull();
         });
 
         it('should select a year with Enter when the popup closes at once', async () => {
             const fixture = createComponent(SingleInput, [], c => {
                 c.control.setValue(new Date(2026, 1, 20));
-                c.multiyearOnly.set(true);
+                c.multiYearOnly.set(true);
             });
             await open(fixture);
 
-            dispatchKeyboardEvent(document.querySelector('.owl-dt-calendar-multi-year-table tbody'), 'keydown', 'Enter');
+            dispatchKeyboardEvent(document.querySelector('.ngx-dt-calendar-multi-year-table tbody'), 'keydown', 'Enter');
             fixture.detectChanges();
             await fixture.whenStable();
 
             expect(fixture.componentInstance.control.value).toEqual(new Date(2026, 0, 1));
-            expect(document.querySelector('owl-date-time-container')).toBeNull();
+            expect(document.querySelector('ngx-date-time-container')).toBeNull();
         });
     });
 
     describe('with the Unix timestamp adapter', () => {
-        const UNIX = provideOwlUnixTimestampDateTime();
+        const UNIX = provideNgxUnixTimestampAdapter();
 
-        function openPicker(fixture: ComponentFixture<unknown>): OwlDateTime<number> {
-            const picker: OwlDateTime<number> = fixture.debugElement.query(By.directive(OwlDateTime)).componentInstance;
+        function openPicker(fixture: ComponentFixture<unknown>): NgxDateTime<number> {
+            const picker: NgxDateTime<number> = fixture.debugElement.query(By.directive(NgxDateTime)).componentInstance;
             picker.open();
             fixture.detectChanges();
             return picker;
@@ -280,13 +416,13 @@ describe('OwlDateTimeInput', () => {
             const control = fixture.componentInstance.control;
 
             control.setValue(-60_000);
-            expect(control.hasError('owlDateTimeMin')).toBe(true);
+            expect(control.hasError('ngxDateTimeMin')).toBe(true);
 
             control.setValue(0);
             expect(control.valid).toBe(true);
         });
 
-        it('should set owlDateTimeParse for text that is not a date', () => {
+        it('should set ngxDateTimeParse for text that is not a date', () => {
             const fixture = createComponent(UnixInput, UNIX);
             const control = fixture.componentInstance.control;
 
@@ -295,7 +431,7 @@ describe('OwlDateTimeInput', () => {
 
             typeText(fixture, '1/5/20x6');
             expect(control.value).toBeNull();
-            expect(control.hasError('owlDateTimeParse')).toBe(true);
+            expect(control.hasError('ngxDateTimeParse')).toBe(true);
         });
 
         it('should open at the timestamp 0 and show it selected', async () => {
@@ -303,11 +439,11 @@ describe('OwlDateTimeInput', () => {
             openPicker(fixture);
             await fixture.whenStable();
 
-            const container: OwlDateTimeContainer<number> = fixture.debugElement.query(
-                By.directive(OwlDateTimeContainer)
+            const container: NgxDateTimeContainer<number> = fixture.debugElement.query(
+                By.directive(NgxDateTimeContainer)
             ).componentInstance;
-            expect(container.pickerMoment()).toBe(0);
-            expect(document.querySelector('.owl-dt-calendar-cell-selected')!.textContent!.trim())
+            expect(container.pickerMoment()).toEqual(toLocalFields(new Date(0)));
+            expect(document.querySelector('.ngx-dt-calendar-cell-selected')!.textContent!.trim())
                 .toBe(String(new Date(0).getDate()));
         });
 
@@ -335,17 +471,17 @@ describe('OwlDateTimeInput', () => {
             fixture.detectChanges();
             expect(getInput(fixture).value).toBe(`${new Date(0).toLocaleDateString('en-US')} - `);
 
-            const picker: OwlDateTime<number> = fixture.debugElement.query(By.directive(OwlDateTime)).componentInstance;
+            const picker: NgxDateTime<number> = fixture.debugElement.query(By.directive(NgxDateTime)).componentInstance;
             picker.open();
             fixture.detectChanges();
             await fixture.whenStable();
-            const container: OwlDateTimeContainer<number> = fixture.debugElement.query(
-                By.directive(OwlDateTimeContainer)
+            const container: NgxDateTimeContainer<number> = fixture.debugElement.query(
+                By.directive(NgxDateTimeContainer)
             ).componentInstance;
-            expect(container.pickerMoment()).toBe(0);
-            expect(document.querySelector('.owl-dt-container-from .owl-dt-container-info-value')!.textContent)
+            expect(container.pickerMoment()).toEqual(toLocalFields(new Date(0)));
+            expect(document.querySelector('.ngx-dt-container-from .ngx-dt-container-info-value')!.textContent)
                 .toBe(new Date(0).toLocaleDateString('en-US'));
-            expect(document.querySelector('.owl-dt-container-to .owl-dt-container-info-value')!.textContent).toBe('');
+            expect(document.querySelector('.ngx-dt-container-to .ngx-dt-container-info-value')!.textContent).toBe('');
         });
 
         it('should give the timestamp 0 selected in the picker to the control', async () => {
@@ -358,6 +494,77 @@ describe('OwlDateTimeInput', () => {
             await fixture.whenStable();
 
             expect(fixture.componentInstance.control.value).toBe(0);
+        });
+    });
+
+    describe('with a format of the Intl styles', () => {
+        const withFormat = (dateTimePickerInput: Intl.DateTimeFormatOptions): Provider[] => [
+            { provide: NGX_DATE_TIME_FORMATS, useValue: { ...NGX_INTL_FORMATS, dateTimePickerInput } },
+            provideNgxDateTime({ showSecondsTimer: true })
+        ];
+        const setup = (component: SingleInput): void => {
+            component.pickerType.set('dateTime');
+            component.control.setValue(new Date(2026, 0, 5, 13, 4, 9));
+        };
+
+        it('should write the seconds of the timer with the time style', () => {
+            const fixture = createComponent(SingleInput, withFormat({ dateStyle: 'short', timeStyle: 'short' }), setup);
+
+            expect(getInput(fixture).value).toMatch(/^1\/5\/26, 1:04:09\sPM$/);
+        });
+
+        it('should add no time to a date style', () => {
+            const fixture = createComponent(SingleInput, withFormat({ dateStyle: 'short' }), setup);
+
+            expect(getInput(fixture).value).toBe('1/5/26');
+        });
+    });
+
+    it('should give one format to the pickers with the same timer', () => {
+        const fixture = createComponent(SingleInput, [provideNgxDateTime({ showSecondsTimer: true })], c =>
+            c.pickerType.set('dateTime')
+        );
+        const picker: NgxDateTime<Date> = fixture.debugElement.query(By.directive(NgxDateTime)).componentInstance;
+        const format = picker.formatString();
+        expect(format).toEqual({ ...NGX_INTL_FORMATS.dateTimePickerInput, second: 'numeric' });
+
+        fixture.componentInstance.hour12Timer.set(true);
+        fixture.detectChanges();
+        expect(picker.formatString()).toEqual({ ...NGX_INTL_FORMATS.dateTimePickerInput, second: 'numeric', hour12: true });
+
+        fixture.componentInstance.hour12Timer.set(null);
+        fixture.detectChanges();
+        expect(picker.formatString()).toBe(format);
+    });
+
+    describe('range modes', () => {
+        it('should take a value that is not an array as an empty range', () => {
+            const fixture = createComponent(RangeInput);
+            const control = fixture.componentInstance.control as FormControl<unknown>;
+
+            expect(() => control.setValue('2026-01-05')).not.toThrow();
+            expect(getInput(fixture).value).toBe('');
+            expect(control.valid).toBe(true);
+        });
+
+        it('should not ask the filter, which is for the single mode', () => {
+            /** An adapter that takes an array for a date */
+            @Injectable()
+            class ArrayAdapter extends NativeDateAdapter {
+                override deserialize(value: unknown): Date | null {
+                    return super.deserialize(Array.isArray(value) ? value[0] : value);
+                }
+            }
+            const filter = vi.fn(() => false);
+            const fixture = createComponent(RangeInput, [{ provide: DateTimeAdapter, useClass: ArrayAdapter }], c =>
+                c.filter.set(filter)
+            );
+            const control = fixture.componentInstance.control;
+
+            control.setValue([new Date(2026, 0, 5), new Date(2026, 0, 7)]);
+
+            expect(control.hasError('ngxDateTimeFilter')).toBe(false);
+            expect(filter).not.toHaveBeenCalled();
         });
     });
 
@@ -402,7 +609,7 @@ describe('OwlDateTimeInput', () => {
         });
     });
 
-    describe('strictFormat', () => {
+    describe('typed text', () => {
         it('should parse the text in the format of the locale', () => {
             const fixture = createComponent(SingleInput);
             const control = fixture.componentInstance.control;
@@ -425,7 +632,7 @@ describe('OwlDateTimeInput', () => {
             expect(control.valid).toBe(true);
         });
 
-        it('should pass null and set owlDateTimeParse for the text in another format', () => {
+        it('should pass null and set ngxDateTimeParse for the text in another format', () => {
             const fixture = createComponent(SingleInput);
             const control = fixture.componentInstance.control;
 
@@ -434,12 +641,12 @@ describe('OwlDateTimeInput', () => {
                 typeText(fixture, text);
 
                 expect(control.value, text).toBeNull();
-                expect(control.errors, text).toEqual({ owlDateTimeParse: { text } });
+                expect(control.errors, text).toEqual({ ngxDateTimeParse: { text } });
                 expect(fixture.componentInstance.inputs(), text).toEqual([null]);
             }
         });
 
-        it('should pass null and set owlDateTimeParse unless the year has 4 digits', () => {
+        it('should pass null and set ngxDateTimeParse unless the year has 4 digits', () => {
             const fixture = createComponent(SingleInput);
             const control = fixture.componentInstance.control;
 
@@ -447,7 +654,7 @@ describe('OwlDateTimeInput', () => {
                 typeText(fixture, text);
 
                 expect(control.value, text).toBeNull();
-                expect(control.hasError('owlDateTimeParse'), text).toBe(true);
+                expect(control.hasError('ngxDateTimeParse'), text).toBe(true);
             }
 
             typeText(fixture, '1/1/2026');
@@ -455,7 +662,7 @@ describe('OwlDateTimeInput', () => {
             expect(control.valid).toBe(true);
         });
 
-        it('should pass null and set owlDateTimeParse for a year before 1000', () => {
+        it('should pass null and set ngxDateTimeParse for a year before 1000', () => {
             const fixture = createComponent(SingleInput);
             const control = fixture.componentInstance.control;
 
@@ -463,21 +670,21 @@ describe('OwlDateTimeInput', () => {
                 typeText(fixture, text);
 
                 expect(control.value, text).toBeNull();
-                expect(control.errors, text).toEqual({ owlDateTimeParse: { text } });
+                expect(control.errors, text).toEqual({ ngxDateTimeParse: { text } });
             }
 
             fixture.componentInstance.yearOnly.set(true);
             fixture.detectChanges();
             typeText(fixture, '1/0999');
             expect(control.value).toBeNull();
-            expect(control.hasError('owlDateTimeParse')).toBe(true);
+            expect(control.hasError('ngxDateTimeParse')).toBe(true);
 
             fixture.componentInstance.yearOnly.set(false);
-            fixture.componentInstance.multiyearOnly.set(true);
+            fixture.componentInstance.multiYearOnly.set(true);
             fixture.detectChanges();
             typeText(fixture, '0999');
             expect(control.value).toBeNull();
-            expect(control.hasError('owlDateTimeParse')).toBe(true);
+            expect(control.hasError('ngxDateTimeParse')).toBe(true);
 
             typeText(fixture, '1000');
             expect(control.value).toEqual(new Date(1000, 0, 1));
@@ -485,7 +692,7 @@ describe('OwlDateTimeInput', () => {
         });
 
         it('should show and parse the time in the clock of hour12Timer, null takes the one of the locale', () => {
-            const fixture = createComponent(SingleInput, [], c => c.pickerType.set('both'));
+            const fixture = createComponent(SingleInput, [], c => c.pickerType.set('dateTime'));
             const { control, hour12Timer } = fixture.componentInstance;
             const input = getInput(fixture);
 
@@ -500,12 +707,12 @@ describe('OwlDateTimeInput', () => {
             typeText(fixture, '2/13/2026, 14:10');
             expect(control.value).toEqual(new Date(2026, 1, 13, 14, 10));
             typeText(fixture, '2/13/2026, 2:10 PM');
-            expect(control.hasError('owlDateTimeParse')).toBe(true);
+            expect(control.hasError('ngxDateTimeParse')).toBe(true);
         });
 
         it('should show the time of a day-first locale in the 12-hour clock with hour12Timer', () => {
             const fixture = createComponent(SingleInput, [RU], c => {
-                c.pickerType.set('timer');
+                c.pickerType.set('time');
                 c.hour12Timer.set(true);
             });
             const { control } = fixture.componentInstance;
@@ -520,7 +727,7 @@ describe('OwlDateTimeInput', () => {
         });
 
         it('should show and parse a date of a locale that has another calendar in the Gregorian one', () => {
-            const fixture = createComponent(SingleInput, [{ provide: OWL_DATE_TIME_LOCALE, useValue: 'fa' }]);
+            const fixture = createComponent(SingleInput, [{ provide: NGX_DATE_TIME_LOCALE, useValue: 'fa' }]);
             const control = fixture.componentInstance.control;
 
             control.setValue(new Date(2026, 1, 13));
@@ -533,14 +740,14 @@ describe('OwlDateTimeInput', () => {
             expect(control.value).toEqual(new Date(2026, 2, 2));
         });
 
-        it('should pass null and set owlDateTimeParse for a date that does not exist', () => {
+        it('should pass null and set ngxDateTimeParse for a date that does not exist', () => {
             const fixture = createComponent(SingleInput);
             const control = fixture.componentInstance.control;
 
             typeText(fixture, '2/31/2026');
 
             expect(control.value).toBeNull();
-            expect(control.hasError('owlDateTimeParse')).toBe(true);
+            expect(control.hasError('ngxDateTimeParse')).toBe(true);
         });
 
         it('should have no error for an empty text', () => {
@@ -555,7 +762,7 @@ describe('OwlDateTimeInput', () => {
         });
 
         it('should parse the date and the time', () => {
-            const fixture = createComponent(SingleInput, [], c => c.pickerType.set('both'));
+            const fixture = createComponent(SingleInput, [], c => c.pickerType.set('dateTime'));
             const control = fixture.componentInstance.control;
 
             typeText(fixture, '2/13/2026, 1:05 PM');
@@ -565,7 +772,7 @@ describe('OwlDateTimeInput', () => {
         });
 
         it('should keep the date of the value when the time is typed', () => {
-            const fixture = createComponent(SingleInput, [], c => c.pickerType.set('timer'));
+            const fixture = createComponent(SingleInput, [], c => c.pickerType.set('time'));
             const control = fixture.componentInstance.control;
             control.setValue(new Date(2020, 4, 17, 8, 30));
 
@@ -586,11 +793,11 @@ describe('OwlDateTimeInput', () => {
             expect(control.value).toEqual(new Date(2026, 10, 1));
 
             typeText(fixture, '11/3/2026');
-            expect(control.hasError('owlDateTimeParse')).toBe(true);
+            expect(control.hasError('ngxDateTimeParse')).toBe(true);
         });
 
-        it('should show and parse the year of a picker with multiyearOnly', () => {
-            const fixture = createComponent(SingleInput, [], c => c.multiyearOnly.set(true));
+        it('should show and parse the year of a picker with multiYearOnly', () => {
+            const fixture = createComponent(SingleInput, [], c => c.multiYearOnly.set(true));
             const control = fixture.componentInstance.control;
             control.setValue(new Date(2026, 8, 15));
             fixture.detectChanges();
@@ -602,8 +809,8 @@ describe('OwlDateTimeInput', () => {
 
         it('should take the date format for a month or a year when the formats have none', () => {
             const fixture = createComponent(SingleInput, [{
-                provide: OWL_DATE_TIME_FORMATS,
-                useValue: { ...OWL_NATIVE_DATE_TIME_FORMATS, monthPickerInput: undefined, yearPickerInput: undefined }
+                provide: NGX_DATE_TIME_FORMATS,
+                useValue: { ...NGX_INTL_FORMATS, monthPickerInput: undefined, yearPickerInput: undefined }
             }], c => c.yearOnly.set(true));
             fixture.componentInstance.control.setValue(new Date(2026, 8, 15));
             fixture.detectChanges();
@@ -613,7 +820,7 @@ describe('OwlDateTimeInput', () => {
 
         it('should parse back the text that the picker shows', () => {
             for (const providers of [[], [RU]]) {
-                const fixture = createComponent(SingleInput, providers, c => c.pickerType.set('both'));
+                const fixture = createComponent(SingleInput, providers, c => c.pickerType.set('dateTime'));
                 const control = fixture.componentInstance.control;
                 const value = new Date(2026, 1, 13, 13, 5);
                 control.setValue(value);
@@ -638,10 +845,10 @@ describe('OwlDateTimeInput', () => {
 
             typeText(fixture, '2/1/2026 - 2/13/20');
             expect(control.value).toEqual([new Date(2026, 1, 1), null]);
-            expect(control.hasError('owlDateTimeParse')).toBe(true);
+            expect(control.hasError('ngxDateTimeParse')).toBe(true);
         });
 
-        it('should set owlDateTimeParse in range mode when the values stay the same', () => {
+        it('should set ngxDateTimeParse in range mode when the values stay the same', () => {
             const fixture = createComponent(RangeInput);
             const control = fixture.componentInstance.control;
 
@@ -651,11 +858,11 @@ describe('OwlDateTimeInput', () => {
 
             typeText(fixture, '2/1/2026 - x');
             expect(control.value).toEqual([new Date(2026, 1, 1), null]);
-            expect(control.getError('owlDateTimeParse')).toEqual({ text: '2/1/2026 - x' });
+            expect(control.getError('ngxDateTimeParse')).toEqual({ text: '2/1/2026 - x' });
 
             // The error has the text as it is now
             typeText(fixture, '2/1/2026 - xy');
-            expect(control.getError('owlDateTimeParse')).toEqual({ text: '2/1/2026 - xy' });
+            expect(control.getError('ngxDateTimeParse')).toEqual({ text: '2/1/2026 - xy' });
 
             typeText(fixture, '2/1/2026 -');
             expect(control.valid).toBe(true);
@@ -706,91 +913,66 @@ describe('OwlDateTimeInput', () => {
             expect(control.valid, text).toBe(true);
         });
 
-        it('should limit the value to 4-digit years by default', () => {
+        it('should take no text but the one of the format', () => {
             const fixture = createComponent(SingleInput);
             const control = fixture.componentInstance.control;
 
-            control.setValue(new Date(999, 11, 31));
-            expect(control.hasError('owlDateTimeMin')).toBe(true);
+            for (const text of ['Jan 16 2024', '2024-01-16', '2024-01-16T10:30:00Z']) {
+                typeText(fixture, text);
 
-            control.setValue(new Date(1000, 0, 1));
-            expect(control.valid).toBe(true);
-
-            control.setValue(new Date(9999, 11, 31, 23, 59, 59));
-            expect(control.valid).toBe(true);
-
-            control.setValue(new Date(10000, 0, 1));
-            expect(control.hasError('owlDateTimeMax')).toBe(true);
-        });
-
-        it('should let min override the default one', () => {
-            const fixture = createComponent(SingleInput, [], c => c.min.set(new Date(500, 0, 1)));
-            const control = fixture.componentInstance.control;
-
-            control.setValue(new Date(999, 11, 31));
-
-            expect(control.valid).toBe(true);
-        });
-
-        it('should take the default from the global option', () => {
-            const fixture = createComponent(GlobalOptionInput, [
-                provideOwlDateTime({ strictFormat: true })
-            ]);
-            const control = fixture.componentInstance.control;
-
-            typeText(fixture, 'Jan 16 2024');
-
-            expect(control.value).toBeNull();
-            expect(control.hasError('owlDateTimeParse')).toBe(true);
+                expect(control.value, text).toBeNull();
+                expect(control.hasError('ngxDateTimeParse'), text).toBe(true);
+            }
         });
     });
 });
 
 @Component({
     template: `
-        <input [formControl]="control" [owlDateTime]="d" [strictFormat]="strict()" [min]="min()" [max]="max()"
+        <input [formControl]="control" [ngxDateTime]="d" [min]="min()" [max]="max()" [ngxDateTimeFilter]="filter()"
                (dateTimeInput)="addInput($event.value)">
-        <owl-date-time [pickerType]="pickerType()" [yearOnly]="yearOnly()" [multiyearOnly]="multiyearOnly()"
+        <ngx-date-time [pickerType]="pickerType()" [yearOnly]="yearOnly()" [multiYearOnly]="multiYearOnly()"
                        [hour12Timer]="hour12Timer()" #d />
     `,
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS]
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS]
 })
 class SingleInput {
     readonly control = new FormControl<Date | null>(null);
-    readonly strict = signal(true);
-    readonly pickerType = signal<PickerType>('calendar');
+    readonly pickerType = signal<NgxPickerType>('date');
     readonly yearOnly = signal(false);
-    readonly multiyearOnly = signal(false);
+    readonly multiYearOnly = signal(false);
     readonly hour12Timer = signal<boolean | null>(null);
     readonly min = signal<Date | null>(null);
     readonly max = signal<Date | null>(null);
+    readonly filter = signal<((date: Date | null) => boolean) | null>(null);
     /** The values of the dateTimeInput events */
-    readonly inputs = signal<OwlDateTimeInputEvent<Date>['value'][]>([]);
+    readonly inputs = signal<NgxDateTimeInputEvent<Date>['value'][]>([]);
 
-    addInput(value: OwlDateTimeInputEvent<Date>['value']): void {
+    addInput(value: NgxDateTimeInputEvent<Date>['value']): void {
         this.inputs.update(inputs => [...inputs, value]);
     }
 }
 
 @Component({
     template: `
-        <input [formControl]="control" [owlDateTime]="d" selectMode="range" [strictFormat]="true" [max]="max()">
-        <owl-date-time [pickerType]="pickerType()" #d />
+        <input [formControl]="control" [ngxDateTime]="d" selectMode="range" [max]="max()" [ngxDateTimeFilter]="filter()">
+        <ngx-date-time [pickerType]="pickerType()" #d />
     `,
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS]
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS]
 })
 class RangeInput {
     readonly control = new FormControl<(Date | null)[] | null>(null);
-    readonly pickerType = signal<PickerType>('calendar');
+    readonly pickerType = signal<NgxPickerType>('date');
     readonly max = signal<Date | null>(null);
+    readonly filter = signal<((date: Date | null) => boolean) | null>(null);
 }
 
 @Component({
     template: `
-        <input [formControl]="control" [owlDateTime]="d" [strictFormat]="true" [min]="min()">
-        <owl-date-time [pickerType]="'calendar'" #d />
+        <input [formControl]="control" [ngxDateTime]="d" [min]="min()">
+        <ngx-date-time pickerType="date" #d />
     `,
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS]
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS]
 })
 class UnixInput {
     readonly control = new FormControl<number | null>(null);
@@ -800,23 +982,13 @@ class UnixInput {
 @Component({
     template: `
         @if (show()) {
-            <input [owlDateTime]="d">
+            <input [ngxDateTime]="d">
         }
-        <owl-date-time #d />
+        <ngx-date-time #d />
     `,
-    imports: [OWL_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS]
 })
 class ToggledInput {
     readonly show = signal(true);
 }
 
-@Component({
-    template: `
-        <input [formControl]="control" [owlDateTime]="d">
-        <owl-date-time [pickerType]="'calendar'" #d />
-    `,
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS]
-})
-class GlobalOptionInput {
-    readonly control = new FormControl<Date | null>(null);
-}

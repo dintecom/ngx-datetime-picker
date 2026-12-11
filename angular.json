@@ -16,7 +16,7 @@
       },
       "root": "",
       "sourceRoot": "src",
-      "prefix": "owl",
+      "prefix": "ngx",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
@@ -30,7 +30,7 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.scss"]
+            "styles": ["node_modules/highlight.js/styles/base16/material.css", "src/styles.scss"]
           },
           "configurations": {
             "production": {
@@ -86,7 +86,7 @@
       "projectType": "library",
       "root": "projects/picker",
       "sourceRoot": "projects/picker",
-      "prefix": "owl",
+      "prefix": "ngx",
       "architect": {
         "build": {
           "builder": "@angular/build:library",
@@ -102,6 +102,11 @@
                 "glob": "LICENSE",
                 "input": ".",
                 "output": "."
+              },
+              {
+                "glob": "{migration,package}.json",
+                "input": "projects/picker/schematics",
+                "output": "schematics"
               }
             ]
           },
@@ -118,6 +123,7 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "projects/picker/tsconfig.spec.json",
+            "include": ["src/**/*.spec.ts"],
             "browsers": ["chromiumHeadless"]
           }
         },

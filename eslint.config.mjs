@@ -52,6 +52,24 @@ export default defineConfig(
     },
   },
   {
+    // The picker counts with the date and time on the clock: what a Date is and does belongs to its adapters
+    files: ["projects/picker/src/lib/**/*.ts"],
+    ignores: [
+      "**/*.spec.ts",
+      "**/native-date-adapter.ts",
+      "**/unix-timestamp-adapter.ts",
+      "**/iso-string-adapter.ts",
+      // Its arithmetic is the one of a Date in UTC, the clock that no summer time moves
+      "**/utils/date-fields.ts",
+    ],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        { name: "Date", message: "Use NgxDateTimeFields and the functions of date-fields.ts, a Date is for its adapters only." },
+      ],
+    },
+  },
+  {
     files: ["**/*.html"],
     extends: [
       ...angular.configs.templateRecommended,
@@ -60,7 +78,9 @@ export default defineConfig(
     rules: {
       "@angular-eslint/template/no-autofocus": "warn",
       "@angular-eslint/template/interactive-supports-focus": "warn",
-      "@angular-eslint/template/label-has-associated-control": "warn"
+      "@angular-eslint/template/label-has-associated-control": "warn",
+      // pickerType="calendar", not [pickerType]="'calendar'": a static string needs no binding
+      "@angular-eslint/template/prefer-static-string-properties": "error"
     },
   },
 );

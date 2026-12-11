@@ -1,32 +1,41 @@
 import { Component } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import {
-  OwlDateTime,
-  OwlDateTimeTrigger,
-  OwlDateTimeInput
+  NgxDateTime,
+  NgxDateTimeTrigger,
+  NgxDateTimeInput
 } from '../../../projects/picker/src/public-api';
+import { Code, html } from '../code';
+import { controlValue } from '../control-value';
 
-/**
- * Basic Usage Demo
- * Demonstrates simple date, time, and datetime pickers
- */
+const CODE = {
+  datePickerOnly: html`<input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="date">
+<ngx-date-time #picker pickerType="date" />`,
+  timePickerOnly: html`<input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="time">
+<ngx-date-time #picker pickerType="time" showSecondsTimer />`,
+  dateTimePicker: html`<input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="dateTime">
+<!-- 'dateTime' is the default -->
+<ngx-date-time #picker pickerType="dateTime" />`,
+  hour24Clock: html`<input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="time">
+<ngx-date-time #picker pickerType="time" [hour12Timer]="false" />`
+};
+
 @Component({
   selector: 'app-basic-usage',
   imports: [
+    Code,
     ReactiveFormsModule,
     DatePipe,
-    OwlDateTime,
-    OwlDateTimeTrigger,
-    OwlDateTimeInput
+    NgxDateTime,
+    NgxDateTimeTrigger,
+    NgxDateTimeInput
   ],
   template: `
-    <div class="demo-container">
+    <div class="demo-container boxed-hints">
       <h2 class="demo-title">📅 Basic Usage</h2>
       <p class="demo-description">Simple examples of date, time, and datetime pickers with default settings.</p>
 
-      <!-- Date Picker -->
       <section class="demo-section">
         <h3>📅 Date Picker Only</h3>
         <div class="input-group">
@@ -34,21 +43,19 @@ import {
           <input
             id="date-only"
             [formControl]="dateOnlyControl"
-            [owlDateTime]="dt1"
-            [owlDateTimeTrigger]="dt1"
+            [ngxDateTime]="dt1"
+            [ngxDateTimeTrigger]="dt1"
             placeholder="Choose date">
-          <owl-date-time #dt1 [pickerType]="'calendar'" />
+          <ngx-date-time #dt1 pickerType="date" />
           @if (dateOnly()) {
             <div class="selected-value">
               Selected: <strong>{{ dateOnly() | date:'fullDate' }}</strong>
             </div>
           }
         </div>
-        <pre class="demo-code"><code>&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [formControl]="date"&gt;
-&lt;owl-date-time #picker pickerType="calendar" /&gt;</code></pre>
+        <app-code [code]="code.datePickerOnly" />
       </section>
 
-      <!-- Time Picker -->
       <section class="demo-section">
         <h3>⏰ Time Picker Only</h3>
         <div class="input-group">
@@ -56,24 +63,19 @@ import {
           <input
             id="time-only"
             [formControl]="timeOnlyControl"
-            [owlDateTime]="dt2"
-            [owlDateTimeTrigger]="dt2"
+            [ngxDateTime]="dt2"
+            [ngxDateTimeTrigger]="dt2"
             placeholder="Choose time">
-          <owl-date-time
-            #dt2
-            [pickerType]="'timer'"
-            [showSecondsTimer]="true" />
+          <ngx-date-time #dt2 pickerType="time" showSecondsTimer />
           @if (timeOnly()) {
             <div class="selected-value">
-              Selected: <strong>{{ timeOnly() | date:'medium' }}</strong>
+              Selected: <strong>{{ timeOnly() | date:'mediumTime' }}</strong>
             </div>
           }
         </div>
-        <pre class="demo-code"><code>&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [formControl]="time"&gt;
-&lt;owl-date-time #picker pickerType="timer" showSecondsTimer /&gt;</code></pre>
+        <app-code [code]="code.timePickerOnly" />
       </section>
 
-      <!-- DateTime Picker -->
       <section class="demo-section">
         <h3>📆 Date & Time Picker</h3>
         <div class="input-group">
@@ -81,121 +83,67 @@ import {
           <input
             id="datetime"
             [formControl]="dateTimeControl"
-            [owlDateTime]="dt3"
-            [owlDateTimeTrigger]="dt3"
+            [ngxDateTime]="dt3"
+            [ngxDateTimeTrigger]="dt3"
             placeholder="Choose date and time">
-          <owl-date-time #dt3 [pickerType]="'both'" />
+          <ngx-date-time #dt3 pickerType="dateTime" />
           @if (dateTime()) {
             <div class="selected-value">
               Selected: <strong>{{ dateTime() | date:'full' }}</strong>
             </div>
           }
         </div>
-        <pre class="demo-code"><code>&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [formControl]="dateTime"&gt;
-&lt;!-- 'both' is the default --&gt;
-&lt;owl-date-time #picker pickerType="both" /&gt;</code></pre>
+        <app-code [code]="code.dateTimePicker" />
       </section>
 
-      <!-- 12-Hour Format -->
       <section class="demo-section">
-        <h3>🕐 12-Hour Format</h3>
+        <h3>🕐 24-Hour Clock</h3>
+        <p class="hint">The timer and the input take the clock of the locale, the 12-hour one for en-US. <code>hour12Timer</code> sets it.</p>
         <div class="input-group">
-          <label for="hour12">Time in 12-hour format:</label>
+          <label for="hour24">Time on the 24-hour clock:</label>
           <input
-            id="hour12"
-            [formControl]="hour12TimeControl"
-            [owlDateTime]="dt4"
-            [owlDateTimeTrigger]="dt4"
-            placeholder="Choose time (12-hour)">
-          <owl-date-time
-            #dt4
-            [pickerType]="'timer'"
-            [hour12Timer]="true" />
-          @if (hour12Time()) {
+            id="hour24"
+            [formControl]="hour24TimeControl"
+            [ngxDateTime]="dt4"
+            [ngxDateTimeTrigger]="dt4"
+            placeholder="Choose time (24-hour)">
+          <ngx-date-time #dt4 pickerType="time" [hour12Timer]="false" />
+          @if (hour24Time()) {
             <div class="selected-value">
-              Selected: <strong>{{ hour12Time() | date:'short' }}</strong>
+              Selected: <strong>{{ hour24Time() | date:'HH:mm' }}</strong>
             </div>
           }
         </div>
-        <pre class="demo-code"><code>&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [formControl]="time"&gt;
-&lt;owl-date-time #picker pickerType="timer" hour12Timer /&gt;</code></pre>
+        <app-code [code]="code.hour24Clock" />
       </section>
     </div>
   `,
-  styles: [`
-    .demo-container {
-      padding: 2rem;
-      max-width: 800px;
-      margin: 0 auto;
-    }
-
-    .demo-section {
-      margin-bottom: 2.5rem;
-      padding: 1.5rem;
-      background: #f8f9fa;
-      border-radius: 8px;
-      border-left: 4px solid #1976d2;
-    }
-
-    h3 {
-      margin-top: 0;
-      color: #333;
-      font-size: 1.3rem;
-    }
-
-    .input-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    label {
-      font-weight: 500;
-      color: #555;
-    }
-
-    input {
-      padding: 0.75rem;
-      border: 2px solid #ddd;
-      border-radius: 4px;
-      font-size: 1rem;
-      transition: border-color 0.2s;
-    }
-
-    input:focus {
-      outline: none;
-      border-color: #1976d2;
+  styles: `
+    :host {
+      --demo-accent: #1976d2;
+      --demo-tint: #e3f2fd;
+      --demo-ink: #0d47a1;
     }
 
     .selected-value {
       margin-top: 0.5rem;
       padding: 0.5rem;
-      background: #e3f2fd;
-      border-radius: 4px;
-      font-size: 0.9rem;
-      color: #0d47a1;
     }
 
     .selected-value strong {
       color: #1976d2;
     }
-  `]
+  `
 })
 export class BasicUsage {
-  readonly dateOnlyControl = new FormControl<Date | null>(null);
-  readonly dateOnly = toSignal(this.dateOnlyControl.valueChanges, {
-    initialValue: this.dateOnlyControl.value
-  });
-  readonly timeOnlyControl = new FormControl<Date | null>(null);
-  readonly timeOnly = toSignal(this.timeOnlyControl.valueChanges, {
-    initialValue: this.timeOnlyControl.value
-  });
-  readonly dateTimeControl = new FormControl<Date | null>(null);
-  readonly dateTime = toSignal(this.dateTimeControl.valueChanges, {
-    initialValue: this.dateTimeControl.value
-  });
-  readonly hour12TimeControl = new FormControl<Date | null>(null);
-  readonly hour12Time = toSignal(this.hour12TimeControl.valueChanges, {
-    initialValue: this.hour12TimeControl.value
-  });
+  protected readonly code = CODE;
+
+  protected readonly dateOnlyControl = new FormControl<Date | null>(null);
+  protected readonly dateOnly = controlValue(this.dateOnlyControl);
+  protected readonly timeOnlyControl = new FormControl<Date | null>(null);
+  protected readonly timeOnly = controlValue(this.timeOnlyControl);
+  protected readonly dateTimeControl = new FormControl<Date | null>(null);
+  protected readonly dateTime = controlValue(this.dateTimeControl);
+  protected readonly hour24TimeControl = new FormControl<Date | null>(null);
+  protected readonly hour24Time = controlValue(this.hour24TimeControl);
 }

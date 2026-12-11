@@ -1,8 +1,16 @@
 import { afterNextRender, booleanAttribute, Component, ElementRef, inject, Injector, input, output } from '@angular/core';
-import { SelectMode } from './date-time-base';
+import { NgxSelectMode } from './date-time-base';
+
+/**
+ * Moves the focus to the active cell inside the host after the next render: the cell may not be there yet.
+ * @docs-private
+ */
+export function focusActiveCell(host: HTMLElement, injector: Injector): void {
+    afterNextRender(() => host.querySelector<HTMLElement>('.ngx-dt-calendar-cell-active')?.focus(), { injector });
+}
 
 /** A cell of a calendar view: a day, a month or a year */
-export class CalendarCell {
+export class NgxCalendarCell {
     constructor(
         public value: number,
         public displayValue: string,
@@ -14,14 +22,14 @@ export class CalendarCell {
 }
 
 @Component({
-    selector: '[owl-date-time-calendar-body]',
-    exportAs: 'owlDateTimeCalendarBody',
+    selector: '[ngx-date-time-calendar-body]',
+    exportAs: 'ngxDateTimeCalendarBody',
     templateUrl: './calendar-body.html',
     host: {
-        class: 'owl-dt-calendar-body'
+        class: 'ngx-dt-calendar-body'
     }
 })
-export class OwlCalendarBody {
+export class NgxCalendarBody {
     private readonly elmRef = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly injector = inject(Injector);
 
@@ -29,7 +37,7 @@ export class OwlCalendarBody {
     readonly activeCell = input(0);
 
     /** The cells to display in the table. */
-    readonly rows = input<CalendarCell[][]>([]);
+    readonly rows = input<NgxCalendarCell[][]>([]);
 
     /** The number of columns in the table. */
     readonly numCols = input(7);
@@ -44,31 +52,31 @@ export class OwlCalendarBody {
     readonly selectedValues = input<(number | null)[]>([]);
 
     /** The select mode of the picker */
-    readonly selectMode = input<SelectMode>('single');
+    readonly selectMode = input<NgxSelectMode>('single');
 
     /** Whether the cells are disabled: they take no clicks or focus */
     readonly disabled = input(false, { transform: booleanAttribute });
 
     /** Emits when a calendar cell is selected */
-    readonly selectedValueChange = output<CalendarCell>();
+    readonly selectedValueChange = output<NgxCalendarCell>();
 
-    selectCell(cell: CalendarCell): void {
+    protected selectCell(cell: NgxCalendarCell): void {
         if (!this.disabled()) {
             this.selectedValueChange.emit(cell);
         }
     }
 
-    isActiveCell(rowIndex: number, colIndex: number): boolean {
+    protected isActiveCell(rowIndex: number, colIndex: number): boolean {
         return rowIndex * this.numCols() + colIndex === this.activeCell();
     }
 
-    isSelected(value: number): boolean {
+    protected isSelected(value: number): boolean {
         const [from, to] = this.selectedValues();
         return value === from || (this.isInRangeMode && value === to);
     }
 
     /** Whether the cell is in the selected range, its ends included */
-    isInRange(value: number): boolean {
+    protected isInRange(value: number): boolean {
         if (!this.isInRangeMode) {
             return false;
         }
@@ -78,20 +86,17 @@ export class OwlCalendarBody {
             : value === from || value === to;
     }
 
-    isRangeFrom(value: number): boolean {
+    protected isRangeFrom(value: number): boolean {
         return this.isInRangeMode && value === this.selectedValues()[0];
     }
 
-    isRangeTo(value: number): boolean {
+    protected isRangeTo(value: number): boolean {
         return this.isInRangeMode && value === this.selectedValues()[1];
     }
 
-    /** Moves the focus to the active cell after the next render: the cell may not be there yet */
+    /** Moves the focus to the active cell after the next render */
     focusActiveCell(): void {
-        afterNextRender(
-            () => this.elmRef.nativeElement.querySelector<HTMLElement>('.owl-dt-calendar-cell-active')?.focus(),
-            { injector: this.injector }
-        );
+        focusActiveCell(this.elmRef.nativeElement, this.injector);
     }
 
     private get isInRangeMode(): boolean {

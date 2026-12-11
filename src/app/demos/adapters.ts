@@ -1,44 +1,277 @@
 import { Component } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import {
-  OwlDateTime,
-  OwlDateTimeTrigger,
-  OwlDateTimeInput
+  NgxDateTime,
+  NgxDateTimeTrigger,
+  NgxDateTimeInput,
+  NgxFormats,
+  NgxIsoStringAdapter,
+  NgxUnixTimestampAdapter
 } from '../../../projects/picker/src/public-api';
+import { Code, html, ts } from '../code';
+import { controlValue } from '../control-value';
 
-/**
- * Date Adapters Demo
- * Demonstrates different date adapters and custom format configurations
- */
+const CODE = {
+  nativeDateAdapter: [
+    ts`// The value is a Date
+bootstrapApplication(App, {
+  providers: [provideNgxNativeDateAdapter()]
+});`,
+    html`<input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="date">
+<ngx-date-time #picker />`
+  ],
+  unixTimestampAdapter: [
+    html`<!-- The pickers inside get the Unix timestamp adapter, for the whole app: provideNgxUnixTimestampAdapter() -->
+<div ngxUnixTimestampAdapter>
+  <input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="timestamp">
+  <ngx-date-time #picker />
+</div>`,
+    ts`timestamp = new FormControl<number | null>(null);`
+  ],
+  isoStrings: [
+    html`<!-- The pickers inside get the adapter of the strings, the input takes its options -->
+<div [ngxIsoStringAdapter]="{ timeZone: timeZone() }">
+  <input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="opensAt">
+  <ngx-date-time #picker />
+</div>
+
+<div [ngxIsoStringAdapter]="{ kind: 'date' }">
+  <input [ngxDateTime]="datePicker" [ngxDateTimeTrigger]="datePicker" [formControl]="birthday">
+  <ngx-date-time #datePicker pickerType="date" />
+</div>
+
+<div [ngxIsoStringAdapter]="{ kind: 'time' }">
+  <input [ngxDateTime]="timePicker" [ngxDateTimeTrigger]="timePicker" [formControl]="alarm">
+  <ngx-date-time #timePicker pickerType="time" />
+</div>`,
+    ts`// The time zone of the place, the one of the browser when it is not given
+readonly timeZone = signal('America/New_York');
+readonly opensAt = new FormControl<string | null>('2026-12-09T09:36:33.9817231-05:00');
+readonly birthday = new FormControl<string | null>('2026-12-09');
+readonly alarm = new FormControl<string | null>('09:36:33.9823079');
+
+// For the whole app, the options are the second argument
+provideNgxIsoStringAdapter(undefined, { timeZone: 'America/New_York' })`
+  ],
+  customFormats: ts`import {
+  provideNgxNativeDateAdapter,
+  NgxIntlFormats
+} from '@dintecom/ngx-datetime-picker';
+
+// The formats of the native adapter are Intl.DateTimeFormatOptions
+const customFormats: Partial<NgxIntlFormats> = {
+  dateTimePickerInput: { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' },
+  datePickerInput: { year: 'numeric', month: 'short', day: 'numeric' }
+};
+
+bootstrapApplication(App, {
+  providers: [
+    provideNgxNativeDateAdapter(customFormats)
+  ]
+});`,
+  ngxFormats: html`<!-- The adapter stays, the formats given replace the ones of the place. monthStyle is a signal -->
+<div [ngxFormats]="{ datePickerInput: { year: 'numeric', month: monthStyle(), day: 'numeric' } }">
+  <input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="date">
+  <ngx-date-time #picker pickerType="date" />
+</div>
+
+<!-- With an adapter directive on the same element -->
+<div [ngxIsoStringAdapter]="{ kind: 'date' }" [ngxFormats]="formats">
+  <!-- An input and its picker -->
+</div>`,
+  twoDigitFormats: ts`provideNgxNativeDateAdapter({
+  dateTimePickerInput: {
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit'
+  },
+  datePickerInput: { year: 'numeric', month: '2-digit', day: '2-digit' }
+})`,
+  secondsFormat: ts`provideNgxNativeDateAdapter({
+  timePickerInput: {
+    hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
+  }
+})`,
+  longMonthFormat: ts`provideNgxNativeDateAdapter({
+  monthYearLabel: { year: 'numeric', month: 'long' }
+})`,
+  monthAndYearFormats: ts`provideNgxNativeDateAdapter({
+  monthPickerInput: { year: 'numeric', month: 'long' },  // September 2026
+  yearPickerInput: { year: 'numeric' }                  // 2026, the default
+})`,
+  intlLuxonAdapter: [
+    ts`// Intl writes and reads the texts and the names, four methods are left
+@Injectable()
+export class LuxonAdapter extends IntlDateTimeAdapter<DateTime> {
+  toFields(date: DateTime): NgxDateTimeFields {
+    return {
+      year: date.year, month: date.month - 1, date: date.day,
+      hours: date.hour, minutes: date.minute, seconds: date.second
+    };
+  }
+
+  fromFields(fields: NgxDateTimeFields): DateTime {
+    return DateTime.fromObject({
+      year: fields.year, month: fields.month + 1, day: fields.date,
+      hour: fields.hours, minute: fields.minutes, second: fields.seconds
+    });
+  }
+
+  now(): DateTime {
+    return DateTime.now();
+  }
+
+  deserialize(value: unknown): DateTime | null {
+    return DateTime.isDateTime(value) && value.isValid ? value : null;
+  }
+}
+
+// For the whole app: the formats of Intl fit the adapter
+bootstrapApplication(App, {
+  providers: [provideNgxAdapter(LuxonAdapter)]
+});
+
+// For the pickers of an element: a directive, as the adapter directives of the library
+@Directive({
+  selector: '[appLuxonAdapter]',
+  providers: provideNgxAdapter(LuxonAdapter)
+})
+export class AppLuxonAdapter {}`,
+    html`<div appLuxonAdapter [ngxFormats]="formats">
+  <input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="createdAt">
+  <ngx-date-time #picker />
+</div>`
+  ],
+  luxonAdapter: ts`import { DateTime, Info, Settings } from 'luxon';
+
+// The formats of Luxon: the tokens of toFormat()
+export const LUXON_FORMATS: NgxDateTimeFormats<string> = {
+  dateTimePickerInput: 'dd.MM.yyyy HH:mm',
+  datePickerInput: 'dd.MM.yyyy',
+  timePickerInput: 'HH:mm',
+  monthPickerInput: 'MM.yyyy',
+  yearPickerInput: 'yyyy',
+  monthYearLabel: 'LLL yyyy',
+  dateA11yLabel: 'DDD',
+  monthYearA11yLabel: 'LLLL yyyy'
+};
+
+// The fields and the tokens of a format that write them, from the largest field
+const FIELD_TOKENS: [keyof NgxDateTimeFields, RegExp][] = [
+  ['year', /y/], ['month', /[ML]/], ['date', /d/], ['hours', /[Hh]/], ['minutes', /m/], ['seconds', /s/]
+];
+
+@Injectable()
+export class LuxonAdapter extends DateTimeAdapter<DateTime> {
+  // toFields(), fromFields(), now() and deserialize() as in the adapter with Intl
+
+  format(fields: NgxDateTimeFields, displayFormat: string): string {
+    return this.onClock(fields).toFormat(displayFormat);
+  }
+
+  parse(text: string, displayFormat: string, base: NgxDateTimeFields): NgxDateTimeFields | null {
+    const parsed = DateTime.fromFormat(text, displayFormat, { locale: this.getLocale(), zone: 'utc' });
+    if (!parsed.isValid) {
+      return null;
+    }
+    // A field of the format comes from the text. A field that the format lacks starts its period
+    // when it is smaller than the typed ones, and comes from the base when it is larger
+    const read = this.toFields(parsed);
+    const typed = FIELD_TOKENS.map(([, token]) => token.test(displayFormat));
+    const smallest = typed.lastIndexOf(true);
+    const start: NgxDateTimeFields = { year: base.year, month: 0, date: 1, hours: 0, minutes: 0, seconds: 0 };
+    const fields = { ...start };
+    FIELD_TOKENS.forEach(([field], index) => {
+      fields[field] = typed[index] ? read[field] : index < smallest ? base[field] : start[field];
+    });
+    // The fields of the base and of the text may make no date: February 29 of a year that has none
+    return this.onClock(fields).day === fields.date ? fields : null;
+  }
+
+  getYearRange(displayFormat: string): [number, number] | null {
+    if (displayFormat.includes('yyyy')) {
+      return [1000, 9999];
+    }
+    if (displayFormat.includes('yy')) {
+      // Luxon reads 2-digit years below the cutoff as the ones of the 2000s, the others of the 1900s
+      const cutoff = Settings.twoDigitCutoffYear;
+      return [1900 + cutoff, 1999 + cutoff];
+    }
+    return null;
+  }
+
+  getYearName(year: number): string {
+    return this.onClock({ year, month: 0, date: 1, hours: 0, minutes: 0, seconds: 0 }).toFormat('y');
+  }
+
+  getMonthNames(style: 'long' | 'short' | 'narrow'): string[] {
+    return Info.months(style, { locale: this.getLocale() });
+  }
+
+  getDayOfWeekNames(style: 'long' | 'short' | 'narrow'): string[] {
+    // Luxon starts the week on Monday, the picker on Sunday
+    const names = Info.weekdays(style, { locale: this.getLocale() });
+    return [names[6], ...names.slice(0, 6)];
+  }
+
+  getDateNames(): string[] {
+    return Array.from({ length: 31 }, (_, day) =>
+      this.onClock({ year: 2017, month: 0, date: day + 1, hours: 0, minutes: 0, seconds: 0 }).toFormat('d')
+    );
+  }
+
+  // The date and time on the clock in UTC, where no summer time moves them, in the locale
+  private onClock(fields: NgxDateTimeFields): DateTime {
+    return DateTime.fromObject(
+      {
+        year: fields.year, month: fields.month + 1, day: fields.date,
+        hour: fields.hours, minute: fields.minutes, second: fields.seconds
+      },
+      { zone: 'utc', locale: this.getLocale() }
+    );
+  }
+}`,
+  luxonAdapterProviders: [
+    ts`// The same providers as of the adapter with Intl, with the formats: for the whole app and in the directive
+provideNgxAdapter(LuxonAdapter, LUXON_FORMATS)`,
+    html`<!-- ngxFormats takes the tokens of Luxon as well -->
+<div appLuxonAdapter [ngxFormats]="{ datePickerInput: 'd MMMM yyyy' }">
+  <input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="createdAt">
+  <ngx-date-time #picker pickerType="date" />
+</div>`
+  ]
+};
+
 @Component({
   selector: 'app-adapters',
   imports: [
+    Code,
     ReactiveFormsModule,
     DatePipe,
-    OwlDateTime,
-    OwlDateTimeTrigger,
-    OwlDateTimeInput
+    NgxDateTime,
+    NgxDateTimeTrigger,
+    NgxDateTimeInput,
+    NgxFormats,
+    NgxIsoStringAdapter,
+    NgxUnixTimestampAdapter
   ],
   template: `
-    <div class="demo-container">
+    <div class="demo-container boxed-hints">
       <h2 class="demo-title">🔄 Date Adapters & Formats</h2>
       <p class="demo-description">Work with different date implementations and custom formats.</p>
 
-      <!-- Native Date Adapter -->
       <section class="demo-section">
-        <h3>📅 Native Date Adapter (Default)</h3>
-        <p class="hint">Uses JavaScript's native Date object - recommended for most applications</p>
+        <h3>📅 Native Date Adapter</h3>
+        <p class="hint">The value is a JavaScript Date. The library needs one adapter, this demo app provides this one.</p>
         <div class="input-group">
           <label for="native-date">Select date using Native Date:</label>
           <input
             id="native-date"
             [formControl]="nativeDateControl"
-            [owlDateTime]="dt1"
-            [owlDateTimeTrigger]="dt1"
+            [ngxDateTime]="dt1"
+            [ngxDateTimeTrigger]="dt1"
             placeholder="Choose date">
-          <owl-date-time #dt1 />
+          <ngx-date-time #dt1 />
           @if (nativeDate()) {
             <div class="result-card">
               <h4>Native Date Object Details</h4>
@@ -63,223 +296,184 @@ import {
             </div>
           }
         </div>
-        <pre class="demo-code"><code>// The value is a Date
-bootstrapApplication(App, &#123;
-  providers: [provideOwlNativeDateTime()]
-&#125;);
-
-&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [formControl]="date"&gt;
-&lt;owl-date-time #picker /&gt;</code></pre>
+        <app-code [code]="code.nativeDateAdapter" />
       </section>
 
-      <!-- Unix Timestamp Adapter -->
       <section class="demo-section">
         <h3>⏱️ Unix Timestamp Adapter</h3>
-        <p class="hint">Works with Unix timestamps (milliseconds since epoch) - useful for APIs</p>
+        <p class="hint">The value is a number of milliseconds since the Epoch, as many APIs send it. The dates are shown in the time zone of the browser.</p>
         <div class="info-box">
-          <strong>⚠️ Configuration Note:</strong> To use Unix Timestamp adapter, configure in <code>main.ts</code>:
-          <pre><code>import &#123; provideOwlUnixTimestampDateTime &#125; from '&#64;dintecom/ngx-datetime-picker';
-
-bootstrapApplication(App, &#123;
-  providers: [
-    provideOwlUnixTimestampDateTime(), // Instead of provideOwlNativeDateTime()
-  ]
-&#125;);</code></pre>
+          <strong>Where to provide:</strong> an adapter works in the application config, in the <code>providers</code>
+          of a route and of a component. Here a directive gives it to the pickers inside its element, the rest of the app keeps the native one.
         </div>
-        <div class="input-group">
-          <label for="timestamp">Unix timestamp example:</label>
+        <div class="input-group" ngxUnixTimestampAdapter>
+          <label for="timestamp">Select a date as a timestamp:</label>
           <input
             id="timestamp"
-            [formControl]="timestampDateControl"
-            [owlDateTime]="dt2"
-            [owlDateTimeTrigger]="dt2"
+            [formControl]="timestampControl"
+            [ngxDateTime]="dt2"
+            [ngxDateTimeTrigger]="dt2"
             placeholder="Choose date">
-          <owl-date-time #dt2 />
-          @if (timestampDate()) {
+          <ngx-date-time #dt2 />
+          @if (timestamp() !== null) {
             <div class="result-card">
               <h4>Timestamp Details</h4>
               <div class="detail-grid">
                 <div class="detail-item">
-                  <span class="detail-label">Timestamp:</span>
-                  <span class="detail-value">{{ timestampDate()?.getTime() }}</span>
+                  <span class="detail-label">Value:</span>
+                  <span class="detail-value">{{ timestamp() }}</span>
                 </div>
                 <div class="detail-item">
                   <span class="detail-label">Date:</span>
-                  <span class="detail-value">{{ timestampDate() | date:'full' }}</span>
+                  <span class="detail-value">{{ timestamp() | date:'full' }}</span>
                 </div>
                 <div class="detail-item">
-                  <span class="detail-label">Seconds:</span>
-                  <span class="detail-value">{{ (timestampDate()?.getTime() || 0) / 1000 }}</span>
+                  <span class="detail-label">Type:</span>
+                  <span class="detail-value code-badge">number</span>
                 </div>
               </div>
             </div>
           }
         </div>
+        <app-code [code]="code.unixTimestampAdapter" />
       </section>
 
-      <!-- Custom Format Configuration -->
+      <section class="demo-section">
+        <h3>🧵 ISO 8601 Strings</h3>
+        <p class="hint">The values are the strings of a backend, as .NET writes them, and the picker gives strings back.
+          A changed value keeps the form of its string. One form mixes a Date, numbers and strings.</p>
+        <div class="info-box">
+          <strong>Time zone:</strong> a moment, a string with an offset, is shown on the clock of the time zone of the options,
+          the one of the browser by default. An offset is not a time zone: give the one of the place, a restaurant as an example,
+          to show its time to a user anywhere. A date and a time have no time zone.
+        </div>
+        <div class="input-group">
+          <label for="iso-zone">Time zone of the clock:</label>
+          <select id="iso-zone" [formControl]="timeZoneControl">
+            <option value="">The browser's one</option>
+            <option value="America/New_York">America/New_York</option>
+            <option value="Europe/London">Europe/London</option>
+            <option value="Asia/Tokyo">Asia/Tokyo</option>
+          </select>
+        </div>
+        <div class="input-group" [ngxIsoStringAdapter]="{ timeZone: timeZone() }">
+          <label for="iso-moment">A moment (DateTimeOffset):</label>
+          <input id="iso-moment" [formControl]="momentControl" [ngxDateTime]="dtMoment" [ngxDateTimeTrigger]="dtMoment">
+          <ngx-date-time #dtMoment />
+          <span class="detail-value">Value: <code>{{ moment() ?? 'null' }}</code></span>
+        </div>
+        <div class="input-group" [ngxIsoStringAdapter]="{ kind: 'date' }">
+          <label for="iso-date">A date (DateOnly):</label>
+          <input id="iso-date" [formControl]="dateOnlyControl" [ngxDateTime]="dtDate" [ngxDateTimeTrigger]="dtDate">
+          <ngx-date-time #dtDate pickerType="date" />
+          <span class="detail-value">Value: <code>{{ dateOnly() ?? 'null' }}</code></span>
+        </div>
+        <div class="input-group" [ngxIsoStringAdapter]="{ kind: 'time' }">
+          <label for="iso-time">A time (TimeOnly):</label>
+          <input id="iso-time" [formControl]="timeOnlyControl" [ngxDateTime]="dtTime" [ngxDateTimeTrigger]="dtTime">
+          <ngx-date-time #dtTime pickerType="time" />
+          <span class="detail-value">Value: <code>{{ timeOnly() ?? 'null' }}</code></span>
+        </div>
+        <app-code [code]="code.isoStrings" />
+      </section>
+
       <section class="demo-section">
         <h3>🎨 Custom Date Formats</h3>
         <p class="hint">Change only the formats you need, the others stay the default ones of the adapter</p>
         <div class="info-box">
           <strong>Custom Format Configuration:</strong>
-          <pre><code>import &#123;
-  provideOwlNativeDateTime,
-  OwlNativeDateTimeFormats
-&#125; from '&#64;dintecom/ngx-datetime-picker';
-
-// The formats of the native adapter are Intl.DateTimeFormatOptions
-const customFormats: Partial&lt;OwlNativeDateTimeFormats&gt; = &#123;
-  fullPickerInput: &#123; year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' &#125;,
-  datePickerInput: &#123; year: 'numeric', month: 'short', day: 'numeric' &#125;
-&#125;;
-
-bootstrapApplication(App, &#123;
-  providers: [
-    provideOwlNativeDateTime(customFormats)
-  ]
-&#125;);</code></pre>
-          <p>Each adapter has its own type of the formats: <code>OwlNativeDateTimeFormats</code>,
-            <code>OwlUnixTimestampDateTimeFormats</code>. An adapter of another package gives its own.</p>
+          <app-code [code]="code.customFormats" />
+          <p>The native, the Unix timestamp and the ISO string adapters write the texts with Intl and share the formats:
+            <code>NgxIntlFormats</code>, the defaults are <code>NGX_INTL_FORMATS</code>.
+            An adapter of another package gives its own. The pickers of an adapter directive keep these formats.</p>
         </div>
-      </section>
-
-      <!-- Format Comparison -->
-      <section class="demo-section">
-        <h3>🔍 Format Comparison</h3>
-        <p class="hint">See how the same date appears in different formats</p>
+        <p class="hint">The ngxFormats directive changes the formats of the pickers inside its element and keeps the adapter.
+          The formats may change.</p>
         <div class="input-group">
-          <label for="format-test">Select a date to see different formats:</label>
-          <input
-            id="format-test"
-            [formControl]="formatTestDateControl"
-            [owlDateTime]="dt3"
-            [owlDateTimeTrigger]="dt3"
-            placeholder="Choose date">
-          <owl-date-time #dt3 [pickerType]="'both'" [showSecondsTimer]="true" />
+          <label for="month-style">The month of the format:</label>
+          <select id="month-style" [formControl]="monthStyleControl">
+            <option value="numeric">numeric</option>
+            <option value="short">short</option>
+            <option value="long">long</option>
+          </select>
         </div>
-        @if (formatTestDate()) {
-          <div class="format-comparison">
-            <div class="format-group">
-              <h4>Standard Angular Formats</h4>
-              <div class="format-card">
-                <span class="format-name">short:</span>
-                <span class="format-result">{{ formatTestDate() | date:'short' }}</span>
-              </div>
-              <div class="format-card">
-                <span class="format-name">medium:</span>
-                <span class="format-result">{{ formatTestDate() | date:'medium' }}</span>
-              </div>
-              <div class="format-card">
-                <span class="format-name">long:</span>
-                <span class="format-result">{{ formatTestDate() | date:'long' }}</span>
-              </div>
-              <div class="format-card">
-                <span class="format-name">full:</span>
-                <span class="format-result">{{ formatTestDate() | date:'full' }}</span>
-              </div>
-            </div>
-
-            <div class="format-group">
-              <h4>Custom Patterns</h4>
-              <div class="format-card">
-                <span class="format-name">dd/MM/yyyy:</span>
-                <span class="format-result">{{ formatTestDate() | date:'dd/MM/yyyy' }}</span>
-              </div>
-              <div class="format-card">
-                <span class="format-name">MM-dd-yyyy HH:mm:</span>
-                <span class="format-result">{{ formatTestDate() | date:'MM-dd-yyyy HH:mm' }}</span>
-              </div>
-              <div class="format-card">
-                <span class="format-name">EEEE, MMMM d, y:</span>
-                <span class="format-result">{{ formatTestDate() | date:'EEEE, MMMM d, y' }}</span>
-              </div>
-              <div class="format-card">
-                <span class="format-name">HH:mm:ss:</span>
-                <span class="format-result">{{ formatTestDate() | date:'HH:mm:ss' }}</span>
-              </div>
-              <div class="format-card">
-                <span class="format-name">h:mm a:</span>
-                <span class="format-result">{{ formatTestDate() | date:'h:mm a' }}</span>
-              </div>
-            </div>
-
-            <div class="format-group">
-              <h4>Technical Formats</h4>
-              <div class="format-card">
-                <span class="format-name">ISO 8601:</span>
-                <span class="format-result code-text">{{ formatTestDate()?.toISOString() }}</span>
-              </div>
-              <div class="format-card">
-                <span class="format-name">Unix Timestamp:</span>
-                <span class="format-result code-text">{{ formatTestDate()?.getTime() }}</span>
-              </div>
-              <div class="format-card">
-                <span class="format-name">UTC String:</span>
-                <span class="format-result code-text">{{ formatTestDate()?.toUTCString() }}</span>
-              </div>
-            </div>
-          </div>
-        }
+        <div class="input-group" [ngxFormats]="{ datePickerInput: { year: 'numeric', month: monthStyle(), day: 'numeric' } }">
+          <label for="formatted-date">A Date in the format of the element:</label>
+          <input id="formatted-date" [formControl]="formattedDateControl" [ngxDateTime]="dtFormatted" [ngxDateTimeTrigger]="dtFormatted">
+          <ngx-date-time #dtFormatted pickerType="date" />
+        </div>
+        <app-code [code]="code.ngxFormats" />
       </section>
 
-      <!-- Side-by-Side Comparison -->
       <section class="demo-section">
         <h3>⚖️ Adapter Comparison</h3>
-        <div class="comparison-table">
-          <div class="table-header">
-            <div class="table-cell">Feature</div>
-            <div class="table-cell">Native Date</div>
-            <div class="table-cell">Unix Timestamp</div>
-          </div>
-          <div class="table-row">
-            <div class="table-cell"><strong>Data Type</strong></div>
-            <div class="table-cell">JavaScript Date object</div>
-            <div class="table-cell">Number (milliseconds)</div>
-          </div>
-          <div class="table-row">
-            <div class="table-cell"><strong>Import</strong></div>
-            <div class="table-cell"><code>provideOwlNativeDateTime()</code></div>
-            <div class="table-cell"><code>provideOwlUnixTimestampDateTime()</code></div>
-          </div>
-          <div class="table-row">
-            <div class="table-cell"><strong>Best For</strong></div>
-            <div class="table-cell">General use, UI display</div>
-            <div class="table-cell">APIs, databases, storage</div>
-          </div>
-          <div class="table-row">
-            <div class="table-cell"><strong>Timezone Support</strong></div>
-            <div class="table-cell">Built-in timezone info</div>
-            <div class="table-cell">UTC only (timestamp)</div>
-          </div>
-          <div class="table-row">
-            <div class="table-cell"><strong>Storage Size</strong></div>
-            <div class="table-cell">~8 bytes</div>
-            <div class="table-cell">8 bytes (number)</div>
-          </div>
-          <div class="table-row">
-            <div class="table-cell"><strong>JSON Serialization</strong></div>
-            <div class="table-cell">ISO string</div>
-            <div class="table-cell">Number</div>
-          </div>
-          <div class="table-row">
-            <div class="table-cell"><strong>Performance</strong></div>
-            <div class="table-cell">Standard</div>
-            <div class="table-cell">Slightly faster</div>
-          </div>
-          <div class="table-row">
-            <div class="table-cell"><strong>Custom Formats</strong></div>
-            <div class="table-cell">✅ Full support</div>
-            <div class="table-cell">✅ Full support</div>
-          </div>
+        <div class="demo-table-scroll">
+          <table class="demo-table">
+            <thead>
+              <tr>
+                <th scope="col">Feature</th>
+                <th scope="col">Native Date</th>
+                <th scope="col">Unix Timestamp</th>
+                <th scope="col">ISO 8601 String</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Data Type</th>
+                <td>JavaScript Date object</td>
+                <td>Number (milliseconds)</td>
+                <td>String</td>
+              </tr>
+              <tr>
+                <th scope="row">Provider</th>
+                <td><code>provideNgxNativeDateAdapter()</code></td>
+                <td><code>provideNgxUnixTimestampAdapter()</code></td>
+                <td><code>provideNgxIsoStringAdapter()</code></td>
+              </tr>
+              <tr>
+                <th scope="row">Best For</th>
+                <td>General use, UI display</td>
+                <td>APIs, databases, storage</td>
+                <td>The strings of a backend</td>
+              </tr>
+              <tr>
+                <th scope="row">Time Zone</th>
+                <td>The one of the browser</td>
+                <td>The one of the browser</td>
+                <td>The one of the browser or of the options</td>
+              </tr>
+              <tr>
+                <th scope="row">Value, min, max, startAt</th>
+                <td>Date or ISO 8601 string</td>
+                <td>Number</td>
+                <td>String</td>
+              </tr>
+              <tr>
+                <th scope="row">JSON Serialization</th>
+                <td>ISO string</td>
+                <td>Number</td>
+                <td>String</td>
+              </tr>
+              <tr>
+                <th scope="row">Custom Formats</th>
+                <td>✅ Full support</td>
+                <td>✅ Full support</td>
+                <td>✅ Full support</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
 
-      <!-- Format Option Reference -->
       <section class="demo-section">
         <h3>📖 Format Option Reference</h3>
         <p class="hint">A format of the pre-made adapters is an <code>Intl.DateTimeFormatOptions</code> object:
           the locale puts its parts in order and gives the separators</p>
+        <div class="info-box">
+          <strong>Typed text:</strong> the input reads the text in the same format it shows. The year of the format sets
+          the years it takes: <code>'numeric'</code> takes 1000–9999, <code>'2-digit'</code> the 49 years before the current
+          one and the 50 after it, a format without a year takes any. <code>min</code> and <code>max</code> only narrow them.
+        </div>
         <div class="token-grid">
           <div class="token-category">
             <h4>Date Options</h4>
@@ -334,66 +528,48 @@ bootstrapApplication(App, &#123;
         </div>
       </section>
 
-      <!-- Configuration Examples -->
       <section class="demo-section">
         <h3>💡 Configuration Examples</h3>
 
         <div class="config-example">
           <h4>Example 1: Two-digit day and month</h4>
-          <pre><code>provideOwlNativeDateTime(&#123;
-  fullPickerInput: &#123;
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit'
-  &#125;,
-  datePickerInput: &#123; year: 'numeric', month: '2-digit', day: '2-digit' &#125;
-&#125;)</code></pre>
+          <app-code [code]="code.twoDigitFormats" />
         </div>
 
         <div class="config-example">
           <h4>Example 2: 12-hour time with seconds</h4>
-          <pre><code>provideOwlNativeDateTime(&#123;
-  timePickerInput: &#123;
-    hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
-  &#125;
-&#125;)</code></pre>
+          <app-code [code]="code.secondsFormat" />
         </div>
 
         <div class="config-example">
           <h4>Example 3: Long month names in the calendar header</h4>
-          <pre><code>provideOwlNativeDateTime(&#123;
-  monthYearLabel: &#123; year: 'numeric', month: 'long' &#125;
-&#125;)</code></pre>
+          <app-code [code]="code.longMonthFormat" />
         </div>
 
         <div class="config-example">
-          <h4>Example 4: Month and year pickers (yearOnly, multiyearOnly)</h4>
-          <pre><code>provideOwlNativeDateTime(&#123;
-  monthPickerInput: &#123; year: 'numeric', month: 'long' &#125;,  // September 2026
-  yearPickerInput: &#123; year: 'numeric' &#125;                  // 2026, the default
-&#125;)</code></pre>
+          <h4>Example 4: Month and year pickers (yearOnly, multiYearOnly)</h4>
+          <app-code [code]="code.monthAndYearFormats" />
         </div>
+      </section>
+
+      <section class="demo-section">
+        <h3>🧩 Another Date Library</h3>
+        <p class="hint">For Luxon, Day.js, Temporal or another library, write an adapter. The picker works with the date
+          and time on the clock and counts with them itself, the adapter only converts the dates of the library.</p>
+        <app-code [code]="code.intlLuxonAdapter" />
+        <h4>With the formats and the names of the library</h4>
+        <p class="hint">An adapter with its own formats extends <code>DateTimeAdapter</code> and writes the texts and the
+          names too: a format here is the tokens of Luxon. <code>provideNgxAdapter(adapter, formats)</code> takes its formats,
+          and <code>ngxFormats</code> changes them as for the adapters of the library.</p>
+        <app-code [code]="code.luxonAdapter" />
+        <app-code [code]="code.luxonAdapterProviders" />
       </section>
     </div>
   `,
-  styles: [`
-    .demo-container {
-      padding: 2rem;
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-
-    .demo-section {
-      margin-bottom: 2.5rem;
-      padding: 1.5rem;
-      background: #f8f9fa;
-      border-radius: 8px;
-      border-left: 4px solid #00bcd4;
-    }
-
-    h3 {
-      margin-top: 0;
-      color: #333;
-      font-size: 1.3rem;
+  styles: `
+    :host {
+      --demo-width: 1200px;
+      --demo-accent: #00bcd4;
     }
 
     h4 {
@@ -401,17 +577,6 @@ bootstrapApplication(App, &#123;
       font-size: 1.1rem;
       margin-top: 1rem;
       margin-bottom: 0.75rem;
-    }
-
-    .hint {
-      color: #666;
-      font-size: 0.9rem;
-      font-style: italic;
-      margin-bottom: 1rem;
-      padding: 0.5rem;
-      background: #fff;
-      border-left: 3px solid #00bcd4;
-      border-radius: 2px;
     }
 
     .info-box {
@@ -428,23 +593,13 @@ bootstrapApplication(App, &#123;
       margin-bottom: 0.5rem;
     }
 
-    .info-box pre {
-      margin: 0.5rem 0 0 0;
-      background: #263238;
-      color: #aed581;
-      padding: 1rem;
-      border-radius: 4px;
-      overflow-x: auto;
-    }
-
     .info-box code {
       font-family: 'Courier New', monospace;
       font-size: 0.85rem;
       line-height: 1.6;
     }
 
-    /* Inline code: the code blocks in pre have their own style */
-    :not(pre) > code {
+    code {
       background: #e3f2fd;
       padding: 0.2rem 0.4rem;
       border-radius: 3px;
@@ -454,28 +609,7 @@ bootstrapApplication(App, &#123;
     }
 
     .input-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
       margin-bottom: 1rem;
-    }
-
-    label {
-      font-weight: 500;
-      color: #555;
-    }
-
-    input {
-      padding: 0.75rem;
-      border: 2px solid #ddd;
-      border-radius: 4px;
-      font-size: 1rem;
-      transition: border-color 0.2s;
-    }
-
-    input:focus {
-      outline: none;
-      border-color: #00bcd4;
     }
 
     .result-card {
@@ -486,7 +620,8 @@ bootstrapApplication(App, &#123;
       margin-top: 1rem;
     }
 
-    .result-card h4 {
+    .result-card h4,
+    .token-category h4 {
       margin: 0 0 1rem 0;
       color: #00bcd4;
       font-size: 1rem;
@@ -496,7 +631,7 @@ bootstrapApplication(App, &#123;
 
     .detail-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
       gap: 1rem;
     }
 
@@ -528,123 +663,9 @@ bootstrapApplication(App, &#123;
       font-weight: 600;
     }
 
-    .format-comparison {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-      gap: 1.5rem;
-      margin-top: 1rem;
-    }
-
-    .format-group {
-      background: white;
-      padding: 1.25rem;
-      border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-
-    .format-group h4 {
-      margin: 0 0 1rem 0;
-      color: #00bcd4;
-      font-size: 1rem;
-      padding-bottom: 0.5rem;
-      border-bottom: 2px solid #00bcd4;
-    }
-
-    .format-card {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.75rem;
-      margin-bottom: 0.5rem;
-      background: #f5f5f5;
-      border-radius: 4px;
-      gap: 1rem;
-    }
-
-    .format-card:last-child {
-      margin-bottom: 0;
-    }
-
-    .format-name {
-      font-weight: 600;
-      color: #555;
-      font-family: 'Courier New', monospace;
-      white-space: nowrap;
-    }
-
-    .format-result {
-      color: #333;
-      text-align: right;
-      word-break: break-word;
-    }
-
-    .code-text {
-      font-family: 'Courier New', monospace;
-      font-size: 0.85rem;
-      color: #0277bd;
-    }
-
-    .comparison-table {
-      background: white;
-      border-radius: 8px;
-      overflow: hidden;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-
-    .table-header {
-      display: grid;
-      grid-template-columns: 200px 1fr 1fr;
-      background: #00bcd4;
-      color: white;
-      font-weight: 600;
-    }
-
-    .table-row {
-      display: grid;
-      grid-template-columns: 200px 1fr 1fr;
-      border-bottom: 1px solid #e0e0e0;
-    }
-
-    .table-row:last-child {
-      border-bottom: none;
-    }
-
-    .table-row:nth-child(even) {
-      background: #f5f5f5;
-    }
-
-    .table-cell {
-      padding: 1rem;
-      border-right: 1px solid #e0e0e0;
-    }
-
-    .table-cell:last-child {
-      border-right: none;
-    }
-
-    .table-header .table-cell {
-      border-right-color: rgba(255, 255, 255, 0.3);
-    }
-
-    @media (max-width: 768px) {
-      .table-header,
-      .table-row {
-        grid-template-columns: 1fr;
-      }
-
-      .table-cell {
-        border-right: none;
-        border-bottom: 1px solid #e0e0e0;
-      }
-
-      .table-cell:last-child {
-        border-bottom: none;
-      }
-    }
-
     .token-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
       gap: 1.5rem;
     }
 
@@ -653,14 +674,6 @@ bootstrapApplication(App, &#123;
       padding: 1.25rem;
       border-radius: 8px;
       box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-
-    .token-category h4 {
-      margin: 0 0 1rem 0;
-      color: #00bcd4;
-      font-size: 1rem;
-      padding-bottom: 0.5rem;
-      border-bottom: 2px solid #00bcd4;
     }
 
     .token-list {
@@ -703,36 +716,25 @@ bootstrapApplication(App, &#123;
       color: #00bcd4;
       font-size: 1rem;
     }
-
-    .config-example pre {
-      margin: 0;
-      background: #263238;
-      color: #aed581;
-      padding: 1rem;
-      border-radius: 4px;
-      overflow-x: auto;
-    }
-
-    .config-example code {
-      font-family: 'Courier New', monospace;
-      font-size: 0.85rem;
-      line-height: 1.6;
-      color: #aed581;
-      background: transparent;
-    }
-  `]
+  `
 })
 export class Adapters {
-  readonly nativeDateControl = new FormControl<Date | null>(null);
-  readonly nativeDate = toSignal(this.nativeDateControl.valueChanges, {
-    initialValue: this.nativeDateControl.value
-  });
-  readonly timestampDateControl = new FormControl<Date | null>(null);
-  readonly timestampDate = toSignal(this.timestampDateControl.valueChanges, {
-    initialValue: this.timestampDateControl.value
-  });
-  readonly formatTestDateControl = new FormControl<Date | null>(new Date());
-  readonly formatTestDate = toSignal(this.formatTestDateControl.valueChanges, {
-    initialValue: this.formatTestDateControl.value
-  });
+  protected readonly code = CODE;
+
+  protected readonly nativeDateControl = new FormControl<Date | null>(null);
+  protected readonly nativeDate = controlValue(this.nativeDateControl);
+  protected readonly timestampControl = new FormControl<number | null>(null);
+  protected readonly timestamp = controlValue(this.timestampControl);
+  /** The time zone of the clock of the ISO strings, the one of the browser when it is empty */
+  protected readonly timeZoneControl = new FormControl('', { nonNullable: true });
+  protected readonly timeZone = controlValue(this.timeZoneControl);
+  protected readonly momentControl = new FormControl<string | null>('2026-12-09T09:36:33.9817231-05:00');
+  protected readonly moment = controlValue(this.momentControl);
+  protected readonly dateOnlyControl = new FormControl<string | null>('2026-12-09');
+  protected readonly dateOnly = controlValue(this.dateOnlyControl);
+  protected readonly timeOnlyControl = new FormControl<string | null>('09:36:33.9823079');
+  protected readonly timeOnly = controlValue(this.timeOnlyControl);
+  protected readonly monthStyleControl = new FormControl<'numeric' | 'short' | 'long'>('long', { nonNullable: true });
+  protected readonly monthStyle = controlValue(this.monthStyleControl);
+  protected readonly formattedDateControl = new FormControl<Date | null>(new Date());
 }

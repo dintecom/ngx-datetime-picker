@@ -1,7 +1,3 @@
-/**
- * date-time-picker-dialog.spec: the picker in the dialog mode
- */
-
 import {
     Component,
     inject,
@@ -13,16 +9,17 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { DEFAULT_DIALOG_CONFIG, DialogConfig } from '@angular/cdk/dialog';
 import { BlockScrollStrategy, Overlay, ScrollStrategy } from '@angular/cdk/overlay';
-import { OwlDateTimeInput } from './date-time-input';
-import { OwlDateTime } from './date-time';
-import { provideOwlNativeDateTime } from './adapter/provide-native-date-time';
-import { provideOwlDateTime } from './options';
-import { DateView, DateViewType } from './date-time-base';
-import { dispatchKeyboardEvent, mockAnimations, nextEmission } from '../../test-helpers';
+import { NgxDateTimeInput } from './date-time-input';
+import { NgxDateTime } from './date-time';
+import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
+import { provideNgxDateTime } from './options';
+import { NgxCalendarView, NgxPickerType } from './date-time-base';
+import { dispatchKeyboardEvent, dispatchMouseEvent, mockAnimations, nextEmission } from '../../test-helpers';
 
 const TEMPLATE = `
-    <input [owlDateTime]="dt" [value]="date()">
-    <owl-date-time pickerMode="dialog"
+    <input [ngxDateTime]="dt" [value]="date()">
+    <ngx-date-time pickerMode="dialog"
+                   [pickerType]="pickerType()"
                    [panelClass]="panelClass()"
                    [backdropClass]="backdropClass()"
                    [scrollStrategy]="scrollStrategy()"
@@ -31,7 +28,7 @@ const TEMPLATE = `
                    (beforePickerClose)="beforeClose.set(beforeClose() + 1)"
                    (afterPickerClosed)="closed.set(closed() + 1)" #dt />
 `;
-const IMPORTS = [OwlDateTimeInput, OwlDateTime];
+const IMPORTS = [NgxDateTimeInput, NgxDateTime];
 
 @Component({
     template: TEMPLATE,
@@ -39,10 +36,11 @@ const IMPORTS = [OwlDateTimeInput, OwlDateTime];
 })
 class DialogPicker {
     readonly date = signal(new Date(2020, 0, 1));
+    readonly pickerType = signal<NgxPickerType>('dateTime');
     readonly panelClass = signal<string | string[]>([]);
     readonly backdropClass = signal<string | string[]>([]);
     readonly scrollStrategy = signal<ScrollStrategy | undefined>(undefined);
-    readonly startView = signal<DateViewType>(DateView.MONTH);
+    readonly startView = signal<NgxCalendarView>(NgxCalendarView.MONTH);
     readonly opened = signal(0);
     readonly beforeClose = signal(0);
     readonly closed = signal(0);
@@ -52,13 +50,13 @@ class DialogPicker {
 @Component({
     template: TEMPLATE,
     imports: IMPORTS,
-    providers: [provideOwlDateTime({ multiYear: { yearRows: 2, yearsPerRow: 3 } })]
+    providers: [provideNgxDateTime({ multiYear: { yearRows: 2, yearsPerRow: 3 } })]
 })
 class PageOptionsDialogPicker extends DialogPicker {
-    override readonly startView = signal<DateViewType>(DateView.MULTI_YEARS);
+    override readonly startView = signal<NgxCalendarView>(NgxCalendarView.MULTI_YEAR);
 }
 
-describe('OwlDateTime in the dialog mode', () => {
+describe('NgxDateTime in the dialog mode', () => {
     function createComponent<C extends DialogPicker>(
         component: Type<C>,
         providers: Provider[] = []
@@ -66,7 +64,7 @@ describe('OwlDateTime in the dialog mode', () => {
         TestBed.configureTestingModule({
             imports: [component],
             providers: [
-                provideOwlNativeDateTime(),
+                provideNgxNativeDateAdapter(),
                 ...providers
             ]
         });
@@ -75,10 +73,10 @@ describe('OwlDateTime in the dialog mode', () => {
         return fixture;
     }
 
-    function getPicker(fixture: ComponentFixture<unknown>): OwlDateTime<Date> {
+    function getPicker(fixture: ComponentFixture<unknown>): NgxDateTime<Date> {
         return fixture.debugElement
-            .query(By.directive(OwlDateTime))
-            .injector.get(OwlDateTime);
+            .query(By.directive(NgxDateTime))
+            .injector.get(NgxDateTime);
     }
 
     async function open(fixture: ComponentFixture<unknown>): Promise<void> {
@@ -92,7 +90,7 @@ describe('OwlDateTime in the dialog mode', () => {
     }
 
     function getPane(): HTMLElement | null {
-        return document.querySelector('.cdk-overlay-pane.owl-dt-dialog');
+        return document.querySelector('.cdk-overlay-pane.ngx-dt-dialog');
     }
 
     /** The scroll strategy the dialog of the picker is created with */
@@ -106,9 +104,48 @@ describe('OwlDateTime in the dialog mode', () => {
 
         await open(fixture);
 
-        expect(getPane()!.querySelector('cdk-dialog-container owl-date-time-container')).not.toBeNull();
+        expect(getPane()!.querySelector('cdk-dialog-container ngx-date-time-container')).not.toBeNull();
         expect(getPicker(fixture).isOpen()).toBe(true);
         expect(fixture.componentInstance.opened()).toBe(1);
+
+        getPicker(fixture).close();
+        await fixture.whenStable();
+    });
+
+    it('should give the role, the label and the focus trap of the dialog to the CDK dialog', async () => {
+        const fixture = createComponent(DialogPicker);
+
+        await open(fixture);
+
+        const dialog = getPane()!.querySelector('cdk-dialog-container')!;
+        expect(dialog.getAttribute('role')).toBe('dialog');
+        expect(dialog.getAttribute('aria-modal')).toBe('true');
+        expect(dialog.getAttribute('aria-label')).toBe('Date and time picker');
+
+        const container = dialog.querySelector('ngx-date-time-container')!;
+        expect(container.hasAttribute('role')).toBe(false);
+        expect(container.hasAttribute('aria-modal')).toBe(false);
+        expect(container.hasAttribute('aria-label')).toBe(false);
+        // The focus trap of the CDK dialog is the only one that is on
+        expect(getPane()!.querySelectorAll('.cdk-focus-trap-anchor[tabindex]')).toHaveLength(2);
+        expect(dialog.contains(document.activeElement)).toBe(true);
+
+        getPicker(fixture).close();
+        await fixture.whenStable();
+    });
+
+    it('should stay open when the selected day of a calendar is clicked again: it has the Set button', async () => {
+        const fixture = createComponent(DialogPicker);
+        fixture.componentInstance.pickerType.set('date');
+        fixture.detectChanges();
+        await open(fixture);
+
+        dispatchMouseEvent(getPane()!.querySelector('.ngx-dt-calendar-cell[aria-label="January 1, 2020"]'), 'click');
+        await fixture.whenStable();
+
+        expect(getPane()).not.toBeNull();
+        expect(getPicker(fixture).isOpen()).toBe(true);
+        expect(fixture.componentInstance.beforeClose()).toBe(0);
 
         getPicker(fixture).close();
         await fixture.whenStable();
@@ -143,7 +180,7 @@ describe('OwlDateTime in the dialog mode', () => {
         const animations = mockAnimations();
         TestBed.configureTestingModule({
             imports: [DialogPicker],
-            providers: [provideOwlNativeDateTime()],
+            providers: [provideNgxNativeDateAdapter()],
             animationsEnabled: true
         });
         const fixture = TestBed.createComponent(DialogPicker);
@@ -237,7 +274,7 @@ describe('OwlDateTime in the dialog mode', () => {
 
     it('should take the scroll strategy of the dialogs, not the one of the popup', async () => {
         const fixture = createComponent(DialogPicker, [
-            provideOwlDateTime({
+            provideNgxDateTime({
                 scrollStrategy: () => inject(Overlay).scrollStrategies.noop()
             })
         ]);
@@ -281,7 +318,7 @@ describe('OwlDateTime in the dialog mode', () => {
 
         const classes = getPane()!.classList;
         expect(classes).toContain('project-dialog');
-        expect(classes).toContain('owl-dt-dialog');
+        expect(classes).toContain('ngx-dt-dialog');
         expect(classes).toContain('my-panel');
         expect(document.querySelector('.cdk-overlay-backdrop')!.classList).toContain('project-backdrop');
 
@@ -300,7 +337,7 @@ describe('OwlDateTime in the dialog mode', () => {
 
         await open(fixture);
 
-        const years = getPane()!.querySelectorAll('owl-date-time-multi-year-view .owl-dt-calendar-cell');
+        const years = getPane()!.querySelectorAll('ngx-date-time-multi-year-view .ngx-dt-calendar-cell');
         expect(years.length).toBe(6);
 
         getPicker(fixture).close();

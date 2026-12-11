@@ -1,100 +1,89 @@
 import { Component } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import {
-  OwlDateTime,
-  OwlDateTimeTrigger,
-  OwlDateTimeInput,
-  OwlDateTimeInline
+  NgxDateTime,
+  NgxDateTimeTrigger,
+  NgxDateTimeInput
 } from '../../../projects/picker/src/public-api';
+import { Code, html } from '../code';
+import { controlValue } from '../control-value';
 
-/**
- * Auto-Select Demo
- * Demonstrates automatic date selection without requiring "OK" button
- */
+const CODE = {
+  calendarOnly: html`<input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="date">
+<ngx-date-time #picker pickerType="date" pickerMode="popup" />`,
+  withTimer: html`<input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="dateTime">
+<ngx-date-time #picker pickerType="dateTime" pickerMode="popup" />`,
+  range: html`<input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" selectMode="range" [formControl]="range">
+<ngx-date-time #picker pickerType="date" pickerMode="popup" />`,
+  dialog: html`<input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="date">
+<!-- Dialog always needs Set -->
+<ngx-date-time #picker pickerType="date" pickerMode="dialog" />`
+};
+
 @Component({
   selector: 'app-auto-select',
   imports: [
+    Code,
     ReactiveFormsModule,
     DatePipe,
-    OwlDateTime,
-    OwlDateTimeTrigger,
-    OwlDateTimeInput,
-    OwlDateTimeInline
+    NgxDateTime,
+    NgxDateTimeTrigger,
+    NgxDateTimeInput
   ],
   template: `
     <div class="demo-container">
       <h2 class="demo-title">⚡ Auto-Select Behavior</h2>
-      <p class="demo-description">Select dates automatically without clicking "OK" button - just like inline mode!</p>
+      <p class="demo-description">A calendar popup closes on its own once the date is selected, without the Set button.</p>
 
-      <!-- Auto-Select in Popup Mode (Calendar Only) -->
       <section class="demo-section">
         <h3>⚡ Auto-Select in Popup (Calendar Only)</h3>
         <p class="hint">
-          When using <code>pickerType="calendar"</code> with <code>pickerMode="popup"</code>,
-          the picker automatically closes after selecting a date - no OK button needed!
+          When using <code>pickerType="date"</code> with <code>pickerMode="popup"</code>,
+          the picker automatically closes after selecting a date - no Set button needed!
         </p>
         <div class="input-group">
           <label for="auto-popup">Click to select date (auto-closes):</label>
           <input
             id="auto-popup"
             [formControl]="autoPopupDateControl"
-            [owlDateTime]="dt1"
-            [owlDateTimeTrigger]="dt1"
+            [ngxDateTime]="dt1"
+            [ngxDateTimeTrigger]="dt1"
             placeholder="Select date">
-          <owl-date-time
-            #dt1
-            [pickerType]="'calendar'"
-            [pickerMode]="'popup'" />
+          <ngx-date-time #dt1 pickerType="date" pickerMode="popup" />
           @if (autoPopupDate()) {
             <div class="selected-value">
               ✅ Auto-selected: <strong>{{ autoPopupDate() | date:'fullDate' }}</strong>
             </div>
           }
         </div>
-        <div class="code-example">
-          <div class="code-title">Code:</div>
-          <pre><code>&lt;owl-date-time
-  [pickerType]="'calendar'"
-  [pickerMode]="'popup'" /&gt;</code></pre>
-        </div>
+        <app-code [code]="code.calendarOnly" />
       </section>
 
-      <!-- Comparison: With Time Picker (Requires OK) -->
       <section class="demo-section">
-        <h3>🕐 With Time Picker (Requires OK)</h3>
+        <h3>🕐 With Time Picker (Requires Set)</h3>
         <p class="hint">
-          When using <code>pickerType="both"</code>, you must click OK because
+          When using <code>pickerType="dateTime"</code>, you click Set because
           you need to select both date and time.
         </p>
         <div class="input-group">
-          <label for="with-time">Date & Time picker (requires OK):</label>
+          <label for="with-time">Date & Time picker (requires Set):</label>
           <input
             id="with-time"
             [formControl]="withTimeDateControl"
-            [owlDateTime]="dt2"
-            [owlDateTimeTrigger]="dt2"
+            [ngxDateTime]="dt2"
+            [ngxDateTimeTrigger]="dt2"
             placeholder="Select date & time">
-          <owl-date-time
-            #dt2
-            [pickerType]="'both'"
-            [pickerMode]="'popup'" />
+          <ngx-date-time #dt2 pickerType="dateTime" pickerMode="popup" />
           @if (withTimeDate()) {
             <div class="selected-value">
               Selected: <strong>{{ withTimeDate() | date:'medium' }}</strong>
             </div>
           }
         </div>
-        <div class="code-example">
-          <div class="code-title">Code:</div>
-          <pre><code>&lt;owl-date-time
-  [pickerType]="'both'"
-  [pickerMode]="'popup'" /&gt;</code></pre>
-        </div>
+        <app-code [code]="code.withTimer" />
       </section>
 
-      <!-- Auto-Select Range -->
       <section class="demo-section">
         <h3>📅 Auto-Select Range</h3>
         <p class="hint">
@@ -106,14 +95,11 @@ import {
           <input
             id="auto-range"
             [formControl]="autoRangeDateControl"
-            [selectMode]="'range'"
-            [owlDateTime]="dt3"
-            [owlDateTimeTrigger]="dt3"
+            selectMode="range"
+            [ngxDateTime]="dt3"
+            [ngxDateTimeTrigger]="dt3"
             placeholder="Select range">
-          <owl-date-time
-            #dt3
-            [pickerType]="'calendar'"
-            [pickerMode]="'popup'" />
+          <ngx-date-time #dt3 pickerType="date" pickerMode="popup" />
           @if (autoRangeDate()[0] && autoRangeDate()[1]) {
             <div class="selected-value">
               ✅ From: <strong>{{ autoRangeDate()[0] | date:'shortDate' }}</strong>
@@ -125,154 +111,90 @@ import {
             </div>
           }
         </div>
-        <div class="code-example">
-          <div class="code-title">Code:</div>
-          <pre><code>&lt;input
-  [formControl]="rangeDate"
-  [selectMode]="'range'"
-  [owlDateTime]="dt"&gt;
-&lt;owl-date-time
-  #dt
-  [pickerType]="'calendar'"
-  [pickerMode]="'popup'" /&gt;</code></pre>
-        </div>
+        <app-code [code]="code.range" />
       </section>
 
-      <!-- Dialog Mode (Always Requires OK) -->
       <section class="demo-section">
-        <h3>💬 Dialog Mode (Always Requires OK)</h3>
+        <h3>💬 Dialog Mode (Always Requires Set)</h3>
         <p class="hint">
-          Dialog mode ALWAYS requires clicking OK, even with calendar-only picker,
-          because it's a modal experience.
+          The dialog always waits for Set, even with the calendar only.
         </p>
         <div class="input-group">
-          <label for="dialog-mode">Dialog mode (requires OK):</label>
+          <label for="dialog-mode">Dialog mode (requires Set):</label>
           <input
             id="dialog-mode"
             [formControl]="dialogDateControl"
-            [owlDateTime]="dt4"
-            [owlDateTimeTrigger]="dt4"
+            [ngxDateTime]="dt4"
+            [ngxDateTimeTrigger]="dt4"
             placeholder="Select date">
-          <owl-date-time
-            #dt4
-            [pickerType]="'calendar'"
-            [pickerMode]="'dialog'" />
+          <ngx-date-time #dt4 pickerType="date" pickerMode="dialog" />
           @if (dialogDate()) {
             <div class="selected-value">
               Selected: <strong>{{ dialogDate() | date:'fullDate' }}</strong>
             </div>
           }
         </div>
-        <div class="code-example">
-          <div class="code-title">Code:</div>
-          <pre><code>&lt;owl-date-time
-  [pickerType]="'calendar'"
-  [pickerMode]="'dialog'" /&gt;  &lt;!-- Dialog always needs OK --&gt;</code></pre>
-        </div>
+        <app-code [code]="code.dialog" />
       </section>
 
-      <!-- Inline Mode (Always Auto-Select) -->
-      <section class="demo-section">
-        <h3>📌 Inline Mode (Always Auto-Select)</h3>
-        <p class="hint">
-          Inline pickers ALWAYS auto-select immediately when you click a date -
-          there's no popup or dialog to close!
-        </p>
-        <div class="inline-layout">
-          <div class="inline-picker">
-            <owl-date-time-inline
-              [formControl]="inlineDateControl"
-              [pickerType]="'calendar'" />
-          </div>
-          <div class="inline-result">
-            <h4>Instant Selection</h4>
-            @if (inlineDate()) {
-              <div class="result-content">
-                <div class="result-label">Selected Date:</div>
-                <div class="result-value">{{ inlineDate() | date:'fullDate' }}</div>
-                <div class="result-note">✨ Updated instantly!</div>
-              </div>
-            } @else {
-              <p class="no-selection">Click a date to see instant selection</p>
-            }
-          </div>
-        </div>
-        <div class="code-example">
-          <div class="code-title">Code:</div>
-          <pre><code>&lt;owl-date-time-inline pickerType="calendar" [formControl]="date" /&gt;</code></pre>
-        </div>
-      </section>
-
-      <!-- Summary Table -->
       <section class="demo-section">
         <h3>📊 Auto-Select Behavior Summary</h3>
-        <div class="summary-table">
-          <div class="table-header">
-            <div class="cell">Mode</div>
-            <div class="cell">Picker Type</div>
-            <div class="cell">Auto-Select?</div>
-            <div class="cell">Notes</div>
-          </div>
-          <div class="table-row success">
-            <div class="cell"><strong>Popup</strong></div>
-            <div class="cell">calendar</div>
-            <div class="cell">✅ Yes</div>
-            <div class="cell">Closes after date selection</div>
-          </div>
-          <div class="table-row">
-            <div class="cell"><strong>Popup</strong></div>
-            <div class="cell">both / timer</div>
-            <div class="cell">❌ No</div>
-            <div class="cell">Needs OK to confirm time</div>
-          </div>
-          <div class="table-row">
-            <div class="cell"><strong>Dialog</strong></div>
-            <div class="cell">any</div>
-            <div class="cell">❌ No</div>
-            <div class="cell">Always needs OK button</div>
-          </div>
-          <div class="table-row success">
-            <div class="cell"><strong>Inline</strong></div>
-            <div class="cell">any</div>
-            <div class="cell">✅ Yes</div>
-            <div class="cell">Always instant selection</div>
-          </div>
-          <div class="table-row success">
-            <div class="cell"><strong>Popup Range</strong></div>
-            <div class="cell">calendar</div>
-            <div class="cell">✅ Yes</div>
-            <div class="cell">After selecting both dates</div>
-          </div>
+        <div class="demo-table-scroll">
+          <table class="demo-table">
+            <thead>
+              <tr>
+                <th scope="col">Mode</th>
+                <th scope="col">Picker Type</th>
+                <th scope="col">Auto-Select?</th>
+                <th scope="col">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="success">
+                <th scope="row">Popup</th>
+                <td>date</td>
+                <td>✅ Yes</td>
+                <td>Closes after date selection</td>
+              </tr>
+              <tr>
+                <th scope="row">Popup</th>
+                <td>dateTime / time</td>
+                <td>❌ No</td>
+                <td>Needs Set to confirm the time</td>
+              </tr>
+              <tr>
+                <th scope="row">Dialog</th>
+                <td>any</td>
+                <td>❌ No</td>
+                <td>Always needs Set</td>
+              </tr>
+              <tr class="success">
+                <th scope="row">Inline</th>
+                <td>any</td>
+                <td>✅ Yes</td>
+                <td>Always instant selection</td>
+              </tr>
+              <tr class="success">
+                <th scope="row">Popup Range</th>
+                <td>date</td>
+                <td>✅ Yes</td>
+                <td>After selecting both dates</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
     </div>
   `,
-  styles: [`
-    .demo-container {
-      padding: 2rem;
-      max-width: 1000px;
-      margin: 0 auto;
-    }
-
-    .demo-section {
-      margin-bottom: 2.5rem;
-      padding: 1.5rem;
-      background: #f8f9fa;
-      border-radius: 8px;
-      border-left: 4px solid #4caf50;
-    }
-
-    h3 {
-      margin-top: 0;
-      color: #333;
-      font-size: 1.3rem;
+  styles: `
+    :host {
+      --demo-width: 1000px;
+      --demo-accent: #4caf50;
+      --demo-tint: #e8f5e9;
+      --demo-ink: #1b5e20;
     }
 
     .hint {
-      color: #666;
-      font-size: 0.9rem;
-      font-style: italic;
-      margin-bottom: 1rem;
       line-height: 1.5;
     }
 
@@ -285,38 +207,8 @@ import {
       font-size: 0.85rem;
     }
 
-    .input-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-    }
-
-    label {
-      font-weight: 500;
-      color: #555;
-    }
-
-    input {
-      padding: 0.75rem;
-      border: 2px solid #ddd;
-      border-radius: 4px;
-      font-size: 1rem;
-      transition: border-color 0.2s;
-    }
-
-    input:focus {
-      outline: none;
-      border-color: #4caf50;
-    }
-
     .selected-value {
       margin-top: 0.5rem;
-      padding: 0.75rem;
-      background: #e8f5e9;
-      border-radius: 4px;
-      font-size: 0.9rem;
-      color: #1b5e20;
     }
 
     .pending-value {
@@ -328,181 +220,21 @@ import {
       color: #e65100;
     }
 
-    .code-example {
-      margin-top: 1rem;
-      background: #263238;
-      border-radius: 4px;
-      overflow: hidden;
+    /* Over the stripes of the table */
+    .demo-table tbody tr.success {
+      background: #e8f5e9;
     }
-
-    .code-title {
-      background: #37474f;
-      color: #80cbc4;
-      padding: 0.5rem 1rem;
-      font-weight: 600;
-      font-size: 0.85rem;
-    }
-
-    .code-example pre {
-      margin: 0;
-      padding: 1rem;
-    }
-
-    .code-example code {
-      color: #aed581;
-      font-family: 'Courier New', monospace;
-      font-size: 0.85rem;
-      line-height: 1.6;
-    }
-
-    .inline-layout {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.5rem;
-      margin-bottom: 1rem;
-    }
-
-    @media (max-width: 768px) {
-      .inline-layout {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .inline-picker {
-      background: white;
-      padding: 1rem;
-      border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-
-    .inline-result {
-      background: white;
-      padding: 1.5rem;
-      border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-
-    .inline-result h4 {
-      margin-top: 0;
-      color: #555;
-      font-size: 1.1rem;
-      padding-bottom: 0.5rem;
-      border-bottom: 2px solid #4caf50;
-      margin-bottom: 1rem;
-    }
-
-    .result-content {
-      text-align: center;
-      padding: 1rem;
-    }
-
-    .result-label {
-      font-size: 0.9rem;
-      color: #666;
-      margin-bottom: 0.5rem;
-    }
-
-    .result-value {
-      font-size: 1.2rem;
-      font-weight: 600;
-      color: #2e7d32;
-      margin-bottom: 0.5rem;
-    }
-
-    .result-note {
-      font-size: 0.85rem;
-      color: #4caf50;
-      font-style: italic;
-    }
-
-    .no-selection {
-      color: #999;
-      font-style: italic;
-      text-align: center;
-      padding: 2rem;
-    }
-
-    .summary-table {
-      background: white;
-      border-radius: 8px;
-      overflow: hidden;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-
-    .table-header,
-    .table-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr 2fr;
-      border-bottom: 1px solid #e0e0e0;
-    }
-
-    .table-header {
-      background: #4caf50;
-      color: white;
-      font-weight: 600;
-    }
-
-    .table-row:last-child {
-      border-bottom: none;
-    }
-
-    .table-row:nth-child(even) {
-      background: #f5f5f5;
-    }
-
-    .table-row.success {
-      background: #e8f5e9 !important;
-    }
-
-    .cell {
-      padding: 1rem;
-      border-right: 1px solid #e0e0e0;
-    }
-
-    .cell:last-child {
-      border-right: none;
-    }
-
-    .table-header .cell {
-      border-right-color: rgba(255,255,255,0.3);
-    }
-
-    @media (max-width: 768px) {
-      .table-header,
-      .table-row {
-        grid-template-columns: 1fr;
-      }
-
-      .cell {
-        border-right: none;
-        border-bottom: 1px solid #e0e0e0;
-      }
-
-      .cell:last-child {
-        border-bottom: none;
-      }
-    }
-  `]
+  `
 })
 export class AutoSelect {
-  readonly autoPopupDateControl = new FormControl<Date | null>(null);
-  readonly autoPopupDate = toSignal(this.autoPopupDateControl.valueChanges, {
-    initialValue: this.autoPopupDateControl.value
-  });
-  readonly withTimeDateControl = new FormControl<Date | null>(null);
-  readonly withTimeDate = toSignal(this.withTimeDateControl.valueChanges, {
-    initialValue: this.withTimeDateControl.value
-  });
-  readonly autoRangeDateControl = new FormControl<Date[]>([], { nonNullable: true });
-  readonly autoRangeDate = toSignal(this.autoRangeDateControl.valueChanges, {
-    initialValue: this.autoRangeDateControl.value
-  });
-  readonly dialogDateControl = new FormControl<Date | null>(null);
-  readonly dialogDate = toSignal(this.dialogDateControl.valueChanges, {
-    initialValue: this.dialogDateControl.value
-  });
-  readonly inlineDateControl = new FormControl<Date | null>(null);
-  readonly inlineDate = toSignal(this.inlineDateControl.valueChanges, {
-    initialValue: this.inlineDateControl.value
-  });
+  protected readonly code = CODE;
+
+  protected readonly autoPopupDateControl = new FormControl<Date | null>(null);
+  protected readonly autoPopupDate = controlValue(this.autoPopupDateControl);
+  protected readonly withTimeDateControl = new FormControl<Date | null>(null);
+  protected readonly withTimeDate = controlValue(this.withTimeDateControl);
+  protected readonly autoRangeDateControl = new FormControl<(Date | null)[]>([], { nonNullable: true });
+  protected readonly autoRangeDate = controlValue(this.autoRangeDateControl);
+  protected readonly dialogDateControl = new FormControl<Date | null>(null);
+  protected readonly dialogDate = controlValue(this.dialogDateControl);
 }

@@ -1,4 +1,4 @@
-<owl-date-time-timer-box
+<ngx-date-time-timer-box
     [upBtnAriaLabel]="upBtnAriaLabel()"
     [downBtnAriaLabel]="downBtnAriaLabel()"
     [disabled]="disabled()"
@@ -14,15 +14,15 @@
 />
 
 @if (hour12Clock()) {
-    <div class="owl-dt-timer-hour12">
+    <div class="ngx-dt-timer-hour12">
         <button
-            class="owl-dt-control-button owl-dt-timer-hour12-box"
+            class="ngx-dt-control-button ngx-dt-timer-hour12-box"
             type="button"
             tabindex="0"
-            (click)="setMeridian()"
+            (click)="setMeridiem()"
             [disabled]="disabled()"
         >
-            <span class="owl-dt-control-button-content" tabindex="-1">
+            <span class="ngx-dt-control-button-content" tabindex="-1">
                 {{ hour12ButtonLabel() }}
             </span>
         </button>

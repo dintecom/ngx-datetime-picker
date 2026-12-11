@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { NativeDateTimeAdapter } from '../date-time/adapter/native-date-time-adapter';
+import { NativeDateAdapter } from '../date-time/adapters/native-date/native-date-adapter';
 import {
     getDayPeriodName,
     getFirstDayOfWeek,
@@ -43,10 +43,12 @@ describe('parseIntlFormat', () => {
         format: Intl.DateTimeFormatOptions,
         base = BASE
     ): Date | null {
-        const adapter = TestBed.runInInjectionContext(() => new NativeDateTimeAdapter());
+        const adapter = TestBed.runInInjectionContext(() => new NativeDateAdapter());
         adapter.setLocale(locale);
-        const date = adapter.parseStrict(text, format, base);
-        return date && adapter.isValid(date) ? date : null;
+        // The current year of the adapter is the one of the base date, in any year the specs run
+        vi.spyOn(adapter, 'now').mockReturnValue(base);
+        const fields = adapter.parse(text, format, adapter.toFields(base));
+        return fields ? adapter.fromFields(fields) : null;
     }
 
     it('should return the typed fields only', () => {
@@ -93,7 +95,9 @@ describe('parseIntlFormat', () => {
         for (const text of ['1/1/2', '1/1/20', '1/1/202', '1/1/12026']) {
             expect(parse(text, 'en-US', DATE), text).toBeNull();
         }
-        expect(parse('1/1/0999', 'en-US', DATE)?.getFullYear()).toBe(999);
+        // Four digits are a year from 1000: Intl writes 999 without the zero
+        expect(parse('1/1/0999', 'en-US', DATE)).toBeNull();
+        expect(parse('1/1/1000', 'en-US', DATE)?.getFullYear()).toBe(1000);
     });
 
     it('should reject the dates that do not exist', () => {

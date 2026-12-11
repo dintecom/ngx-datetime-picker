@@ -25,15 +25,23 @@ import {
     Validators
 } from '@angular/forms';
 import { Subject, Subscription } from 'rxjs';
-import { OwlDateTime } from './date-time';
-import { injectDateTimeAdapter } from './adapter/date-time-adapter';
-import { injectDateTimeFormats } from './adapter/date-time-format';
-import { adapterLocale, dateInput, SelectMode, selectModeInput } from './date-time-base';
-import { OWL_DATE_TIME_OPTIONS } from './options';
+import { NgxDateTime } from './date-time';
+import { injectDateTimeAdapter } from './adapters/date-time-adapter';
+import {
+    adapterLocale,
+    currentFields,
+    dateInput,
+    dateOfFields,
+    rangeEnds,
+    NgxSelectMode,
+    selectModeInput
+} from './date-time-base';
+import { NGX_DATE_TIME_OPTIONS } from './options';
+import { compareFields, createFields, isSameFields, NgxDateTimeFields, toIsoString } from '../utils/date-fields';
 
-/** The event of the dateTimeChange and dateTimeInput outputs of input[owlDateTime] */
-export interface OwlDateTimeInputEvent<T> {
-    source: OwlDateTimeInput<T>;
+/** The event of the dateTimeChange and dateTimeInput outputs of input[ngxDateTime] */
+export interface NgxDateTimeInputEvent<T> {
+    source: NgxDateTimeInput<T>;
     /** The value of the input: a date in the single mode, the 'from' and 'to' dates in the range modes */
     value: T | (T | null)[] | null;
     input: HTMLInputElement;
@@ -44,41 +52,41 @@ export interface OwlDateTimeInputEvent<T> {
  * validates the value and is the form control of the picker.
  */
 @Directive({
-    selector: 'input[owlDateTime]',
-    exportAs: 'owlDateTimeInput',
+    selector: 'input[ngxDateTime]',
+    exportAs: 'ngxDateTimeInput',
     host: {
         '(keydown)': 'handleKeydownOnHost($event)',
         '(blur)': 'handleBlurOnHost()',
         '(input)': 'handleInputOnHost($event)',
         '(change)': 'handleChangeOnHost()',
-        '[attr.aria-haspopup]': 'true',
+        '[attr.aria-haspopup]': '"dialog"',
         '[attr.aria-owns]': 'ariaOwns()',
         '[attr.min]': 'minIso8601()',
         '[attr.max]': 'maxIso8601()',
         '[disabled]': 'isDisabled()'
     },
     providers: [
-        { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => OwlDateTimeInput), multi: true },
-        { provide: NG_VALIDATORS, useExisting: forwardRef(() => OwlDateTimeInput), multi: true }
+        { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => NgxDateTimeInput), multi: true },
+        { provide: NG_VALIDATORS, useExisting: forwardRef(() => NgxDateTimeInput), multi: true }
     ]
 })
-export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAccessor, Validator {
+export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAccessor, Validator {
     /** The input element, the popup of the picker is positioned at it */
     readonly elementRef = inject<ElementRef<HTMLInputElement>>(ElementRef);
     private readonly renderer = inject(Renderer2);
-    private readonly options = inject(OWL_DATE_TIME_OPTIONS);
-    private readonly dateTimeAdapter = injectDateTimeAdapter<T>();
-    private readonly dateTimeFormats = injectDateTimeFormats();
+    private readonly options = inject(NGX_DATE_TIME_OPTIONS);
+    /** @docs-private */
+    readonly dateTimeAdapter = injectDateTimeAdapter<T>();
     private readonly toDate = dateInput(this.dateTimeAdapter);
 
     /** Range modes: whether both ends are required */
     readonly required = input(false, { transform: booleanAttribute });
 
     /** The picker of the input */
-    readonly owlDateTime = input.required<OwlDateTime<T>>();
+    readonly ngxDateTime = input.required<NgxDateTime<T>>();
 
     /** Whether a date can be selected */
-    readonly owlDateTimeFilter = input<((date: T | null) => boolean) | null | undefined>(null);
+    readonly ngxDateTimeFilter = input<((date: T | null) => boolean) | null | undefined>(null);
 
     /** Whether the input is disabled, see isDisabled for the state in use. */
     readonly disabled = input(false, { transform: booleanAttribute });
@@ -89,32 +97,25 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     /** The maximum valid date, see maxDate for the one in use. */
     readonly max = input<T | null, unknown>(null, { transform: this.toDate });
 
-    /**
-     * Whether the typed text is parsed by the display format of the picker (adapter parseStrict).
-     * Any other text gets the owlDateTimeParse error, and the model gets null.
-     * Also limits min and max to 4-digit years, the ones the format can be typed with. Global option.
-     */
-    readonly strictFormat = input(this.options.strictFormat, { transform: booleanAttribute });
-
     /** The select mode of the input and its picker */
-    readonly selectMode = input<SelectMode, SelectMode>('single', { transform: selectModeInput });
+    readonly selectMode = input<NgxSelectMode, NgxSelectMode>('single', { transform: selectModeInput });
 
     /** The text between the 'from' and the 'to' in the range mode. Global option. */
     readonly rangeSeparator = input(this.options.rangeSeparator);
 
     /** The value of the single mode, see currentValue for the value in use. */
     readonly value = input<T | null | undefined, unknown>(undefined, {
-        transform: value => (value === undefined ? undefined : this.dateTimeAdapter.deserialize(value))
+        transform: value => (value === undefined ? undefined : this.toDate(value))
     });
 
     /** The values of the range modes, see currentValues for the values in use. */
     readonly values = input<unknown[] | null | undefined>(undefined);
 
     /** Emits when the value is committed: the `change` event of the input, or a value confirmed in the picker */
-    readonly dateTimeChange = output<OwlDateTimeInputEvent<T>>();
+    readonly dateTimeChange = output<NgxDateTimeInputEvent<T>>();
 
     /** Emits when the value changes: on typing, or a value confirmed in the picker */
-    readonly dateTimeInput = output<OwlDateTimeInputEvent<T>>();
+    readonly dateTimeInput = output<NgxDateTimeInputEvent<T>>();
 
     /** Emits when the value changes, from typing or from the code. The picker follows it. */
     readonly valueChange = new Subject<T | (T | null)[] | null>();
@@ -134,51 +135,73 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     /** The values in use of the range modes */
     readonly currentValues = this._values.asReadonly();
 
+    private readonly locale = adapterLocale(this.dateTimeAdapter);
+
     /**
-     * The minimum and maximum dates of strictFormat: the format has a 4-digit year from 1000 to 9999.
-     * The picker must not give a date that cannot be typed, and a typed date out of them is not parsed.
+     * The first and the last date and time that the format of the input shows and reads back, from the adapter:
+     * 1000–9999 for a 4-digit year. Nulls for a format that takes any year, as the one of a time.
      */
-    private readonly strictMin = this.dateTimeAdapter.createDate(1000, 0, 1, 0, 0, 0);
-    private readonly strictMax = this.dateTimeAdapter.createDate(9999, 11, 31, 23, 59, 59);
+    private readonly formatRange = computed<[NgxDateTimeFields | null, NgxDateTimeFields | null]>(() => {
+        this.locale();
+        const years = this.dateTimeAdapter.getYearRange(this.ngxDateTime().formatString());
+        return years
+            ? [createFields(years[0], 0, 1), createFields(years[1], 11, 31, 23, 59, 59)]
+            : [null, null];
+    });
 
-    /** The minimum valid date: the min input, with strictFormat year 1000 by default. */
-    readonly minDate = computed(() => this.min() ?? (this.strictFormat() ? this.strictMin : null));
+    /** The value in use: the dates that the input makes of the bounds of the format take its form */
+    private readonly editedValue = computed(() => this.currentValue() ?? this.currentValues().find(date => date !== null) ?? null);
 
-    /** The maximum valid date: the max input, with strictFormat year 9999 by default. */
-    readonly maxDate = computed(() => this.max() ?? (this.strictFormat() ? this.strictMax : null));
+    /**
+     * The minimum valid date and time on the clock: the first one the format of the input shows and reads back,
+     * or the min input when it is after that one. The min only narrows what the format takes.
+     * They stay the date and time on the clock: a date of the adapter may lack a part of them.
+     * @docs-private
+     */
+    readonly minFields = computed(() => {
+        const min = this.min();
+        const [first] = this.formatRange();
+        const fields = min === null ? null : this.dateTimeAdapter.toFields(min);
+        return first !== null && (fields === null || compareFields(fields, first) < 0) ? first : fields;
+    });
 
-    readonly ariaOwns = computed(() => {
-        const picker = this.owlDateTime();
+    /**
+     * The maximum valid date and time on the clock: the last one the format of the input shows and reads back,
+     * or the max input when it is before that one.
+     * @docs-private
+     */
+    readonly maxFields = computed(() => {
+        const max = this.max();
+        const [, last] = this.formatRange();
+        const fields = max === null ? null : this.dateTimeAdapter.toFields(max);
+        return last !== null && (fields === null || compareFields(fields, last) > 0) ? last : fields;
+    });
+
+    /** The minimum valid date: the min input, or the first date that the format of the input shows and reads back */
+    readonly minDate = computed(() => this.boundDate(this.min(), this.minFields()));
+
+    /** The maximum valid date: the max input, or the last date that the format of the input shows and reads back */
+    readonly maxDate = computed(() => this.boundDate(this.max(), this.maxFields()));
+
+    protected readonly ariaOwns = computed(() => {
+        const picker = this.ngxDateTime();
         return picker.isOpen() ? picker.id : null;
     });
 
-    readonly minIso8601 = computed(() => {
-        const min = this.minDate();
-        return min === null ? null : this.dateTimeAdapter.toIso8601(min);
+    protected readonly minIso8601 = computed(() => {
+        const min = this.minFields();
+        return min === null ? null : toIsoString(min);
     });
 
-    readonly maxIso8601 = computed(() => {
-        const max = this.maxDate();
-        return max === null ? null : this.dateTimeAdapter.toIso8601(max);
+    protected readonly maxIso8601 = computed(() => {
+        const max = this.maxFields();
+        return max === null ? null : toIsoString(max);
     });
-
-    /** The picker of the input */
-    get dtPicker(): OwlDateTime<T> {
-        return this.owlDateTime();
-    }
-
-    get isInSingleMode(): boolean {
-        return this.selectMode() === 'single';
-    }
-
-    get isInRangeMode(): boolean {
-        return this.selectMode() !== 'single';
-    }
 
     private dtPickerSub: Subscription = Subscription.EMPTY;
 
     /** The picker the input is registered in */
-    private registeredPicker?: OwlDateTime<T>;
+    private registeredPicker?: NgxDateTime<T>;
 
     private lastValueValid = true;
 
@@ -192,123 +215,65 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
             return null;
         }
 
-        return this.lastValueValid ? null : { owlDateTimeParse: { text } };
+        return this.lastValueValid ? null : { ngxDateTimeParse: { text } };
     }
 
-    private minValidator: ValidatorFn = (
-        control: AbstractControl
-    ): ValidationErrors | null => {
-        const min = this.minDate();
-        if (this.isInSingleMode) {
-            const controlValue = this.toDate(control.value);
-            return min === null ||
-                controlValue === null ||
-                this.dateTimeAdapter.compare(min, controlValue) <= 0
-                ? null
-                : { owlDateTimeMin: { min, actual: controlValue } };
-        } else if (this.isInRangeMode && control.value) {
-            const controlValueFrom = this.toDate(control.value[0]);
-            const controlValueTo = this.toDate(control.value[1]);
-            return min === null ||
-                controlValueFrom === null ||
-                controlValueTo === null ||
-                this.dateTimeAdapter.compare(min, controlValueFrom) <= 0
-                ? null
-                : {
-                      owlDateTimeMin: {
-                          min,
-                          actual: [controlValueFrom, controlValueTo]
-                      }
-                  };
-        }
-        return null;
-    }
-
-    private maxValidator: ValidatorFn = (
-        control: AbstractControl
-    ): ValidationErrors | null => {
-        const max = this.maxDate();
-        if (this.isInSingleMode) {
-            const controlValue = this.toDate(control.value);
-            return max === null ||
-                controlValue === null ||
-                this.dateTimeAdapter.compare(max, controlValue) >= 0
-                ? null
-                : { owlDateTimeMax: { max, actual: controlValue } };
-        } else if (this.isInRangeMode && control.value) {
-            const controlValueFrom = this.toDate(control.value[0]);
-            const controlValueTo = this.toDate(control.value[1]);
-            return max === null ||
-                controlValueFrom === null ||
-                controlValueTo === null ||
-                this.dateTimeAdapter.compare(max, controlValueTo) >= 0
-                ? null
-                : {
-                      owlDateTimeMax: {
-                          max,
-                          actual: [controlValueFrom, controlValueTo]
-                      }
-                  };
-        }
-        return null;
-    }
-
-    private filterValidator: ValidatorFn = (
-        control: AbstractControl
-    ): ValidationErrors | null => {
-        const filter = this.owlDateTimeFilter();
-        const controlValue = this.toDate(control.value);
-        return !filter || controlValue === null || filter(controlValue)
+    /** The value, or the 'from' of a range that has both ends, is not before the min */
+    private minValidator: ValidatorFn = control => {
+        const min = this.minFields();
+        const dates = this.controlDates(control);
+        const [from, to = from] = dates;
+        return min === null || from === null || to === null || compareFields(min, this.dateTimeAdapter.toFields(from)) <= 0
             ? null
-            : { owlDateTimeFilter: true };
-    }
+            : { ngxDateTimeMin: { min: this.minDate(), actual: dates.length > 1 ? dates : from } };
+    };
+
+    /** The value, or the 'to' of a range that has both ends, is not after the max */
+    private maxValidator: ValidatorFn = control => {
+        const max = this.maxFields();
+        const dates = this.controlDates(control);
+        const [from, to = from] = dates;
+        return max === null || from === null || to === null || compareFields(max, this.dateTimeAdapter.toFields(to)) >= 0
+            ? null
+            : { ngxDateTimeMax: { max: this.maxDate(), actual: dates.length > 1 ? dates : to } };
+    };
+
+    /** Single mode: the date passes the filter */
+    private filterValidator: ValidatorFn = control => {
+        if (this.selectMode() !== 'single') {
+            return null;
+        }
+        const filter = this.ngxDateTimeFilter();
+        const controlValue = this.toDate(control.value);
+        return !filter || controlValue === null || filter(controlValue) ? null : { ngxDateTimeFilter: true };
+    };
 
     /** Range modes: the 'from' is not after the 'to' */
-    private rangeValidator: ValidatorFn = (
-        control: AbstractControl
-    ): ValidationErrors | null => {
-        if (this.isInSingleMode || !control.value) {
-            return null;
-        }
-
-        const controlValueFrom = this.toDate(control.value[0]);
-        const controlValueTo = this.toDate(control.value[1]);
-
-        return controlValueFrom === null ||
-            controlValueTo === null ||
-            this.dateTimeAdapter.compare(controlValueFrom, controlValueTo) <= 0
-            ? null
-            : { owlDateTimeRange: true };
-    }
+    private rangeValidator: ValidatorFn = control => {
+        const [from, to = from] = this.controlDates(control);
+        return from === null || to === null || this.compare(from, to) <= 0 ? null : { ngxDateTimeRange: true };
+    };
 
     /** Range modes with required: both the 'from' and the 'to' are there */
-    private requiredRangeValidator: ValidatorFn = (
-        control: AbstractControl
-    ): ValidationErrors | null => {
-        if (this.isInSingleMode || !control.value || !this.required()) {
+    private requiredRangeValidator: ValidatorFn = control => {
+        if (this.selectMode() === 'single' || !control.value || !this.required()) {
             return null;
         }
+        const dates = this.controlDates(control);
+        return dates.includes(null) ? { ngxRequiredDateTimeRange: dates } : null;
+    };
 
-        const controlValueFrom = this.toDate(control.value[0]);
-        const controlValueTo = this.toDate(control.value[1]);
-
-        return controlValueFrom === null || controlValueTo === null
-            ? { owlRequiredDateTimeRange: [controlValueFrom, controlValueTo] }
-            : null;
-    }
-
-    private validator: ValidatorFn | null = Validators.compose([
+    // Validators.compose gives null only for no validators
+    private validator = Validators.compose([
         this.parseValidator,
         this.minValidator,
         this.maxValidator,
         this.filterValidator,
         this.rangeValidator,
         this.requiredRangeValidator
-    ]);
+    ]) as ValidatorFn;
 
     constructor() {
-        const locale = adapterLocale(this.dateTimeAdapter);
-
         // The value and values inputs set the value in use
         effect(() => {
             const value = this.value();
@@ -325,8 +290,8 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
         // The text follows the format: the type of the picker, its seconds and the locale
         effect(() => {
-            this.owlDateTime().formatString();
-            locale();
+            this.ngxDateTime().formatString();
+            this.locale();
             untracked(() => this.formatNativeInputValue());
         });
 
@@ -335,9 +300,9 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         let validated = false;
         effect(() => {
             this.required();
-            this.minDate();
-            this.maxDate();
-            this.owlDateTimeFilter();
+            this.minFields();
+            this.maxFields();
+            this.ngxDateTimeFilter();
             this.selectMode();
             if (validated) {
                 untracked(() => this.validatorOnChange?.());
@@ -357,7 +322,7 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     }
 
     ngOnInit(): void {
-        const picker = this.owlDateTime();
+        const picker = this.ngxDateTime();
         picker.registerInput(this);
         this.registeredPicker = picker;
 
@@ -383,10 +348,10 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     }
 
     writeValue(value: unknown): void {
-        if (this.isInSingleMode) {
+        if (this.selectMode() === 'single') {
             this.setValue(value);
         } else {
-            this.setValues(value as unknown[] | null);
+            this.setValues(value);
         }
     }
 
@@ -403,7 +368,7 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     }
 
     validate(control: AbstractControl): ValidationErrors | null {
-        return this.validator ? this.validator(control) : null;
+        return this.validator(control);
     }
 
     registerOnValidatorChange(fn: () => void): void {
@@ -413,7 +378,7 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     /** Alt + the down arrow opens the picker */
     protected handleKeydownOnHost(event: KeyboardEvent): void {
         if (event.altKey && event.key === 'ArrowDown') {
-            this.dtPicker.open();
+            this.ngxDateTime().open();
             event.preventDefault();
         }
     }
@@ -439,104 +404,71 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     }
 
     protected handleChangeOnHost(): void {
-        this.dateTimeChange.emit(this.createEvent(this.isInSingleMode ? this._value() : this._values()));
+        this.dateTimeChange.emit(
+            this.createEvent(this.selectMode() === 'single' ? this._value() : this._values())
+        );
     }
 
     /** Writes the value as text into the input element */
-    formatNativeInputValue(): void {
-        const formatString = this.dtPicker.formatString();
-        const format = (date: T | null) => (date === null ? '' : this.dateTimeAdapter.format(date, formatString));
-        let text: string | null = '';
-
-        if (this.isInSingleMode) {
-            text = format(this._value());
-        } else {
-            if (this._values().length > 0) {
-                const [from, to] = this.rangeEnds();
-                const fromFormatted = format(from);
-                const toFormatted = format(to);
-
-                switch (this.selectMode()) {
-                    case 'range':
-                        text = !fromFormatted && !toFormatted
-                            ? null
-                            : fromFormatted + ' ' + this.rangeSeparator() + ' ' + toFormatted;
-                        break;
-                    case 'rangeFrom':
-                        text = fromFormatted;
-                        break;
-                    case 'rangeTo':
-                        text = toFormatted;
-                        break;
-                }
-            }
-        }
+    private formatNativeInputValue(): void {
+        const adapter = this.dateTimeAdapter;
+        const formatString = this.ngxDateTime().formatString();
+        const format = (date: T | null) =>
+            date === null ? '' : adapter.format(adapter.toFields(date), formatString);
+        const [from, to] = this.rangeEnds().map(format);
+        const text = {
+            single: format(this._value()),
+            range: from || to ? `${from} ${this.rangeSeparator()} ${to}` : '',
+            rangeFrom: from,
+            rangeTo: to
+        }[this.selectMode()];
 
         this.renderer.setProperty(this.elementRef.nativeElement, 'value', text);
     }
 
     /** Set the value of the single mode from the code: the value input, the form or the picker */
     private setValue(value: unknown): void {
-        const date = this.dateTimeAdapter.deserialize(value);
-        this.lastValueValid = date === null || this.dateTimeAdapter.isValid(date);
-        const validDate = this.dateTimeAdapter.getValidDateOrNull(date);
+        const date = this.toDate(value);
+        // A value that is not a date is no date: the input is empty
+        this.lastValueValid = date !== null || value === null || value === undefined || value === '';
         const oldDate = this._value();
-        this._value.set(validDate);
+        this._value.set(date);
         this.formatNativeInputValue();
 
-        if (!this.dateTimeAdapter.isEqual(oldDate, validDate)) {
-            this.valueChange.next(validDate);
+        if (oldDate === null || date === null || this.compare(oldDate, date) !== 0) {
+            this.valueChange.next(date);
         }
     }
 
     /** Set the values of the range modes from the code: the values input, the form or the picker */
-    private setValues(values: unknown[] | null | undefined): void {
-        // The values are valid dates or null: there is no text that is not a date
-        this._values.set(values && values.length > 0 ? values.map(v => this.toDate(v)) : []);
+    private setValues(values: unknown): void {
+        // The values are valid dates or null: there is no text that is not a date.
+        // A value that is not an array is an empty range
+        this._values.set(Array.isArray(values) ? values.map(this.toDate) : []);
         this.lastValueValid = true;
 
         this.formatNativeInputValue();
         this.valueChange.next(this._values());
     }
 
-    private createEvent(value: T | (T | null)[] | null): OwlDateTimeInputEvent<T> {
+    private createEvent(value: T | (T | null)[] | null): NgxDateTimeInputEvent<T> {
         return { source: this, value, input: this.elementRef.nativeElement };
     }
 
     /**
-     * Parse the typed text with the adapter.
-     * With strictFormat, the text is parsed by the display format of the picker,
-     * unless the adapter has no strict parsing. A year out of 1000–9999 is a typo then: 1/1/0999 is not parsed.
-     * @param current the value the text replaces, the timer takes its date
+     * Reads the typed text with the adapter, by the format the input shows the value in: the date, or null.
+     * The text is valid when it is a date or empty.
+     * @param current the value the text replaces, a typed time takes its date
      */
-    private parseInputText(text: string, current: T | null): T | null {
-        if (this.strictFormat()) {
-            const adapter = this.dateTimeAdapter;
-            const result = adapter.parseStrict(text, this.dtPicker.formatString(), current);
-            if (result !== undefined) {
-                const outOfYears = result !== null && adapter.isValid(result) &&
-                    (adapter.compare(result, this.strictMin) < 0 || adapter.compare(result, this.strictMax) > 0);
-                return outOfYears ? adapter.invalid() : result;
-            }
+    private parseInputText(text: string, current: T | null): { date: T | null; valid: boolean } {
+        if (!text) {
+            return { date: null, valid: true };
         }
 
-        const input = this.dtPicker.pickerType() === 'timer'
-            ? this.convertTimeStringToDateTimeString(text, current)
-            : text;
-
-        return this.dateTimeAdapter.parse(input, this.dateTimeFormats.parseInput);
-    }
-
-    /** The text of a timer picker is a time: the adapter parses it after the date it belongs to */
-    private convertTimeStringToDateTimeString(
-        timeString: string,
-        dateTime: T | null
-    ): string | null {
-        if (!timeString) {
-            return null;
-        }
-        const date = dateTime ?? this.dateTimeAdapter.now();
-        return this.dateTimeAdapter.format(date, this.dateTimeFormats.datePickerInput) + ' ' + timeString;
+        const adapter = this.dateTimeAdapter;
+        const base = current === null ? currentFields(adapter) : adapter.toFields(current);
+        const fields = adapter.parse(text, this.ngxDateTime().formatString(), base);
+        return fields ? { date: dateOfFields(adapter, fields, current), valid: true } : { date: null, valid: false };
     }
 
     /**
@@ -577,90 +509,94 @@ export class OwlDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
     /** Returns whether the model got the value */
     private changeInputInSingleMode(inputValue: string): boolean {
-        inputValue = (inputValue || '').trim();
-
-        let result = this.parseInputText(inputValue, this._value());
-        this.lastValueValid = result === null || this.dateTimeAdapter.isValid(result);
-        result = this.dateTimeAdapter.getValidDateOrNull(result);
+        const { date: result, valid } = this.parseInputText(inputValue.trim(), this._value());
+        this.lastValueValid = valid;
 
         // The same date is not emitted again. A text that gives no date is: the model gets null
-        if (!this.isSameValue(result, this._value()) || result === null) {
-            this._value.set(result);
-            this.valueChange.next(result);
-            this.onModelChange?.(result);
-            this.dateTimeInput.emit(this.createEvent(result));
-            return true;
+        if (result !== null && this.isSameValue(result, this._value())) {
+            return false;
         }
-        return false;
+        return this.changeTypedValue(result);
     }
 
     /** Returns whether the model got the value */
     private changeInputInRangeFromToMode(inputValue: string): boolean {
-        inputValue = (inputValue || '').trim();
-
         const selectMode = this.selectMode();
         const [from, to] = this.rangeEnds();
         const originalValue = selectMode === 'rangeFrom' ? from : to;
 
-        let result = this.parseInputText(inputValue, originalValue);
-        this.lastValueValid = result === null || this.dateTimeAdapter.isValid(result);
-        result = this.dateTimeAdapter.getValidDateOrNull(result);
+        const { date: result, valid } = this.parseInputText(inputValue.trim(), originalValue);
+        this.lastValueValid = valid;
 
         // The same date is not emitted again
-        if (
-            result !== null &&
-            this.isSameValue(result, originalValue)
-        ) {
+        if (result !== null && this.isSameValue(result, originalValue)) {
             return false;
         }
-
-        const newValues = selectMode === 'rangeFrom' ? [result, to] : [from, result];
-        this._values.set(newValues);
-        this.valueChange.next(newValues);
-        this.onModelChange?.(newValues);
-        this.dateTimeInput.emit(this.createEvent(newValues));
-        return true;
+        return this.changeTypedValue(selectMode === 'rangeFrom' ? [result, to] : [from, result]);
     }
 
     /** Returns whether the model got the values */
     private changeInputInRangeMode(inputValue: string): boolean {
-        const [fromString, toString] = this.splitRangeText(inputValue || '');
+        const [fromString, toString] = this.splitRangeText(inputValue);
         const [oldFrom, oldTo] = this.rangeEnds();
 
-        let from = this.parseInputText(fromString, oldFrom);
-        let to = this.parseInputText(toString, oldTo);
-        this.lastValueValid =
-            (from === null || this.dateTimeAdapter.isValid(from)) &&
-            (to === null || this.dateTimeAdapter.isValid(to));
-        from = this.dateTimeAdapter.getValidDateOrNull(from);
-        to = this.dateTimeAdapter.getValidDateOrNull(to);
+        const { date: from, valid: fromValid } = this.parseInputText(fromString, oldFrom);
+        const { date: to, valid: toValid } = this.parseInputText(toString, oldTo);
+        this.lastValueValid = fromValid && toValid;
 
         // The same dates are not emitted again. A text that gives no dates is: the model gets nulls
-        if (
-            !this.isSameValue(from, oldFrom) ||
-            !this.isSameValue(to, oldTo) ||
-            (from === null && to === null)
-        ) {
-            const newValues = [from, to];
-            this._values.set(newValues);
-            this.valueChange.next(newValues);
-            this.onModelChange?.(newValues);
-            this.dateTimeInput.emit(this.createEvent(newValues));
-            return true;
+        if (this.isSameValue(from, oldFrom) && this.isSameValue(to, oldTo) && (from !== null || to !== null)) {
+            return false;
         }
-        return false;
+        return this.changeTypedValue([from, to]);
+    }
+
+    /** The typed value goes to the picker, to the model and to dateTimeInput. Returns true: the model got it */
+    private changeTypedValue(value: T | (T | null)[] | null): true {
+        if (Array.isArray(value)) {
+            this._values.set(value);
+        } else {
+            this._value.set(value);
+        }
+        this.valueChange.next(value);
+        this.onModelChange?.(value);
+        this.dateTimeInput.emit(this.createEvent(value));
+        return true;
+    }
+
+    /**
+     * The dates of the control: the value in the single mode, the 'from' and the 'to' in the range modes.
+     * A value of the range modes that is not an array is an empty range.
+     * The validators take the date of the single mode as both ends: `[from, to = from]`.
+     */
+    private controlDates(control: AbstractControl): (T | null)[] {
+        const value: unknown = control.value;
+        if (this.selectMode() === 'single') {
+            return [this.toDate(value)];
+        }
+        return Array.isArray(value) ? [this.toDate(value[0]), this.toDate(value[1])] : [null, null];
+    }
+
+    /** The bound as a date: the min or the max input itself, otherwise a date of the format bound in the form of the value */
+    private boundDate(input: T | null, fields: NgxDateTimeFields | null): T | null {
+        if (fields === null || (input !== null && isSameFields(this.dateTimeAdapter.toFields(input), fields))) {
+            return input;
+        }
+        return this.dateTimeAdapter.fromFields(fields, this.editedValue());
     }
 
     private isSameValue(first: T | null, second: T | null): boolean {
-        if (first === null || second === null) {
-            return first === second;
-        }
-        return this.dateTimeAdapter.compare(first, second) === 0;
+        const fieldsOf = (date: T | null) => (date === null ? null : this.dateTimeAdapter.toFields(date));
+        return isSameFields(fieldsOf(first), fieldsOf(second));
+    }
+
+    /** Compares the dates by their date and time on the clock: 1 if the first is after the second, -1 if before */
+    private compare(first: T, second: T): number {
+        return compareFields(this.dateTimeAdapter.toFields(first), this.dateTimeAdapter.toFields(second));
     }
 
     /** The 'from' and the 'to' of the range modes: null for an end that is not there, as in an empty range */
     private rangeEnds(): [T | null, T | null] {
-        const [from = null, to = null] = this._values();
-        return [from, to];
+        return rangeEnds(this._values());
     }
 }

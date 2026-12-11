@@ -1,5 +1,5 @@
-import { OwlDateTime } from './date-time';
-import { OwlDateTimeIntl } from './date-time-intl';
+import { NgxDateTime } from './date-time';
+import { NgxDateTimeIntl } from './date-time-intl';
 import { ComponentFixture, inject, TestBed } from '@angular/core/testing';
 import {
     Component,
@@ -10,10 +10,12 @@ import {
     viewChild,
     signal
 } from '@angular/core';
-import { OwlDateTimeInput } from './date-time-input';
+import { NgxDateTimeInput } from './date-time-input';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { OverlayContainer } from '@angular/cdk/overlay';
-import { provideOwlNativeDateTime } from './adapter/provide-native-date-time';
+import { Dir, Direction } from '@angular/cdk/bidi';
+import { toLocalFields } from './adapters/native-date/native-date-adapter';
+import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
 import {
     createKeyboardEvent,
     DEC,
@@ -22,22 +24,22 @@ import {
     dispatchKeyboardEvent,
     dispatchMouseEvent,
     FEB,
+    fields,
     JAN,
     JUL,
     JUN,
     mockAnimations,
     nextEmission,
-    OWL_DATE_TIME_IMPORTS
+    NGX_DATE_TIME_IMPORTS
 } from '../../test-helpers';
 import { By } from '@angular/platform-browser';
-import { OwlDateTimeContainer } from './date-time-container';
-import { OwlDateTimeTrigger } from './date-time-trigger';
-import { DateView, DateViewType, PickerMode, PickerType, SelectMode } from './date-time-base';
+import { NgxDateTimeContainer } from './date-time-container';
+import { NgxDateTimeTrigger } from './date-time-trigger';
+import { NgxCalendarView, NgxPickerMode, NgxPickerType, NgxSelectMode } from './date-time-base';
 
-describe('OwlDateTime', () => {
+describe('NgxDateTime', () => {
     const SUPPORTS_INTL = typeof Intl !== 'undefined';
 
-    // Creates a test component fixture.
     function createComponent<C>(
         component: Type<C>,
         adapterProviders: Provider[] = [],
@@ -60,7 +62,7 @@ describe('OwlDateTime', () => {
         container.ngOnDestroy();
     }));
 
-    describe('with provideOwlNativeDateTime', () => {
+    describe('with provideNgxNativeDateAdapter', () => {
         describe('standard DateTimePicker', () => {
             let fixture: ComponentFixture<StandardDateTimePicker>;
             let testComponent: StandardDateTimePicker;
@@ -68,7 +70,7 @@ describe('OwlDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(StandardDateTimePicker, [
-                    provideOwlNativeDateTime()
+                    provideNgxNativeDateAdapter()
                 ]);
                 fixture.detectChanges();
                 testComponent = fixture.componentInstance;
@@ -90,15 +92,27 @@ describe('OwlDateTime', () => {
 
             it('should open popup when pickerMode is "popup"', () => {
                 expect(
-                    document.querySelector('.cdk-overlay-pane.owl-dt-popup')
+                    document.querySelector('.cdk-overlay-pane.ngx-dt-popup')
                 ).toBeNull();
 
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
 
                 expect(
-                    document.querySelector('.cdk-overlay-pane.owl-dt-popup')
+                    document.querySelector('.cdk-overlay-pane.ngx-dt-popup')
                 ).not.toBeNull();
+            });
+
+            it('should make the popup a modal dialog with the label of the picker', () => {
+                testComponent.dateTimePicker().open();
+                fixture.detectChanges();
+
+                const container = document.querySelector('ngx-date-time-container')!;
+                expect(container.getAttribute('role')).toBe('dialog');
+                expect(container.getAttribute('aria-modal')).toBe('true');
+                expect(container.getAttribute('aria-label')).toBe('Date and time picker');
+                expect(container.querySelectorAll('.cdk-focus-trap-anchor[tabindex]')).toHaveLength(2);
+                expect(fixture.nativeElement.querySelector('input').getAttribute('aria-haspopup')).toBe('dialog');
             });
 
             it('should open dialog when pickerMode is "dialog"', () => {
@@ -107,7 +121,7 @@ describe('OwlDateTime', () => {
 
                 expect(
                     document.querySelector(
-                        '.owl-dt-dialog cdk-dialog-container'
+                        '.ngx-dt-dialog cdk-dialog-container'
                     )
                 ).toBeNull();
 
@@ -116,7 +130,7 @@ describe('OwlDateTime', () => {
 
                 expect(
                     document.querySelector(
-                        '.owl-dt-dialog cdk-dialog-container'
+                        '.ngx-dt-dialog cdk-dialog-container'
                     )
                 ).not.toBeNull();
             });
@@ -127,14 +141,14 @@ describe('OwlDateTime', () => {
                 await fixture.whenStable();
 
                 expect(
-                    document.querySelector('.owl-dt-container')
+                    document.querySelector('.ngx-dt-container')
                 ).not.toBeNull();
 
                 testComponent.opened.set(false);
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                expect(document.querySelector('.owl-dt-container')).toBeNull();
+                expect(document.querySelector('.ngx-dt-container')).toBeNull();
             });
 
             it('should NOT open dateTimePicker if it is disabled', () => {
@@ -143,7 +157,7 @@ describe('OwlDateTime', () => {
 
                 expect(document.querySelector('.cdk-overlay-pane')).toBeNull();
                 expect(
-                    document.querySelector('owl-date-time-container')
+                    document.querySelector('ngx-date-time-container')
                 ).toBeNull();
 
                 testComponent.dateTimePicker().open();
@@ -151,7 +165,7 @@ describe('OwlDateTime', () => {
 
                 expect(document.querySelector('.cdk-overlay-pane')).toBeNull();
                 expect(
-                    document.querySelector('owl-date-time-container')
+                    document.querySelector('ngx-date-time-container')
                 ).toBeNull();
             });
 
@@ -185,7 +199,7 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                expect(popup!.querySelector('owl-date-time-container')).toBeNull();
+                expect(popup!.querySelector('ngx-date-time-container')).toBeNull();
                 expect(testComponent.dateTimePicker().isOpen()).toBe(false);
             });
 
@@ -194,12 +208,12 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                const intl = TestBed.inject(OwlDateTimeIntl);
+                const intl = TestBed.inject(NgxDateTimeIntl);
                 intl.labels.update(labels => ({ ...labels, cancelBtnLabel: 'Annuler', setBtnLabel: 'Valider' }));
                 fixture.detectChanges();
 
                 const buttons = Array.from(
-                    document.querySelectorAll('.cdk-overlay-pane .owl-dt-container-control-button')
+                    document.querySelectorAll('.cdk-overlay-pane .ngx-dt-container-control-button')
                 ).map(button => button.textContent.trim());
                 expect(buttons).toEqual(['Annuler', 'Valider']);
             });
@@ -252,12 +266,12 @@ describe('OwlDateTime', () => {
                 );
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(OwlDateTimeContainer)
+                    By.directive(NgxDateTimeContainer)
                 );
                 containerElement = containerDebugElement.nativeElement;
 
                 const btns = containerElement.querySelectorAll(
-                    '.owl-dt-container-control-button'
+                    '.ngx-dt-container-control-button'
                 );
                 dispatchMouseEvent(btns[0], 'click'); // 'Cancel' button
                 fixture.detectChanges();
@@ -277,7 +291,7 @@ describe('OwlDateTime', () => {
                 );
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(OwlDateTimeContainer)
+                    By.directive(NgxDateTimeContainer)
                 );
                 containerElement = containerDebugElement.nativeElement;
 
@@ -288,7 +302,7 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
 
                 const btns = containerElement.querySelectorAll(
-                    '.owl-dt-container-control-button'
+                    '.ngx-dt-container-control-button'
                 );
                 dispatchMouseEvent(btns[0], 'click'); // 'Cancel' button
                 fixture.detectChanges();
@@ -311,15 +325,15 @@ describe('OwlDateTime', () => {
                 );
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(OwlDateTimeContainer)
+                    By.directive(NgxDateTimeContainer)
                 );
                 containerElement = containerDebugElement.nativeElement;
                 expect(
                     containerDebugElement.componentInstance.pickerMoment()
-                ).toEqual(new Date(2020, JAN, 1));
+                ).toEqual(fields(2020, JAN, 1));
 
                 const btns = containerElement.querySelectorAll(
-                    '.owl-dt-container-control-button'
+                    '.ngx-dt-container-control-button'
                 );
                 dispatchMouseEvent(btns[1], 'click'); // 'Set' button
                 fixture.detectChanges();
@@ -342,12 +356,12 @@ describe('OwlDateTime', () => {
                 );
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(OwlDateTimeContainer)
+                    By.directive(NgxDateTimeContainer)
                 );
                 containerElement = containerDebugElement.nativeElement;
                 expect(
                     containerDebugElement.componentInstance.pickerMoment()
-                ).toEqual(new Date(2020, JAN, 1));
+                ).toEqual(fields(2020, JAN, 1));
 
                 const monthCell = containerElement.querySelector(
                     '[aria-label="January 2, 2020"]'
@@ -356,7 +370,7 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
 
                 const btns = containerElement.querySelectorAll(
-                    '.owl-dt-container-control-button'
+                    '.ngx-dt-container-control-button'
                 );
                 dispatchMouseEvent(btns[1], 'click'); // 'Set' button
                 fixture.detectChanges();
@@ -376,7 +390,7 @@ describe('OwlDateTime', () => {
                 );
             });
 
-            it('input should aria-owns owl-date-time-container after opened in popup mode', async () => {
+            it('input should aria-owns ngx-date-time-container after opened in popup mode', async () => {
                 const inputEl = fixture.debugElement.query(By.css('input'))
                     .nativeElement;
                 expect(inputEl.getAttribute('aria-owns')).toBeNull();
@@ -392,11 +406,11 @@ describe('OwlDateTime', () => {
                 const ownedElement = document.getElementById(ownedElementId);
                 expect(ownedElement).not.toBeNull();
                 expect((ownedElement as Element).tagName.toLowerCase()).toBe(
-                    'owl-date-time-container'
+                    'ngx-date-time-container'
                 );
             });
 
-            it('input should aria-owns owl-date-time-container after opened in dialog mode', async () => {
+            it('input should aria-owns ngx-date-time-container after opened in dialog mode', async () => {
                 testComponent.pickerMode.set('dialog');
                 fixture.detectChanges();
 
@@ -415,7 +429,7 @@ describe('OwlDateTime', () => {
                 const ownedElement = document.getElementById(ownedElementId);
                 expect(ownedElement).not.toBeNull();
                 expect((ownedElement as Element).tagName.toLowerCase()).toBe(
-                    'owl-date-time-container'
+                    'ngx-date-time-container'
                 );
             });
 
@@ -437,7 +451,7 @@ describe('OwlDateTime', () => {
 
             describe('with only calendar', () => {
                 beforeEach(() => {
-                    testComponent.pickerType.set('calendar');
+                    testComponent.pickerType.set('date');
                     fixture.detectChanges();
                 });
 
@@ -458,11 +472,11 @@ describe('OwlDateTime', () => {
                     );
 
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(OwlDateTimeContainer)
+                        By.directive(NgxDateTimeContainer)
                     );
                     containerElement = containerDebugElement.nativeElement;
                     const btns = containerElement.querySelectorAll(
-                        '.owl-dt-container-control-button'
+                        '.ngx-dt-container-control-button'
                     );
 
                     expect(btns.length).toBe(0);
@@ -477,12 +491,12 @@ describe('OwlDateTime', () => {
                     );
 
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(OwlDateTimeContainer)
+                        By.directive(NgxDateTimeContainer)
                     );
                     containerElement = containerDebugElement.nativeElement;
                     expect(
                         containerDebugElement.componentInstance.pickerMoment()
-                    ).toEqual(new Date(2020, JAN, 1));
+                    ).toEqual(fields(2020, JAN, 1));
 
                     const dateCell = containerElement.querySelector(
                         '[aria-label="January 2, 2020"]'
@@ -509,15 +523,15 @@ describe('OwlDateTime', () => {
                         );
 
                         const containerDebugElement = fixture.debugElement.query(
-                            By.directive(OwlDateTimeContainer)
+                            By.directive(NgxDateTimeContainer)
                         );
                         containerElement = containerDebugElement.nativeElement;
                         expect(
                             containerDebugElement.componentInstance.pickerMoment()
-                        ).toEqual(new Date(2020, JAN, 1));
+                        ).toEqual(fields(2020, JAN, 1));
 
                         const calendarBodyEl = containerElement.querySelector(
-                            '.owl-dt-calendar-body'
+                            '.ngx-dt-calendar-body'
                         );
 
                         dispatchKeyboardEvent(
@@ -548,12 +562,12 @@ describe('OwlDateTime', () => {
                     );
 
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(OwlDateTimeContainer)
+                        By.directive(NgxDateTimeContainer)
                     );
                     containerElement = containerDebugElement.nativeElement;
                     expect(
                         containerDebugElement.componentInstance.pickerMoment()
-                    ).toEqual(new Date(2020, JAN, 1));
+                    ).toEqual(fields(2020, JAN, 1));
                     expect(testComponent.dateTimePicker().selected()).toEqual(
                         new Date(2020, JAN, 1)
                     );
@@ -576,7 +590,7 @@ describe('OwlDateTime', () => {
 
             describe('with only timer', () => {
                 beforeEach(() => {
-                    testComponent.pickerType.set('timer');
+                    testComponent.pickerType.set('time');
                     fixture.detectChanges();
                 });
 
@@ -597,11 +611,11 @@ describe('OwlDateTime', () => {
                     );
 
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(OwlDateTimeContainer)
+                        By.directive(NgxDateTimeContainer)
                     );
                     containerElement = containerDebugElement.nativeElement;
                     const btns = containerElement.querySelectorAll(
-                        '.owl-dt-container-control-button'
+                        '.ngx-dt-container-control-button'
                     );
 
                     expect(btns.length).toBe(2);
@@ -616,7 +630,7 @@ describe('OwlDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(RangeDateTimePicker, [
-                    provideOwlNativeDateTime()
+                    provideNgxNativeDateAdapter()
                 ]);
                 fixture.detectChanges();
                 testComponent = fixture.componentInstance;
@@ -641,7 +655,7 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(OwlDateTimeContainer)
+                    By.directive(NgxDateTimeContainer)
                 );
                 expect(
                     containerDebugElement.componentInstance.activeSelectedIndex()
@@ -659,7 +673,7 @@ describe('OwlDateTime', () => {
                 expect(testComponent.dateTimePicker().selecteds().length).toBe(0);
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(OwlDateTimeContainer)
+                    By.directive(NgxDateTimeContainer)
                 );
                 containerElement = containerDebugElement.nativeElement;
 
@@ -688,7 +702,7 @@ describe('OwlDateTime', () => {
                 expect(testComponent.dateTimePicker().selecteds().length).toBe(2);
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(OwlDateTimeContainer)
+                    By.directive(NgxDateTimeContainer)
                 );
                 containerElement = containerDebugElement.nativeElement;
 
@@ -721,7 +735,7 @@ describe('OwlDateTime', () => {
                     expect(testComponent.dateTimePicker().selecteds().length).toBe(2);
 
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(OwlDateTimeContainer)
+                        By.directive(NgxDateTimeContainer)
                     );
                     containerElement = containerDebugElement.nativeElement;
 
@@ -753,7 +767,7 @@ describe('OwlDateTime', () => {
                 expect(testComponent.dateTimePicker().selecteds().length).toBe(2);
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(OwlDateTimeContainer)
+                    By.directive(NgxDateTimeContainer)
                 );
                 containerElement = containerDebugElement.nativeElement;
 
@@ -783,10 +797,10 @@ describe('OwlDateTime', () => {
                 await fixture.whenStable();
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(OwlDateTimeContainer)
+                    By.directive(NgxDateTimeContainer)
                 );
                 containerElement = containerDebugElement.nativeElement;
-                const timeCells = containerElement.querySelectorAll<HTMLInputElement>('.owl-dt-timer-input');
+                const timeCells = containerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
 
                 expect(timeCells[0].value).toEqual('09');
                 expect(timeCells[1].value).toEqual('33');
@@ -802,7 +816,7 @@ describe('OwlDateTime', () => {
                 await fixture.whenStable();
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(OwlDateTimeContainer)
+                    By.directive(NgxDateTimeContainer)
                 );
                 containerElement = containerDebugElement.nativeElement;
                 const dateCell = containerElement.querySelector(
@@ -812,8 +826,8 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                const timeCells = containerElement.querySelectorAll<HTMLInputElement>('.owl-dt-timer-input');
-                const meridiem = containerElement.querySelector('.owl-dt-timer-hour12-box');
+                const timeCells = containerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
+                const meridiem = containerElement.querySelector('.ngx-dt-timer-hour12-box');
 
                 // The 12-hour clock of en-US
                 expect(timeCells[0].value).toEqual('10');
@@ -827,7 +841,7 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(OwlDateTimeContainer)
+                    By.directive(NgxDateTimeContainer)
                 );
                 containerElement = containerDebugElement.nativeElement;
                 const dateCell = containerElement.querySelector(
@@ -837,7 +851,7 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                const timeInput = containerElement.querySelectorAll<HTMLInputElement>('.owl-dt-timer-input');
+                const timeInput = containerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
 
                 expect(timeInput[0].value).toEqual('09');
                 expect(timeInput[1].value).toEqual('33');
@@ -849,12 +863,12 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(OwlDateTimeContainer)
+                    By.directive(NgxDateTimeContainer)
                 );
                 containerElement = containerDebugElement.nativeElement;
 
                 const infoRow = containerElement.querySelector(
-                    '.owl-dt-container-info'
+                    '.ngx-dt-container-info'
                 );
 
                 expect(infoRow).toBeTruthy();
@@ -865,12 +879,12 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(OwlDateTimeContainer)
+                    By.directive(NgxDateTimeContainer)
                 );
                 containerElement = containerDebugElement.nativeElement;
 
                 const radioBtns = containerElement.querySelectorAll(
-                    '.owl-dt-container-range'
+                    '.ngx-dt-container-range'
                 );
 
                 for (let i = 0; i < radioBtns.length; i++) {
@@ -887,7 +901,7 @@ describe('OwlDateTime', () => {
 
             describe('with only calendar', () => {
                 beforeEach(() => {
-                    testComponent.pickerType.set('calendar');
+                    testComponent.pickerType.set('date');
                     fixture.detectChanges();
                 });
 
@@ -912,7 +926,7 @@ describe('OwlDateTime', () => {
                     );
 
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(OwlDateTimeContainer)
+                        By.directive(NgxDateTimeContainer)
                     );
                     containerElement = containerDebugElement.nativeElement;
 
@@ -942,7 +956,7 @@ describe('OwlDateTime', () => {
                         );
 
                         const containerDebugElement = fixture.debugElement.query(
-                            By.directive(OwlDateTimeContainer)
+                            By.directive(NgxDateTimeContainer)
                         );
                         containerElement = containerDebugElement.nativeElement;
 
@@ -973,7 +987,7 @@ describe('OwlDateTime', () => {
         describe('DateTimePicker with too many inputs', () => {
             it('should throw when multiple inputs registered', async () => {
                 const fixture = createComponent(MultiInputDateTimePicker, [
-                    provideOwlNativeDateTime()
+                    provideNgxNativeDateAdapter()
                 ]);
                 expect(() => fixture.detectChanges()).toThrow();
             });
@@ -985,7 +999,7 @@ describe('OwlDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(NoInputDateTimePicker, [
-                    provideOwlNativeDateTime()
+                    provideNgxNativeDateAdapter()
                 ]);
                 fixture.detectChanges();
 
@@ -1014,7 +1028,7 @@ describe('OwlDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithStartAt, [
-                    provideOwlNativeDateTime()
+                    provideNgxNativeDateAdapter()
                 ]);
                 fixture.detectChanges();
 
@@ -1041,7 +1055,7 @@ describe('OwlDateTime', () => {
 
             beforeEach(() => {
                 fixture = createComponent(DateTimePickerWithStartView, [
-                    provideOwlNativeDateTime()
+                    provideNgxNativeDateAdapter()
                 ]);
                 fixture.detectChanges();
 
@@ -1055,7 +1069,7 @@ describe('OwlDateTime', () => {
 
             describe('set to year', () => {
                 beforeEach(() => {
-                    testComponent.startView.set(DateView.YEAR);
+                    testComponent.startView.set(NgxCalendarView.YEAR);
                     fixture.detectChanges();
                 });
 
@@ -1064,11 +1078,11 @@ describe('OwlDateTime', () => {
                     fixture.detectChanges();
 
                     containerDebugElement = fixture.debugElement.query(
-                        By.directive(OwlDateTimeContainer)
+                        By.directive(NgxDateTimeContainer)
                     );
                     containerElement = containerDebugElement.nativeElement;
                     const yearTable = containerElement.querySelector(
-                        'table.owl-dt-calendar-year-table'
+                        'table.ngx-dt-calendar-year-table'
                     );
                     expect(yearTable).toBeTruthy();
                 });
@@ -1082,11 +1096,11 @@ describe('OwlDateTime', () => {
                     fixture.detectChanges();
 
                     containerDebugElement = fixture.debugElement.query(
-                        By.directive(OwlDateTimeContainer)
+                        By.directive(NgxDateTimeContainer)
                     );
                     containerElement = containerDebugElement.nativeElement;
                     const cells = containerElement.querySelectorAll(
-                        '.owl-dt-calendar-cell'
+                        '.ngx-dt-calendar-cell'
                     );
 
                     dispatchMouseEvent(cells[0], 'click');
@@ -1099,7 +1113,7 @@ describe('OwlDateTime', () => {
 
             describe('set to multi-years', () => {
                 beforeEach(() => {
-                    testComponent.startView.set(DateView.MULTI_YEARS);
+                    testComponent.startView.set(NgxCalendarView.MULTI_YEAR);
                     fixture.detectChanges();
                 });
 
@@ -1108,11 +1122,11 @@ describe('OwlDateTime', () => {
                     fixture.detectChanges();
 
                     containerDebugElement = fixture.debugElement.query(
-                        By.directive(OwlDateTimeContainer)
+                        By.directive(NgxDateTimeContainer)
                     );
                     containerElement = containerDebugElement.nativeElement;
                     const multiYearTable = containerElement.querySelector(
-                        'table.owl-dt-calendar-multi-year-table'
+                        'table.ngx-dt-calendar-multi-year-table'
                     );
                     expect(multiYearTable).toBeTruthy();
                 });
@@ -1126,11 +1140,11 @@ describe('OwlDateTime', () => {
                     fixture.detectChanges();
 
                     containerDebugElement = fixture.debugElement.query(
-                        By.directive(OwlDateTimeContainer)
+                        By.directive(NgxDateTimeContainer)
                     );
                     containerElement = containerDebugElement.nativeElement;
                     const cells = containerElement.querySelectorAll(
-                        '.owl-dt-calendar-cell'
+                        '.ngx-dt-calendar-cell'
                     );
 
                     dispatchMouseEvent(cells[0], 'click');
@@ -1148,7 +1162,7 @@ describe('OwlDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithNgModel, [
-                    provideOwlNativeDateTime()
+                    provideNgxNativeDateAdapter()
                 ]);
                 fixture.detectChanges();
                 fixture.whenStable().then(() => {
@@ -1205,7 +1219,7 @@ describe('OwlDateTime', () => {
 
                 expect(inputEl.classList).toContain('ng-pristine');
 
-                inputEl.value = '2001-01-01';
+                inputEl.value = '1/1/2001, 12:00 AM';
                 dispatchFakeEvent(inputEl, 'input');
                 fixture.detectChanges();
 
@@ -1416,11 +1430,9 @@ describe('OwlDateTime', () => {
 
                     const newSelectedFrom = new Date(2017, JAN, 2);
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(OwlDateTimeContainer)
+                        By.directive(NgxDateTimeContainer)
                     );
-                    containerDebugElement.componentInstance.dateSelected(
-                        newSelectedFrom
-                    );
+                    containerDebugElement.componentInstance.dateSelected(toLocalFields(newSelectedFrom));
                     fixture.detectChanges();
                     await fixture.whenStable();
                     testComponent.dateTimePicker().confirmSelect();
@@ -1458,11 +1470,9 @@ describe('OwlDateTime', () => {
 
                     const newSelectedFrom = new Date(2017, JAN, 4);
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(OwlDateTimeContainer)
+                        By.directive(NgxDateTimeContainer)
                     );
-                    containerDebugElement.componentInstance.dateSelected(
-                        newSelectedFrom
-                    );
+                    containerDebugElement.componentInstance.dateSelected(toLocalFields(newSelectedFrom));
                     fixture.detectChanges();
                     await fixture.whenStable();
                     testComponent.dateTimePicker().confirmSelect();
@@ -1538,11 +1548,9 @@ describe('OwlDateTime', () => {
 
                     const newSelectedTo = new Date(2017, JAN, 4);
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(OwlDateTimeContainer)
+                        By.directive(NgxDateTimeContainer)
                     );
-                    containerDebugElement.componentInstance.dateSelected(
-                        newSelectedTo
-                    );
+                    containerDebugElement.componentInstance.dateSelected(toLocalFields(newSelectedTo));
                     fixture.detectChanges();
                     await fixture.whenStable();
                     testComponent.dateTimePicker().confirmSelect();
@@ -1580,11 +1588,9 @@ describe('OwlDateTime', () => {
 
                     const newSelectedTo = new Date(2017, JAN, 1);
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(OwlDateTimeContainer)
+                        By.directive(NgxDateTimeContainer)
                     );
-                    containerDebugElement.componentInstance.dateSelected(
-                        newSelectedTo
-                    );
+                    containerDebugElement.componentInstance.dateSelected(toLocalFields(newSelectedTo));
                     fixture.detectChanges();
                     await fixture.whenStable();
                     testComponent.dateTimePicker().confirmSelect();
@@ -1616,7 +1622,7 @@ describe('OwlDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithFormControl, [
-                    provideOwlNativeDateTime()
+                    provideNgxNativeDateAdapter()
                 ]);
                 fixture.detectChanges();
 
@@ -1685,7 +1691,7 @@ describe('OwlDateTime', () => {
 
         describe('DateTimePicker with a FormControl disabled from the start', () => {
             it('should keep the input that is its own trigger disabled', () => {
-                const fixture = createComponent(DateTimePickerWithFormControl, [provideOwlNativeDateTime()]);
+                const fixture = createComponent(DateTimePickerWithFormControl, [provideNgxNativeDateAdapter()]);
                 fixture.componentInstance.formControl.disable();
                 fixture.detectChanges();
 
@@ -1693,13 +1699,13 @@ describe('OwlDateTime', () => {
             });
         });
 
-        describe('DateTimePicker with owlDateTimeTrigger', () => {
+        describe('DateTimePicker with ngxDateTimeTrigger', () => {
             let fixture: ComponentFixture<DateTimePickerWithTrigger>;
             let testComponent: DateTimePickerWithTrigger;
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithTrigger, [
-                    provideOwlNativeDateTime()
+                    provideNgxNativeDateAdapter()
                 ]);
                 fixture.detectChanges();
 
@@ -1714,7 +1720,7 @@ describe('OwlDateTime', () => {
 
             it('should open the picker when trigger clicked', () => {
                 expect(
-                    document.querySelector('owl-date-time-container')
+                    document.querySelector('ngx-date-time-container')
                 ).toBeNull();
 
                 const toggle = fixture.debugElement.query(By.css('button'));
@@ -1722,8 +1728,29 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
 
                 expect(
-                    document.querySelector('owl-date-time-container')
+                    document.querySelector('ngx-date-time-container')
                 ).not.toBeNull();
+            });
+
+            it('should tell that the trigger opens a dialog, and whether the picker is open', async () => {
+                const triggers: HTMLElement[] = fixture.debugElement
+                    .queryAll(By.directive(NgxDateTimeTrigger))
+                    .map(trigger => trigger.nativeElement);
+                const expanded = () => triggers.map(trigger => trigger.getAttribute('aria-expanded'));
+
+                expect(triggers.map(trigger => trigger.localName)).toEqual(['button', 'span']);
+                expect(triggers.map(trigger => trigger.getAttribute('aria-haspopup'))).toEqual(['dialog', 'dialog']);
+                expect(expanded()).toEqual(['false', 'false']);
+
+                testComponent.dateTimePicker().open();
+                fixture.detectChanges();
+                await fixture.whenStable();
+                expect(expanded()).toEqual(['true', 'true']);
+
+                testComponent.dateTimePicker().close();
+                fixture.detectChanges();
+                await fixture.whenStable();
+                expect(expanded()).toEqual(['false', 'false']);
             });
 
             it('should not open the picker when trigger clicked if dateTimePicker is disabled', () => {
@@ -1732,17 +1759,17 @@ describe('OwlDateTime', () => {
                 const toggle = fixture.debugElement.query(By.css('button'))
                     .nativeElement;
 
-                expect(toggle.classList).toContain('owl-dt-trigger-disabled');
+                expect(toggle.classList).toContain('ngx-dt-trigger-disabled');
                 expect(toggle.hasAttribute('disabled')).toBe(true);
                 expect(
-                    document.querySelector('owl-date-time-container')
+                    document.querySelector('ngx-date-time-container')
                 ).toBeNull();
 
                 dispatchMouseEvent(toggle, 'click');
                 fixture.detectChanges();
 
                 expect(
-                    document.querySelector('owl-date-time-container')
+                    document.querySelector('ngx-date-time-container')
                 ).toBeNull();
             });
 
@@ -1754,28 +1781,28 @@ describe('OwlDateTime', () => {
                 const toggle = fixture.debugElement.query(By.css('button'))
                     .nativeElement;
 
-                expect(toggle.classList).toContain('owl-dt-trigger-disabled');
+                expect(toggle.classList).toContain('ngx-dt-trigger-disabled');
                 expect(toggle.hasAttribute('disabled')).toBe(true);
                 expect(
-                    document.querySelector('owl-date-time-container')
+                    document.querySelector('ngx-date-time-container')
                 ).toBeNull();
 
                 dispatchMouseEvent(toggle, 'click');
                 fixture.detectChanges();
 
                 expect(
-                    document.querySelector('owl-date-time-container')
+                    document.querySelector('ngx-date-time-container')
                 ).toBeNull();
             });
         });
 
-        describe('DateTimePicker with a disabled owlDateTimeTrigger', () => {
+        describe('DateTimePicker with a disabled ngxDateTimeTrigger', () => {
             let fixture: ComponentFixture<DateTimePickerWithTrigger>;
             let testComponent: DateTimePickerWithTrigger;
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithTrigger, [
-                    provideOwlNativeDateTime()
+                    provideNgxNativeDateAdapter()
                 ]);
                 fixture.detectChanges();
 
@@ -1795,14 +1822,14 @@ describe('OwlDateTime', () => {
                 const span = fixture.debugElement.query(By.css('span')).nativeElement;
 
                 expect(testComponent.dateTimePicker().isDisabled()).toBe(false);
-                expect(button.classList).toContain('owl-dt-trigger-disabled');
+                expect(button.classList).toContain('ngx-dt-trigger-disabled');
                 expect(button.hasAttribute('disabled')).toBe(true);
 
                 dispatchMouseEvent(button, 'click');
                 dispatchMouseEvent(span, 'click');
                 fixture.detectChanges();
 
-                expect(document.querySelector('owl-date-time-container')).toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).toBeNull();
             });
 
             it('should mark a disabled trigger that is not a button with aria-disabled', () => {
@@ -1828,7 +1855,7 @@ describe('OwlDateTime', () => {
                 dispatchMouseEvent(button, 'click');
                 fixture.detectChanges();
 
-                expect(document.querySelector('owl-date-time-container')).not.toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).not.toBeNull();
             });
         });
 
@@ -1843,7 +1870,7 @@ describe('OwlDateTime', () => {
             beforeEach(async () => {
                 fixture = createComponent(
                     DateTimePickerWithMinAndMaxValidation,
-                    [provideOwlNativeDateTime()]
+                    [provideNgxNativeDateAdapter()]
                 );
                 fixture.detectChanges();
 
@@ -1943,12 +1970,12 @@ describe('OwlDateTime', () => {
                 await fixture.whenStable();
                 fixture.detectChanges();
                 const calendarDebugElement = fixture.debugElement.query(
-                    By.directive(OwlDateTimeContainer)
+                    By.directive(NgxDateTimeContainer)
                 );
                 const calendarElement = calendarDebugElement.nativeElement;
 
                 const decreaseHourBtn = calendarElement.querySelector(
-                    '[aria-label="Minus a hour"]'
+                    '[aria-label="Minus an hour"]'
                 );
                 const decreaseMinuteBtn = calendarElement.querySelector(
                     '[aria-label="Minus a minute"]'
@@ -1972,12 +1999,12 @@ describe('OwlDateTime', () => {
                 await fixture.whenStable();
                 fixture.detectChanges();
                 const calendarDebugElement = fixture.debugElement.query(
-                    By.directive(OwlDateTimeContainer)
+                    By.directive(NgxDateTimeContainer)
                 );
                 const calendarElement = calendarDebugElement.nativeElement;
 
                 const increaseHourBtn = calendarElement.querySelector(
-                    '[aria-label="Add a hour"]'
+                    '[aria-label="Add an hour"]'
                 );
                 const increaseMinuteBtn = calendarElement.querySelector(
                     '[aria-label="Add a minute"]'
@@ -1997,7 +2024,7 @@ describe('OwlDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithFilterValidation, [
-                    provideOwlNativeDateTime()
+                    provideNgxNativeDateAdapter()
                 ]);
                 fixture.detectChanges();
                 testComponent = fixture.componentInstance;
@@ -2031,6 +2058,18 @@ describe('OwlDateTime', () => {
                 ).not.toContain('ng-invalid');
             });
 
+            it('should leave the aria-expanded of an input that is its own trigger alone', async () => {
+                const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
+
+                testComponent.dateTimePicker().open();
+                fixture.detectChanges();
+                await fixture.whenStable();
+
+                expect(testComponent.dateTimePicker().isOpen()).toBe(true);
+                expect(input.getAttribute('aria-haspopup')).toBe('dialog');
+                expect(input.hasAttribute('aria-expanded')).toBe(false);
+            });
+
             it('should disable filtered calendar cells', async () => {
                 testComponent.date.set(new Date(2017, JAN, 3));
                 fixture.detectChanges();
@@ -2043,7 +2082,7 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
 
                 expect(
-                    document.querySelector('owl-date-time-container')
+                    document.querySelector('ngx-date-time-container')
                 ).not.toBeNull();
 
                 const cellOne = document.querySelector(
@@ -2054,10 +2093,10 @@ describe('OwlDateTime', () => {
                 );
 
                 expect(cellOne!.classList).toContain(
-                    'owl-dt-calendar-cell-disabled'
+                    'ngx-dt-calendar-cell-disabled'
                 );
                 expect(cellTwo!.classList).not.toContain(
-                    'owl-dt-calendar-cell-disabled'
+                    'ngx-dt-calendar-cell-disabled'
                 );
             });
         });
@@ -2072,7 +2111,7 @@ describe('OwlDateTime', () => {
             beforeEach(async () => {
                 fixture = createComponent(
                     DateTimePickerWithChangeAndInputEvents,
-                    [provideOwlNativeDateTime()]
+                    [provideNgxNativeDateAdapter()]
                 );
                 fixture.detectChanges();
                 testComponent = fixture.componentInstance;
@@ -2097,7 +2136,7 @@ describe('OwlDateTime', () => {
                     testComponent.handleDateTimeInput
                 ).not.toHaveBeenCalled();
 
-                inputEl.value = '2001-01-01';
+                inputEl.value = '1/1/2001, 12:00:00 AM';
                 dispatchFakeEvent(inputEl, 'input');
                 fixture.detectChanges();
 
@@ -2144,11 +2183,11 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
 
                 expect(
-                    document.querySelector('owl-date-time-container')
+                    document.querySelector('ngx-date-time-container')
                 ).not.toBeNull();
 
                 const cells = document.querySelectorAll(
-                    '.owl-dt-calendar-cell'
+                    '.ngx-dt-calendar-cell'
                 );
                 dispatchMouseEvent(cells[0], 'click');
                 fixture.detectChanges();
@@ -2178,11 +2217,11 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
 
                 expect(
-                    document.querySelector('owl-date-time-container')
+                    document.querySelector('ngx-date-time-container')
                 ).not.toBeNull();
 
                 const increaseHourBtn = document.querySelector(
-                    '[aria-label="Add a hour"]'
+                    '[aria-label="Add an hour"]'
                 );
                 dispatchMouseEvent(increaseHourBtn, 'click');
                 fixture.detectChanges();
@@ -2196,7 +2235,7 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
 
                 const decreaseHourBtn = document.querySelector(
-                    '[aria-label="Minus a hour"]'
+                    '[aria-label="Minus an hour"]'
                 );
                 dispatchMouseEvent(decreaseHourBtn, 'click');
                 fixture.detectChanges();
@@ -2230,7 +2269,7 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
 
                 expect(
-                    document.querySelector('owl-date-time-container')
+                    document.querySelector('ngx-date-time-container')
                 ).not.toBeNull();
 
                 const increaseMinuteBtn = document.querySelector(
@@ -2282,7 +2321,7 @@ describe('OwlDateTime', () => {
                 fixture.detectChanges();
 
                 expect(
-                    document.querySelector('owl-date-time-container')
+                    document.querySelector('ngx-date-time-container')
                 ).not.toBeNull();
 
                 const increaseSecondBtn = document.querySelector(
@@ -2325,7 +2364,7 @@ describe('OwlDateTime', () => {
                     testComponent.handleDateTimeInput
                 ).not.toHaveBeenCalled();
 
-                inputEl.value = '12/12/2012';
+                inputEl.value = '12/12/2012, 12:00:00 AM';
                 dispatchFakeEvent(inputEl, 'input');
                 fixture.detectChanges();
 
@@ -2347,7 +2386,7 @@ describe('OwlDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithISOStrings, [
-                    provideOwlNativeDateTime()
+                    provideNgxNativeDateAdapter()
                 ]);
                 fixture.detectChanges();
                 testComponent = fixture.componentInstance;
@@ -2379,11 +2418,52 @@ describe('OwlDateTime', () => {
             });
         });
 
+
+        describe('DateTimePicker in a right-to-left place', () => {
+            let fixture: ComponentFixture<RightToLeftDateTimePicker>;
+
+            beforeEach(() => {
+                fixture = createComponent(RightToLeftDateTimePicker, [provideNgxNativeDateAdapter()]);
+                fixture.detectChanges();
+            });
+
+            afterEach(() => {
+                fixture.componentInstance.dateTimePicker().close();
+                fixture.detectChanges();
+            });
+
+            /** The direction of the open picker: the overlay puts it on an element around the pane */
+            function pickerDirection(): string | null {
+                return document.querySelector('.ngx-dt-container')!.closest('[dir]')!.getAttribute('dir');
+            }
+
+            it('should open the popup right to left', () => {
+                fixture.componentInstance.dateTimePicker().open();
+                fixture.detectChanges();
+                expect(pickerDirection()).toBe('rtl');
+            });
+
+            it('should open the dialog right to left', () => {
+                fixture.componentInstance.pickerMode.set('dialog');
+                fixture.detectChanges();
+                fixture.componentInstance.dateTimePicker().open();
+                fixture.detectChanges();
+                expect(pickerDirection()).toBe('rtl');
+            });
+
+            it('should open left to right in a left-to-right place', () => {
+                fixture.componentInstance.direction.set('ltr');
+                fixture.detectChanges();
+                fixture.componentInstance.dateTimePicker().open();
+                fixture.detectChanges();
+                expect(pickerDirection()).toBe('ltr');
+            });
+        });
         describe('popup DateTimePicker with a panel class', () => {
             it('should take the panel class of each opening', async () => {
                 TestBed.configureTestingModule({
                     imports: [DateTimePickerWithPanelClass],
-                    providers: [provideOwlNativeDateTime()]
+                    providers: [provideNgxNativeDateAdapter()]
                 });
                 const fixture = TestBed.createComponent(DateTimePickerWithPanelClass);
                 fixture.detectChanges();
@@ -2418,7 +2498,7 @@ describe('OwlDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithEvents, [
-                    provideOwlNativeDateTime()
+                    provideNgxNativeDateAdapter()
                 ]);
                 fixture.detectChanges();
                 testComponent = fixture.componentInstance;
@@ -2464,7 +2544,7 @@ describe('OwlDateTime', () => {
                 expect(testComponent.beforeCloseSpy).toHaveBeenCalledTimes(1);
                 expect(testComponent.closedSpy).toHaveBeenCalledTimes(1);
                 expect(picker.isOpen()).toBe(false);
-                expect(document.querySelector('owl-date-time-container')).toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).toBeNull();
             });
 
             it('should give the selected value to afterPickerClosed, null when there is none', async () => {
@@ -2484,7 +2564,7 @@ describe('OwlDateTime', () => {
 
     describe('DateTimePicker that opens on focus', () => {
         it('should give the focus back to the input and stay closed', async () => {
-            const fixture = createComponent(DateTimePickerOpenOnFocus, [provideOwlNativeDateTime()]);
+            const fixture = createComponent(DateTimePickerOpenOnFocus, [provideNgxNativeDateAdapter()]);
             fixture.detectChanges();
             const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
             const picker = fixture.componentInstance.dateTimePicker();
@@ -2510,7 +2590,7 @@ describe('OwlDateTime', () => {
 
         beforeEach(() => {
             animations = mockAnimations();
-            fixture = createComponent(DateTimePickerWithEvents, [provideOwlNativeDateTime()], [], [], true);
+            fixture = createComponent(DateTimePickerWithEvents, [provideNgxNativeDateAdapter()], [], [], true);
             fixture.detectChanges();
             testComponent = fixture.componentInstance;
         });
@@ -2549,13 +2629,13 @@ describe('OwlDateTime', () => {
             // The container is still there while it fades out
             expect(testComponent.beforeCloseSpy).toHaveBeenCalledTimes(1);
             expect(testComponent.closedSpy).not.toHaveBeenCalled();
-            expect(document.querySelector('.cdk-overlay-pane owl-date-time-container')).not.toBeNull();
+            expect(document.querySelector('.cdk-overlay-pane ngx-date-time-container')).not.toBeNull();
             expect(picker.closing).toBe(true);
 
             animations.finish();
             await closed;
 
-            expect(document.querySelector('.cdk-overlay-pane owl-date-time-container')).toBeNull();
+            expect(document.querySelector('.cdk-overlay-pane ngx-date-time-container')).toBeNull();
             expect(picker.isOpen()).toBe(false);
             expect(testComponent.beforeCloseSpy).toHaveBeenCalledTimes(1);
         });
@@ -2576,7 +2656,7 @@ describe('OwlDateTime', () => {
             expect(testComponent.closedSpy).toHaveBeenCalledTimes(1);
             expect(picker.closing).toBe(false);
             expect(picker.opening).toBe(true);
-            expect(document.querySelectorAll('.cdk-overlay-pane owl-date-time-container')).toHaveLength(1);
+            expect(document.querySelectorAll('.cdk-overlay-pane ngx-date-time-container')).toHaveLength(1);
 
             // The end of the old leave animation does not close the new picker
             const openedAgain = nextEmission(picker.afterPickerOpen);
@@ -2587,7 +2667,7 @@ describe('OwlDateTime', () => {
 
             expect(picker.isOpen()).toBe(true);
             expect(testComponent.closedSpy).toHaveBeenCalledTimes(1);
-            expect(document.querySelector('.cdk-overlay-pane owl-date-time-container')).not.toBeNull();
+            expect(document.querySelector('.cdk-overlay-pane ngx-date-time-container')).not.toBeNull();
         });
 
         it('should close while it is opening', async () => {
@@ -2602,7 +2682,7 @@ describe('OwlDateTime', () => {
             animations.finish();
             await closed;
 
-            expect(document.querySelector('.cdk-overlay-pane owl-date-time-container')).toBeNull();
+            expect(document.querySelector('.cdk-overlay-pane ngx-date-time-container')).toBeNull();
             expect(picker.isOpen()).toBe(false);
             expect(picker.opening).toBe(false);
             expect(testComponent.openedSpy).not.toHaveBeenCalled();
@@ -2617,20 +2697,20 @@ describe('OwlDateTime', () => {
         });
     });
 
-    describe('with missing DateTimeAdapter and OWL_DATE_TIME_FORMATS', () => {
+    describe('with missing DateTimeAdapter and NGX_DATE_TIME_FORMATS', () => {
         it('should throw when created', () => {
             expect(() => createComponent(StandardDateTimePicker)).toThrow(
-                /OwlDateTimePicker: No provider found for .*/
+                /NgxDateTimePicker: No provider found for .*/
             );
         });
     });
 });
 
 @Component({
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [owlDateTime]="dt" [value]="date()">
-        <owl-date-time [opened]="opened()"
+        <input [ngxDateTime]="dt" [value]="date()">
+        <ngx-date-time [opened]="opened()"
                        [disabled]="disabled()"
                        [pickerType]="pickerType()"
                        [pickerMode]="pickerMode()" #dt />
@@ -2638,142 +2718,142 @@ describe('OwlDateTime', () => {
 })
 class StandardDateTimePicker {
     readonly date = signal<Date | null>(new Date(2020, JAN, 1));
-    readonly pickerType = signal<PickerType>('both');
-    readonly pickerMode = signal<PickerMode>('popup');
+    readonly pickerType = signal<NgxPickerType>('dateTime');
+    readonly pickerMode = signal<NgxPickerMode>('popup');
     readonly opened = signal(false);
     readonly disabled = signal(false);
-    readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
-    readonly dateTimePickerInput = viewChild.required(OwlDateTimeInput);
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
+    readonly dateTimePickerInput = viewChild.required(NgxDateTimeInput);
 }
 
 @Component({
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [owlDateTime]="dt" [selectMode]="selectMode()" [values]="dates()">
-        <owl-date-time [startAt]="startAt()" [endAt]="endAt()"
+        <input [ngxDateTime]="dt" [selectMode]="selectMode()" [values]="dates()">
+        <ngx-date-time [startAt]="startAt()" [endAt]="endAt()"
                        [pickerType]="pickerType()" #dt />
     `
 })
 class RangeDateTimePicker {
     readonly dates = signal<(Date | null)[] | null>([new Date(2020, JAN, 1), new Date(2020, FEB, 1)]);
-    readonly selectMode = signal<SelectMode>('range');
-    readonly pickerType = signal<PickerType>('both');
+    readonly selectMode = signal<NgxSelectMode>('range');
+    readonly pickerType = signal<NgxPickerType>('dateTime');
     readonly startAt = signal(new Date(2020, JAN, 1));
     readonly endAt = signal(new Date(2020, JAN, 2));
-    readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
-    readonly dateTimePickerInput = viewChild.required(OwlDateTimeInput);
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
+    readonly dateTimePickerInput = viewChild.required(NgxDateTimeInput);
 }
 
 @Component({
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [owlDateTime]="dt">
-        <input [owlDateTime]="dt">
-        <owl-date-time #dt />
+        <input [ngxDateTime]="dt">
+        <input [ngxDateTime]="dt">
+        <ngx-date-time #dt />
     `
 })
 class MultiInputDateTimePicker { }
 
 @Component({
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <owl-date-time #dt />
+        <ngx-date-time #dt />
     `
 })
 class NoInputDateTimePicker {
-    readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
 }
 
 @Component({
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [owlDateTime]="dt" [value]="date()">
-        <owl-date-time #dt [startAt]="startDate()" />
+        <input [ngxDateTime]="dt" [value]="date()">
+        <ngx-date-time #dt [startAt]="startDate()" />
     `
 })
 class DateTimePickerWithStartAt {
     readonly date = signal(new Date(2020, JAN, 1));
     readonly startDate = signal(new Date(2010, JAN, 1));
-    readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
 }
 
 @Component({
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [owlDateTime]="dt" [value]="date()">
-        <owl-date-time #dt [startView]="startView()"
+        <input [ngxDateTime]="dt" [value]="date()">
+        <ngx-date-time #dt [startView]="startView()"
                        (monthSelected)="onMonthSelection()"
                        (yearSelected)="onYearSelection()" />
     `
 })
 class DateTimePickerWithStartView {
     readonly date = signal(new Date(2020, JAN, 1));
-    readonly startView = signal<DateViewType>('month');
-    readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
+    readonly startView = signal<NgxCalendarView>('month');
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
 
     readonly onMonthSelection = vi.fn();
     readonly onYearSelection = vi.fn();
 }
 
 @Component({
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [(ngModel)]="moment" [selectMode]="selectMode()" [owlDateTime]="dt">
-        <owl-date-time #dt />
+        <input [(ngModel)]="moment" [selectMode]="selectMode()" [ngxDateTime]="dt">
+        <ngx-date-time #dt />
     `
 })
 class DateTimePickerWithNgModel {
     readonly moment = signal<(Date | null)[] | Date | null>(null);
-    readonly selectMode = signal<SelectMode>('single');
-    readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
-    readonly dateTimePickerInput = viewChild.required(OwlDateTimeInput);
+    readonly selectMode = signal<NgxSelectMode>('single');
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
+    readonly dateTimePickerInput = viewChild.required(NgxDateTimeInput);
 }
 
 @Component({
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
         <input [formControl]="formControl"
-               [owlDateTime]="dt"
-               [owlDateTimeTrigger]="dt">
-        <owl-date-time #dt />
+               [ngxDateTime]="dt"
+               [ngxDateTimeTrigger]="dt">
+        <ngx-date-time #dt />
     `
 })
 class DateTimePickerWithFormControl {
     readonly formControl = new FormControl<Date | null>(null);
-    readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
-    readonly dateTimePickerInput = viewChild.required(OwlDateTimeInput);
-    readonly dateTimePickerToggle = viewChild.required(OwlDateTimeTrigger);
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
+    readonly dateTimePickerInput = viewChild.required(NgxDateTimeInput);
+    readonly dateTimePickerToggle = viewChild.required(NgxDateTimeTrigger);
 }
 
 @Component({
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [owlDateTime]="dt">
-        <button [owlDateTimeTrigger]="dt" [disabled]="triggerDisabled()">Icon</button>
-        <span [owlDateTimeTrigger]="dt" [disabled]="triggerDisabled()">Icon</span>
-        <owl-date-time [disabled]="disabled()" #dt />
+        <input [ngxDateTime]="dt">
+        <button [ngxDateTimeTrigger]="dt" [disabled]="triggerDisabled()">Icon</button>
+        <span [ngxDateTimeTrigger]="dt" [disabled]="triggerDisabled()">Icon</span>
+        <ngx-date-time [disabled]="disabled()" #dt />
     `
 })
 class DateTimePickerWithTrigger {
     readonly disabled = signal<boolean | undefined>(undefined);
     readonly triggerDisabled = signal<boolean | undefined>(undefined);
-    readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
-    readonly dateTimePickerInput = viewChild.required(OwlDateTimeInput);
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
+    readonly dateTimePickerInput = viewChild.required(NgxDateTimeInput);
 }
 
 @Component({
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
         <input [(ngModel)]="date" [min]="min()" [max]="max()"
-               [owlDateTime]="dt"
-               [owlDateTimeTrigger]="dt">
-        <owl-date-time [showSecondsTimer]="true" #dt />
+               [ngxDateTime]="dt"
+               [ngxDateTimeTrigger]="dt">
+        <ngx-date-time [showSecondsTimer]="true" #dt />
     `
 })
 class DateTimePickerWithMinAndMaxValidation {
-    readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
-    readonly dateTimePickerInput = viewChild.required(OwlDateTimeInput);
-    readonly dateTimePickerToggle = viewChild.required(OwlDateTimeTrigger);
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
+    readonly dateTimePickerInput = viewChild.required(NgxDateTimeInput);
+    readonly dateTimePickerToggle = viewChild.required(NgxDateTimeTrigger);
 
     readonly date = signal<Date | null>(null);
     readonly min = signal<Date | null>(null);
@@ -2781,39 +2861,39 @@ class DateTimePickerWithMinAndMaxValidation {
 }
 
 @Component({
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
         <input [(ngModel)]="date"
-               [owlDateTimeFilter]="filter"
-               [owlDateTime]="dt"
-               [owlDateTimeTrigger]="dt">
-        <owl-date-time [showSecondsTimer]="true" #dt />
+               [ngxDateTimeFilter]="filter"
+               [ngxDateTime]="dt"
+               [ngxDateTimeTrigger]="dt">
+        <ngx-date-time [showSecondsTimer]="true" #dt />
     `
 })
 class DateTimePickerWithFilterValidation {
-    readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
-    readonly dateTimePickerInput = viewChild.required(OwlDateTimeInput);
-    readonly dateTimePickerToggle = viewChild.required(OwlDateTimeTrigger);
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
+    readonly dateTimePickerInput = viewChild.required(NgxDateTimeInput);
+    readonly dateTimePickerToggle = viewChild.required(NgxDateTimeTrigger);
     readonly date = signal<Date | null>(null);
     readonly filter = (date: Date | null) => !!date && date.getDate() !== 1;
 }
 
 @Component({
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [owlDateTime]="dt"
-               [owlDateTimeTrigger]="dt"
+        <input [ngxDateTime]="dt"
+               [ngxDateTimeTrigger]="dt"
                (change)="handleChange()"
                (input)="handleInput()"
                (dateTimeChange)="handleDateTimeChange()"
                (dateTimeInput)="handleDateTimeInput()">
-        <owl-date-time [showSecondsTimer]="true" #dt />
+        <ngx-date-time [showSecondsTimer]="true" #dt />
     `
 })
 class DateTimePickerWithChangeAndInputEvents {
-    readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
-    readonly dateTimePickerInput = viewChild.required(OwlDateTimeInput);
-    readonly dateTimePickerToggle = viewChild.required(OwlDateTimeTrigger);
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
+    readonly dateTimePickerInput = viewChild.required(NgxDateTimeInput);
+    readonly dateTimePickerToggle = viewChild.required(NgxDateTimeTrigger);
 
     readonly handleChange = vi.fn();
     readonly handleInput = vi.fn();
@@ -2822,10 +2902,10 @@ class DateTimePickerWithChangeAndInputEvents {
 }
 
 @Component({
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-    <input [owlDateTime]="dt" [(ngModel)]="value" [min]="min()" [max]="max()">
-    <owl-date-time #dt [startAt]="startAt()" />
+    <input [ngxDateTime]="dt" [(ngModel)]="value" [min]="min()" [max]="max()">
+    <ngx-date-time #dt [startAt]="startAt()" />
   `
 })
 class DateTimePickerWithISOStrings {
@@ -2833,15 +2913,15 @@ class DateTimePickerWithISOStrings {
     readonly min = signal(new Date(2017, JAN, 1).toISOString());
     readonly max = signal(new Date(2017, DEC, 31).toISOString());
     readonly startAt = signal(new Date(2017, JUL, 1).toISOString());
-    readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
-    readonly dateTimePickerInput = viewChild.required(OwlDateTimeInput);
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
+    readonly dateTimePickerInput = viewChild.required(NgxDateTimeInput);
 }
 
 @Component({
-    imports: [FormsModule, ReactiveFormsModule, OWL_DATE_TIME_IMPORTS],
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-    <input [(ngModel)]="selected" [owlDateTime]="dt">
-    <owl-date-time (beforePickerOpen)="beforeOpenSpy()"
+    <input [(ngModel)]="selected" [ngxDateTime]="dt">
+    <ngx-date-time (beforePickerOpen)="beforeOpenSpy()"
                    (afterPickerOpen)="openedSpy()"
                    (beforePickerClose)="beforeCloseSpy()"
                    (afterPickerClosed)="closedSpy($event)" #dt />
@@ -2853,28 +2933,43 @@ class DateTimePickerWithEvents {
     openedSpy = vi.fn();
     beforeCloseSpy = vi.fn();
     closedSpy = vi.fn();
-    readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
 }
 
 @Component({
     template: `
-        <input [owlDateTime]="dt" (focus)="dt.open()">
-        <owl-date-time #dt />
+        <input [ngxDateTime]="dt" (focus)="dt.open()">
+        <ngx-date-time #dt />
     `,
-    imports: [OWL_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS]
 })
 class DateTimePickerOpenOnFocus {
-    readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
 }
 
 @Component({
     template: `
-        <input [owlDateTime]="dt">
-        <owl-date-time [panelClass]="panelClass()" #dt />
+        <input [ngxDateTime]="dt">
+        <ngx-date-time [panelClass]="panelClass()" #dt />
     `,
-    imports: [OWL_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS]
 })
 class DateTimePickerWithPanelClass {
     readonly panelClass = signal('first-panel');
-    readonly dateTimePicker = viewChild.required<OwlDateTime<Date>>('dt');
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
+}
+
+@Component({
+    template: `
+        <div [dir]="direction()">
+            <input [ngxDateTime]="dt">
+            <ngx-date-time [pickerMode]="pickerMode()" #dt />
+        </div>
+    `,
+    imports: [NGX_DATE_TIME_IMPORTS, Dir]
+})
+class RightToLeftDateTimePicker {
+    readonly direction = signal<Direction>('rtl');
+    readonly pickerMode = signal<NgxPickerMode>('popup');
+    readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
 }

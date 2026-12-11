@@ -1,7 +1,9 @@
 import { Injectable, signal } from '@angular/core';
 
-/** The labels of the picker, see OwlDateTimeIntl */
-export interface OwlDateTimeLabels {
+/** The labels of the picker, see NgxDateTimeIntl */
+export interface NgxDateTimeLabels {
+    /** The name of the popup and of the dialog of the picker (used by screen readers). */
+    pickerLabel: string;
     /** A label for the up second button (used by screen readers). */
     upSecondLabel: string;
     /** A label for the down second button (used by screen readers). */
@@ -50,14 +52,15 @@ export interface OwlDateTimeLabels {
     hour12PMLabel: string | null;
 }
 
-/** The labels in English, the default ones of OwlDateTimeIntl. AM and PM are the ones of the locale. */
-export const OWL_DATE_TIME_DEFAULT_LABELS: OwlDateTimeLabels = {
+/** The labels in English, the default ones of NgxDateTimeIntl. AM and PM are the ones of the locale. */
+export const NGX_DATE_TIME_DEFAULT_LABELS: NgxDateTimeLabels = {
+    pickerLabel: 'Date and time picker',
     upSecondLabel: 'Add a second',
     downSecondLabel: 'Minus a second',
     upMinuteLabel: 'Add a minute',
     downMinuteLabel: 'Minus a minute',
-    upHourLabel: 'Add a hour',
-    downHourLabel: 'Minus a hour',
+    upHourLabel: 'Add an hour',
+    downHourLabel: 'Minus an hour',
     hourInputLabel: 'Hour',
     minuteInputLabel: 'Minute',
     secondInputLabel: 'Second',
@@ -82,16 +85,16 @@ export const OWL_DATE_TIME_DEFAULT_LABELS: OwlDateTimeLabels = {
  *
  * Give other labels with a subclass, on any level:
  * ```typescript
- * class FrenchIntl extends OwlDateTimeIntl {
- *     override readonly labels = signal({ ...OWL_DATE_TIME_DEFAULT_LABELS, cancelBtnLabel: 'Annuler' });
+ * class FrenchIntl extends NgxDateTimeIntl {
+ *     override readonly labels = signal({ ...NGX_DATE_TIME_DEFAULT_LABELS, cancelBtnLabel: 'Annuler' });
  * }
- * // providers: [{ provide: OwlDateTimeIntl, useClass: FrenchIntl }]
+ * // providers: [{ provide: NgxDateTimeIntl, useClass: FrenchIntl }]
  * ```
  * Change them while the application runs, e.g. with the language:
  * `intl.labels.set(FRENCH_LABELS)`, or `intl.labels.update(labels => ({ ...labels, cancelBtnLabel: 'Annuler' }))`.
  */
 @Injectable({ providedIn: 'root' })
-export class OwlDateTimeIntl {
+export class NgxDateTimeIntl {
     /** The labels of the picker */
-    readonly labels = signal<OwlDateTimeLabels>(OWL_DATE_TIME_DEFAULT_LABELS);
+    readonly labels = signal<NgxDateTimeLabels>(NGX_DATE_TIME_DEFAULT_LABELS);
 }

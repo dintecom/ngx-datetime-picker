@@ -1,10 +1,10 @@
-<table class="owl-dt-calendar-table owl-dt-calendar-year-table">
-    <thead class="owl-dt-calendar-header">
+<table class="ngx-dt-calendar-table ngx-dt-calendar-year-table" role="grid" [attr.aria-labelledby]="labelId()">
+    <thead class="ngx-dt-calendar-header">
     <tr>
-        <th class="owl-dt-calendar-table-divider" aria-hidden="true" colspan="3"></th>
+        <th class="ngx-dt-calendar-table-divider" aria-hidden="true" colspan="3"></th>
     </tr>
     </thead>
-    <tbody owl-date-time-calendar-body role="grid" tabindex="-1"
+    <tbody ngx-date-time-calendar-body tabindex="-1"
            [rows]="months()" [numCols]="3" [cellRatio]="3 / 7"
            [activeCell]="activeCell()"
            [todayValue]="todayMonth()"

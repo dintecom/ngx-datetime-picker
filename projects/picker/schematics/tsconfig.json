@@ -1,0 +1,17 @@
+/* The schematics of `ng update`: CommonJS for the Angular CLI, built apart from the library */
+{
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noUnusedLocals": true,
+    "skipLibCheck": true,
+    "target": "ES2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": [],
+    "outDir": "../../../dist/picker/schematics",
+    "rootDir": "."
+  },
+  "include": ["**/*.ts"]
+}

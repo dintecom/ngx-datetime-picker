@@ -1,26 +1,33 @@
 import { Component, computed, forwardRef, inject, input, model } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { DateTimeAdapter } from './adapter/date-time-adapter';
-import { OwlDateTimeIntl } from './date-time-intl';
-import { adapterLocale, hour12TimerInput, hourOf12Clock, hourOfDay, numberInput } from './date-time-base';
+import { DateTimeAdapter } from './adapters/date-time-adapter';
+import { NgxDateTimeIntl } from './date-time-intl';
+import {
+    adapterLocale,
+    hour12TimerInput,
+    hourInOtherDayPeriod,
+    hourOf12Clock,
+    hourOfDay,
+    numberInput
+} from './date-time-base';
 import { getDayPeriodName, isHour12Locale } from '../utils/date-utils';
-import { OWL_DATE_TIME_OPTIONS } from './options';
-import { OwlTimerBox } from './timer-box';
+import { NGX_DATE_TIME_OPTIONS } from './options';
+import { NgxTimerBox } from './timer-box';
 
 /** An input of an hour from 0 to 23, with the AM/PM button in the hour12Timer mode. A form control. */
 @Component({
-    selector: 'owl-hour-input',
-    exportAs: 'owlHourInput',
+    selector: 'ngx-hour-input',
+    exportAs: 'ngxHourInput',
     templateUrl: './hour-input.html',
-    imports: [OwlTimerBox],
+    imports: [NgxTimerBox],
     host: {
-        class: 'owl-hour-input'
+        class: 'ngx-hour-input'
     },
-    providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => OwlHourInput), multi: true }]
+    providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => NgxHourInput), multi: true }]
 })
-export class OwlHourInput implements ControlValueAccessor {
-    protected readonly pickerIntl = inject(OwlDateTimeIntl);
-    private readonly options = inject(OWL_DATE_TIME_OPTIONS);
+export class NgxHourInput implements ControlValueAccessor {
+    protected readonly pickerIntl = inject(NgxDateTimeIntl);
+    private readonly options = inject(NGX_DATE_TIME_OPTIONS);
 
     readonly upBtnAriaLabel = input<string>();
     readonly downBtnAriaLabel = input<string>();
@@ -39,7 +46,7 @@ export class OwlHourInput implements ControlValueAccessor {
     private readonly locale = adapterLocale(inject(DateTimeAdapter, { optional: true }));
 
     /** Whether the 12-hour clock is in use: the hour12Timer input, or the clock of the locale */
-    readonly hour12Clock = computed(() => this.hour12Timer() ?? isHour12Locale(this.locale()));
+    protected readonly hour12Clock = computed(() => this.hour12Timer() ?? isHour12Locale(this.locale()));
 
     /** The hour, from 0 to 23 */
     readonly value = model<number>();
@@ -80,19 +87,16 @@ export class OwlHourInput implements ControlValueAccessor {
     }
 
     /** Toggles AM and PM: the hour moves by 12 */
-    setMeridian(): void {
+    protected setMeridiem(): void {
         const value = this.value();
-        if (value === undefined) {
-            return;
-        }
-        const hours = value + (this.isPM() ? -12 : 12);
-        if (hours >= 0 && hours <= 23) {
-            this.setValue(hours);
+        if (value !== undefined) {
+            this.setValue(hourInOtherDayPeriod(value));
         }
     }
 
-    writeValue(value: number): void {
-        this.value.set(value);
+    /** An empty form control gives null: it is no hour, the box is empty */
+    writeValue(value: number | null | undefined): void {
+        this.value.set(value ?? undefined);
     }
 
     registerOnChange(fn: (value: number) => void): void {

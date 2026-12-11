@@ -1,0 +1,10 @@
+{
+  "$schema": "../../../node_modules/@angular-devkit/schematics/collection-schema.json",
+  "schematics": {
+    "migration-v22-4": {
+      "version": "22.4.0",
+      "description": "Renames the Owl prefix to Ngx and moves the code of 22.2 and 22.3 to the API of 22.4",
+      "factory": "./ng-update/index#migrate"
+    }
+  }
+}

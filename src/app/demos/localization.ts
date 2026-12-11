@@ -1,417 +1,207 @@
-import { Component, computed, signal, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { DatePipe, registerLocaleData } from '@angular/common';
-import localeAr from '@angular/common/locales/ar';
-import localeFr from '@angular/common/locales/fr';
-import localeDe from '@angular/common/locales/de';
-import localeEs from '@angular/common/locales/es';
-import localeJa from '@angular/common/locales/ja';
+import { DatePipe } from '@angular/common';
+import { Dir } from '@angular/cdk/bidi';
 import {
-  OwlDateTime,
-  OwlDateTimeTrigger,
-  OwlDateTimeInput,
-  OwlDateTimeInline,
-  OwlDateTimeIntl,
-  OWL_DATE_TIME_DEFAULT_LABELS,
-  OwlDateTimeLabels,
-  DateTimeAdapter
+  NgxDateTime,
+  NgxDateTimeTrigger,
+  NgxDateTimeInput,
+  NgxDateTimeInline,
+  NgxDateTimeIntl,
+  NGX_DATE_TIME_DEFAULT_LABELS,
+  NgxDateTimeLabels,
+  DateTimeAdapter,
+  NGX_DATE_TIME_LOCALE,
+  provideNgxNativeDateAdapter
 } from '../../../projects/picker/src/public-api';
+import { Code, html, ts } from '../code';
+import { controlValue } from '../control-value';
+import { ARABIC_LABELS, FRENCH_LABELS, GERMAN_LABELS, JAPANESE_LABELS, SPANISH_LABELS } from './locales';
 
-// Register locales
-registerLocaleData(localeAr, 'ar');
-registerLocaleData(localeFr, 'fr');
-registerLocaleData(localeDe, 'de');
-registerLocaleData(localeEs, 'es');
-registerLocaleData(localeJa, 'ja');
-
-// The labels of each language: all of them, so that a switch of the language changes every label
-
-const ENGLISH_LABELS = OWL_DATE_TIME_DEFAULT_LABELS;
-
-const ARABIC_LABELS: OwlDateTimeLabels = {
-  upSecondLabel: 'إضافة ثانية',
-  downSecondLabel: 'إنقاص ثانية',
-  upMinuteLabel: 'إضافة دقيقة',
-  downMinuteLabel: 'إنقاص دقيقة',
-  upHourLabel: 'إضافة ساعة',
-  downHourLabel: 'إنقاص ساعة',
-  hourInputLabel: 'الساعة',
-  minuteInputLabel: 'الدقيقة',
-  secondInputLabel: 'الثانية',
-  prevMonthLabel: 'الشهر السابق',
-  nextMonthLabel: 'الشهر القادم',
-  prevYearLabel: 'السنة السابقة',
-  nextYearLabel: 'السنة القادمة',
-  prevMultiYearLabel: 'السنوات الـ {count} السابقة',
-  nextMultiYearLabel: 'السنوات الـ {count} التالية',
-  switchToMonthViewLabel: 'التغيير إلى عرض الشهر',
-  switchToMultiYearViewLabel: 'اختر الشهر والسنة',
-  cancelBtnLabel: 'إلغاء',
-  setBtnLabel: 'تعيين',
-  rangeFromLabel: 'من',
-  rangeToLabel: 'إلى',
-  hour12AMLabel: null,
-  hour12PMLabel: null
-};
-
-const FRENCH_LABELS: OwlDateTimeLabels = {
-  upSecondLabel: 'Ajouter une seconde',
-  downSecondLabel: 'Retirer une seconde',
-  upMinuteLabel: 'Ajouter une minute',
-  downMinuteLabel: 'Retirer une minute',
-  upHourLabel: 'Ajouter une heure',
-  downHourLabel: 'Retirer une heure',
-  hourInputLabel: 'Heure',
-  minuteInputLabel: 'Minute',
-  secondInputLabel: 'Seconde',
-  prevMonthLabel: 'Mois précédent',
-  nextMonthLabel: 'Mois suivant',
-  prevYearLabel: 'Année précédente',
-  nextYearLabel: 'Année suivante',
-  prevMultiYearLabel: '{count} années précédentes',
-  nextMultiYearLabel: '{count} années suivantes',
-  switchToMonthViewLabel: 'Passer à la vue du mois',
-  switchToMultiYearViewLabel: 'Choisir le mois et l\'année',
-  cancelBtnLabel: 'Annuler',
-  setBtnLabel: 'Valider',
-  rangeFromLabel: 'De',
-  rangeToLabel: 'À',
-  hour12AMLabel: null,
-  hour12PMLabel: null
-};
-
-const GERMAN_LABELS: OwlDateTimeLabels = {
-  upSecondLabel: 'Eine Sekunde hinzufügen',
-  downSecondLabel: 'Eine Sekunde abziehen',
-  upMinuteLabel: 'Eine Minute hinzufügen',
-  downMinuteLabel: 'Eine Minute abziehen',
-  upHourLabel: 'Eine Stunde hinzufügen',
-  downHourLabel: 'Eine Stunde abziehen',
-  hourInputLabel: 'Stunde',
-  minuteInputLabel: 'Minute',
-  secondInputLabel: 'Sekunde',
-  prevMonthLabel: 'Vorheriger Monat',
-  nextMonthLabel: 'Nächster Monat',
-  prevYearLabel: 'Vorheriges Jahr',
-  nextYearLabel: 'Nächstes Jahr',
-  prevMultiYearLabel: 'Vorherige {count} Jahre',
-  nextMultiYearLabel: 'Nächste {count} Jahre',
-  switchToMonthViewLabel: 'Zur Monatsansicht wechseln',
-  switchToMultiYearViewLabel: 'Monat und Jahr wählen',
-  cancelBtnLabel: 'Abbrechen',
-  setBtnLabel: 'Bestätigen',
-  rangeFromLabel: 'Von',
-  rangeToLabel: 'Bis',
-  hour12AMLabel: null,
-  hour12PMLabel: null
-};
-
-const SPANISH_LABELS: OwlDateTimeLabels = {
-  upSecondLabel: 'Añadir un segundo',
-  downSecondLabel: 'Quitar un segundo',
-  upMinuteLabel: 'Añadir un minuto',
-  downMinuteLabel: 'Quitar un minuto',
-  upHourLabel: 'Añadir una hora',
-  downHourLabel: 'Quitar una hora',
-  hourInputLabel: 'Hora',
-  minuteInputLabel: 'Minuto',
-  secondInputLabel: 'Segundo',
-  prevMonthLabel: 'Mes anterior',
-  nextMonthLabel: 'Mes siguiente',
-  prevYearLabel: 'Año anterior',
-  nextYearLabel: 'Año siguiente',
-  prevMultiYearLabel: '{count} años anteriores',
-  nextMultiYearLabel: '{count} años siguientes',
-  switchToMonthViewLabel: 'Cambiar a vista de mes',
-  switchToMultiYearViewLabel: 'Elegir mes y año',
-  cancelBtnLabel: 'Cancelar',
-  setBtnLabel: 'Aceptar',
-  rangeFromLabel: 'Desde',
-  rangeToLabel: 'Hasta',
-  hour12AMLabel: null,
-  hour12PMLabel: null
-};
-
-const JAPANESE_LABELS: OwlDateTimeLabels = {
-  upSecondLabel: '1秒増やす',
-  downSecondLabel: '1秒減らす',
-  upMinuteLabel: '1分増やす',
-  downMinuteLabel: '1分減らす',
-  upHourLabel: '1時間増やす',
-  downHourLabel: '1時間減らす',
-  hourInputLabel: '時',
-  minuteInputLabel: '分',
-  secondInputLabel: '秒',
-  prevMonthLabel: '前月',
-  nextMonthLabel: '次月',
-  prevYearLabel: '前年',
-  nextYearLabel: '次年',
-  prevMultiYearLabel: '前の{count}年',
-  nextMultiYearLabel: '次の{count}年',
-  switchToMonthViewLabel: '月表示に切り替え',
-  switchToMultiYearViewLabel: '月と年を選択',
-  cancelBtnLabel: 'キャンセル',
-  setBtnLabel: '設定',
-  rangeFromLabel: '開始',
-  rangeToLabel: '終了',
-  hour12AMLabel: null,
-  hour12PMLabel: null
-};
+interface PageTexts {
+  hint: string;
+  dateLabel: string;
+  datePlaceholder: string;
+  selected: string;
+  rangeHint: string;
+  rangeLabel: string;
+  rangePlaceholder: string;
+  dateTimeLabel: string;
+  dateTimePlaceholder: string;
+  timeHint: string;
+}
 
 interface LocaleOption {
   code: string;
   name: string;
   flag: string;
   direction: 'ltr' | 'rtl';
-  labels: OwlDateTimeLabels;
+  labels: NgxDateTimeLabels;
+  texts: PageTexts;
 }
 
-/**
- * Localization & Internationalization Demo
- * Demonstrates multi-language support with RTL languages (Arabic)
- */
+const LOCALES: LocaleOption[] = [
+  {
+    code: 'en-US',
+    name: 'English (US)',
+    flag: '🇺🇸',
+    direction: 'ltr',
+    labels: NGX_DATE_TIME_DEFAULT_LABELS,
+    texts: {
+      hint: 'Click to open calendar with translated labels (Cancel, Set, From, To, etc.)',
+      dateLabel: 'Select date:',
+      datePlaceholder: 'Choose date',
+      selected: 'Selected: ',
+      rangeHint: 'Notice the "From" and "To" labels are translated',
+      rangeLabel: 'Select date range:',
+      rangePlaceholder: 'Choose date range',
+      dateTimeLabel: 'Select date and time:',
+      dateTimePlaceholder: 'Choose date and time',
+      timeHint: 'AM/PM are the names of the locale, hour12AMLabel and hour12PMLabel replace them'
+    }
+  },
+  {
+    code: 'ar',
+    name: 'العربية (Arabic)',
+    flag: '🇸🇦',
+    direction: 'rtl',
+    labels: ARABIC_LABELS,
+    texts: {
+      hint: 'انقر لفتح التقويم مع التسميات المترجمة (إلغاء، تعيين، من، إلى، إلخ)',
+      dateLabel: 'اختر التاريخ:',
+      datePlaceholder: 'اختر التاريخ',
+      selected: 'المحدد: ',
+      rangeHint: 'لاحظ أن تسميات "من" و "إلى" مترجمة',
+      rangeLabel: 'اختر نطاق التاريخ:',
+      rangePlaceholder: 'اختر نطاق التاريخ',
+      dateTimeLabel: 'اختر التاريخ والوقت:',
+      dateTimePlaceholder: 'اختر التاريخ والوقت',
+      timeHint: 'ص/م هي أسماء اللغة، وhour12AMLabel وhour12PMLabel تستبدلها'
+    }
+  },
+  {
+    code: 'fr',
+    name: 'Français (French)',
+    flag: '🇫🇷',
+    direction: 'ltr',
+    labels: FRENCH_LABELS,
+    texts: {
+      hint: 'Cliquez pour ouvrir le calendrier avec les libellés traduits (Annuler, Valider, De, À, etc.)',
+      dateLabel: 'Sélectionnez une date:',
+      datePlaceholder: 'Choisir une date',
+      selected: 'Sélectionné: ',
+      rangeHint: 'Remarquez que les libellés "De" et "À" sont traduits',
+      rangeLabel: 'Sélectionnez une plage de dates:',
+      rangePlaceholder: 'Choisir une plage',
+      dateTimeLabel: 'Sélectionnez date et heure:',
+      dateTimePlaceholder: 'Choisir date et heure',
+      timeHint: 'AM/PM sont les noms de la locale, hour12AMLabel et hour12PMLabel les remplacent'
+    }
+  },
+  {
+    code: 'de',
+    name: 'Deutsch (German)',
+    flag: '🇩🇪',
+    direction: 'ltr',
+    labels: GERMAN_LABELS,
+    texts: {
+      hint: 'Klicken Sie, um den Kalender mit übersetzten Beschriftungen zu öffnen (Abbrechen, Bestätigen, Von, Bis usw.)',
+      dateLabel: 'Datum auswählen:',
+      datePlaceholder: 'Datum wählen',
+      selected: 'Ausgewählt: ',
+      rangeHint: 'Beachten Sie, dass die Beschriftungen "Von" und "Bis" übersetzt sind',
+      rangeLabel: 'Datumsbereich auswählen:',
+      rangePlaceholder: 'Bereich wählen',
+      dateTimeLabel: 'Datum und Uhrzeit auswählen:',
+      dateTimePlaceholder: 'Datum und Uhrzeit wählen',
+      timeHint: 'AM/PM sind die Namen des Gebietsschemas, hour12AMLabel und hour12PMLabel ersetzen sie'
+    }
+  },
+  {
+    code: 'es',
+    name: 'Español (Spanish)',
+    flag: '🇪🇸',
+    direction: 'ltr',
+    labels: SPANISH_LABELS,
+    texts: {
+      hint: 'Haga clic para abrir el calendario con etiquetas traducidas (Cancelar, Aceptar, Desde, Hasta, etc.)',
+      dateLabel: 'Seleccionar fecha:',
+      datePlaceholder: 'Elegir fecha',
+      selected: 'Seleccionado: ',
+      rangeHint: 'Observe que las etiquetas "Desde" y "Hasta" están traducidas',
+      rangeLabel: 'Seleccionar rango de fechas:',
+      rangePlaceholder: 'Elegir rango',
+      dateTimeLabel: 'Seleccionar fecha y hora:',
+      dateTimePlaceholder: 'Elegir fecha y hora',
+      timeHint: 'AM/PM son los nombres de la configuración regional, hour12AMLabel y hour12PMLabel los reemplazan'
+    }
+  },
+  {
+    code: 'ja',
+    name: '日本語 (Japanese)',
+    flag: '🇯🇵',
+    direction: 'ltr',
+    labels: JAPANESE_LABELS,
+    texts: {
+      hint: '翻訳されたラベルでカレンダーを開くにはクリックしてください（キャンセル、設定、開始、終了など）',
+      dateLabel: '日付を選択:',
+      datePlaceholder: '日付を選択',
+      selected: '選択済み: ',
+      rangeHint: '「開始」と「終了」のラベルが翻訳されていることに注意してください',
+      rangeLabel: '日付範囲を選択:',
+      rangePlaceholder: '範囲を選択',
+      dateTimeLabel: '日時を選択:',
+      dateTimePlaceholder: '日時を選択',
+      timeHint: 'AM/PMはロケールの名前です。hour12AMLabelとhour12PMLabelで置き換えられます'
+    }
+  }
+];
+
+/** Gives the pickers inside it their own adapter and labels in English, whatever the language of the page */
 @Component({
-  selector: 'app-localization',
-  imports: [
-    ReactiveFormsModule,
-    DatePipe,
-    OwlDateTime,
-    OwlDateTimeTrigger,
-    OwlDateTimeInput,
-    OwlDateTimeInline
-  ],
-  template: `
-    <div class="demo-container">
-      <h2 class="demo-title">🌍 Localization & Internationalization</h2>
-      <p class="demo-description">Multi-language support with translated labels and RTL (Right-to-Left) languages.</p>
+  selector: 'app-english-locale',
+  providers: [provideNgxNativeDateAdapter(), NgxDateTimeIntl, { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' }],
+  template: '<ng-content />'
+})
+export class EnglishLocale {}
 
-      <!-- Locale Selector -->
-      <section class="demo-section locale-selector">
-        <h3>🌍 Select Language</h3>
-        <div class="locale-grid">
-          @for (locale of locales; track locale.code) {
-            <button
-              class="locale-button"
-              [class.active]="currentLocale() === locale.code"
-              (click)="changeLocale(locale.code)">
-              <span class="locale-flag">{{ locale.flag }}</span>
-              <span class="locale-name">{{ locale.name }}</span>
-              @if (locale.direction === 'rtl') {
-                <span class="rtl-badge">RTL</span>
-              }
-            </button>
-          }
-        </div>
-        <div class="current-locale-info">
-          <strong>Current Locale:</strong> {{ currentLocale() }}
-          <span class="separator">|</span>
-          <strong>Direction:</strong> {{ getCurrentDirection() }}
-        </div>
-      </section>
+const CODE = {
+  localizedPicker: [
+    ts`// The providers of this component: provideNgxNativeDateAdapter(), NgxDateTimeIntl
+private readonly adapter = inject(DateTimeAdapter);
+private readonly intl = inject(NgxDateTimeIntl);
 
-      <!-- Localized Picker Example -->
-      <section class="demo-section" [class.rtl]="getCurrentDirection() === 'rtl'">
-        <h3>{{ getCurrentLocaleName() }} - Localized Picker</h3>
-        <p class="hint" [dir]="getCurrentDirection()">
-          @if (currentLocale() === 'ar') {
-            انقر لفتح التقويم مع التسميات المترجمة (إلغاء، تعيين، من، إلى، إلخ)
-          } @else if (currentLocale() === 'fr') {
-            Cliquez pour ouvrir le calendrier avec les libellés traduits (Annuler, Valider, De, À, etc.)
-          } @else if (currentLocale() === 'de') {
-            Klicken Sie, um den Kalender mit übersetzten Beschriftungen zu öffnen (Abbrechen, Bestätigen, Von, Bis usw.)
-          } @else if (currentLocale() === 'es') {
-            Haga clic para abrir el calendario con etiquetas traducidas (Cancelar, Aceptar, Desde, Hasta, etc.)
-          } @else if (currentLocale() === 'ja') {
-            翻訳されたラベルでカレンダーを開くにはクリックしてください（キャンセル、設定、開始、終了など）
-          } @else {
-            Click to open calendar with translated labels (Cancel, Set, From, To, etc.)
-          }
-        </p>
-        <div class="input-group" [dir]="getCurrentDirection()">
-          <label for="localized-date" [dir]="getCurrentDirection()">
-            {{ getDateLabel() }}
-          </label>
-          <input
-            id="localized-date"
-            [formControl]="localizedDateControl"
-            [owlDateTime]="dt1"
-            [owlDateTimeTrigger]="dt1"
-            [dir]="getCurrentDirection()"
-            [placeholder]="getPlaceholder()">
-          <owl-date-time #dt1 />
-          @if (localizedDate()) {
-            <div class="selected-value" [dir]="getCurrentDirection()">
-              <strong>{{ getSelectedLabel() }}</strong>
-              {{ localizedDate() | date:'full':undefined:currentLocale() }}
-            </div>
-          }
-        </div>
-        <pre class="demo-code"><code>private readonly adapter = inject(DateTimeAdapter);
-private readonly intl = inject(OwlDateTimeIntl);
-
-changeLocale(locale: string, labels: OwlDateTimeLabels) &#123;
+changeLocale(locale: string, labels: NgxDateTimeLabels) {
   this.adapter.setLocale(locale);  // Month and day names, formats
   this.intl.labels.set(labels);    // Buttons and screen reader labels
-&#125;
+}`,
+    html`<!-- Dir of '@angular/cdk/bidi': the popup takes the direction too -->
+<div [dir]="direction()">
+  <input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="date">
+  <ngx-date-time #picker />
+</div>`
+  ],
+  rangeLabels: [
+    ts`intl.labels.update(labels => ({ ...labels, rangeFromLabel: 'De', rangeToLabel: 'À' }));`,
+    html`<input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" selectMode="range" [formControl]="range">
+<ngx-date-time #picker />`
+  ],
+  amPmLabels: [
+    ts`intl.labels.update(labels => ({ ...labels, hour12AMLabel: 'du matin', hour12PMLabel: 'du soir' }));`,
+    html`<input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="dateTime">
+<ngx-date-time #picker pickerType="dateTime" hour12Timer />`
+  ],
+  inlineCalendar: html`<!-- The calendar follows the locale of the adapter, dir puts it right to left -->
+<div [dir]="direction()">
+  <ngx-date-time-inline pickerType="date" [formControl]="date" />
+</div>`,
+  customLabels: ts`import { Injectable, signal } from '@angular/core';
+import { NgxDateTimeIntl, NGX_DATE_TIME_DEFAULT_LABELS } from '@dintecom/ngx-datetime-picker';
 
-&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [dir]="direction()" [formControl]="date"&gt;
-&lt;owl-date-time #picker /&gt;</code></pre>
-      </section>
-
-      <!-- Range Picker with Localized Labels -->
-      <section class="demo-section" [class.rtl]="getCurrentDirection() === 'rtl'">
-        <h3>📊 Range Picker - Localized "From" & "To" Labels</h3>
-        <p class="hint" [dir]="getCurrentDirection()">
-          {{ getRangeHint() }}
-        </p>
-        <div class="input-group" [dir]="getCurrentDirection()">
-          <label for="localized-range" [dir]="getCurrentDirection()">
-            {{ getRangeLabel() }}
-          </label>
-          <input
-            id="localized-range"
-            [formControl]="rangeDateControl"
-            [selectMode]="'range'"
-            [owlDateTime]="dt2"
-            [owlDateTimeTrigger]="dt2"
-            [dir]="getCurrentDirection()"
-            [placeholder]="getRangePlaceholder()">
-          <owl-date-time #dt2 />
-          @let range = rangeDate() ?? [];
-          @if (range[0]) {
-            <div class="range-result" [dir]="getCurrentDirection()">
-              <div class="range-item">
-                <span class="range-label">{{ getFromLabel() }}</span>
-                <span class="range-value">{{ range[0] | date:'medium':undefined:currentLocale() }}</span>
-              </div>
-              @if (range[1]) {
-                <div class="range-item">
-                  <span class="range-label">{{ getToLabel() }}</span>
-                  <span class="range-value">{{ range[1] | date:'medium':undefined:currentLocale() }}</span>
-                </div>
-              }
-            </div>
-          }
-        </div>
-        <pre class="demo-code"><code>// AM and PM are the ones of the locale (ص and م for ar), the labels replace them
-intl.labels.update(labels =&gt; (&#123; ...labels, rangeFromLabel: 'Du', rangeToLabel: 'Au' &#125;));
-
-&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" selectMode="range" [formControl]="range"&gt;
-&lt;owl-date-time #picker /&gt;</code></pre>
-      </section>
-
-      <!-- DateTime with 12-hour format -->
-      <section class="demo-section" [class.rtl]="getCurrentDirection() === 'rtl'">
-        <h3>⏰ DateTime - Localized AM/PM Labels</h3>
-        <p class="hint" [dir]="getCurrentDirection()">
-          {{ getTimeHint() }}
-        </p>
-        <div class="input-group" [dir]="getCurrentDirection()">
-          <label for="localized-date-time" [dir]="getCurrentDirection()">
-            {{ getDateTimeLabel() }}
-          </label>
-          <input
-            id="localized-date-time"
-            [formControl]="dateTimeControl"
-            [owlDateTime]="dt3"
-            [owlDateTimeTrigger]="dt3"
-            [dir]="getCurrentDirection()"
-            [placeholder]="getDateTimePlaceholder()">
-          <owl-date-time
-            #dt3
-            [pickerType]="'both'"
-            [hour12Timer]="true" />
-          @if (dateTime()) {
-            <div class="selected-value" [dir]="getCurrentDirection()">
-              <strong>{{ getSelectedLabel() }}</strong>
-              {{ dateTime() | date:'full':undefined:currentLocale() }}
-            </div>
-          }
-        </div>
-        <pre class="demo-code"><code>intl.labels.update(labels =&gt; (&#123; ...labels, hour12AMLabel: 'du matin', hour12PMLabel: 'du soir' &#125;));
-
-&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [formControl]="dateTime"&gt;
-&lt;owl-date-time #picker pickerType="both" hour12Timer /&gt;</code></pre>
-      </section>
-
-      <!-- Inline Calendar Comparison -->
-      <section class="demo-section">
-        <h3>📅 Inline Calendar Comparison</h3>
-        <div class="inline-comparison">
-          <div class="inline-card">
-            <h4>🇺🇸 English</h4>
-            <owl-date-time-inline
-              [formControl]="comparisonDate1Control"
-              [pickerType]="'calendar'" />
-          </div>
-          <div class="inline-card">
-            <h4>{{ getCurrentLocaleName() }}</h4>
-            <div [dir]="getCurrentDirection()">
-              <owl-date-time-inline
-                [formControl]="comparisonDate2Control"
-                [pickerType]="'calendar'" />
-            </div>
-          </div>
-        </div>
-        <pre class="demo-code"><code>&lt;!-- The calendar follows the locale of the adapter, dir puts it right to left --&gt;
-&lt;div [dir]="direction()"&gt;
-  &lt;owl-date-time-inline pickerType="calendar" [formControl]="date" /&gt;
-&lt;/div&gt;</code></pre>
-      </section>
-
-      <!-- Label Reference Table -->
-      <section class="demo-section">
-        <h3>📖 Current Locale Labels (OwlDateTimeIntl)</h3>
-        <div class="labels-table">
-          <div class="label-row">
-            <div class="label-key">Cancel Button:</div>
-            <div class="label-value">{{ currentLabels().cancelBtnLabel }}</div>
-          </div>
-          <div class="label-row">
-            <div class="label-key">Set Button:</div>
-            <div class="label-value">{{ currentLabels().setBtnLabel }}</div>
-          </div>
-          <div class="label-row">
-            <div class="label-key">Range From:</div>
-            <div class="label-value">{{ currentLabels().rangeFromLabel }}</div>
-          </div>
-          <div class="label-row">
-            <div class="label-key">Range To:</div>
-            <div class="label-value">{{ currentLabels().rangeToLabel }}</div>
-          </div>
-          <div class="label-row">
-            <div class="label-key">AM Label:</div>
-            <div class="label-value">{{ currentLabels().hour12AMLabel ?? 'of the locale' }}</div>
-          </div>
-          <div class="label-row">
-            <div class="label-key">PM Label:</div>
-            <div class="label-value">{{ currentLabels().hour12PMLabel ?? 'of the locale' }}</div>
-          </div>
-          <div class="label-row">
-            <div class="label-key">Previous Month:</div>
-            <div class="label-value">{{ currentLabels().prevMonthLabel }}</div>
-          </div>
-          <div class="label-row">
-            <div class="label-key">Next Month:</div>
-            <div class="label-value">{{ currentLabels().nextMonthLabel }}</div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Configuration Guide -->
-      <section class="demo-section">
-        <h3>⚙️ Configuration Guide</h3>
-
-        <div class="config-card">
-          <h4>Step 1: Create Custom Label Class</h4>
-          <pre><code>import &#123; Injectable, signal &#125; from '&#64;angular/core';
-import &#123; OwlDateTimeIntl, OWL_DATE_TIME_DEFAULT_LABELS &#125; from '&#64;dintecom/ngx-datetime-picker';
-
-&#64;Injectable()
-export class FrenchIntl extends OwlDateTimeIntl &#123;
-  override readonly labels = signal(&#123;
-    ...OWL_DATE_TIME_DEFAULT_LABELS,
+@Injectable()
+export class FrenchIntl extends NgxDateTimeIntl {
+  override readonly labels = signal({
+    ...NGX_DATE_TIME_DEFAULT_LABELS,
     cancelBtnLabel: 'Annuler',
     setBtnLabel: 'Valider',
     rangeFromLabel: 'De',
@@ -419,42 +209,236 @@ export class FrenchIntl extends OwlDateTimeIntl &#123;
     prevMonthLabel: 'Mois précédent',
     nextMonthLabel: 'Mois suivant',
     // ... other labels
-  &#125;);
-&#125;
+  });
+}
 
 // Or change the labels while the application runs: they are a signal,
 // the pickers show the new ones at once
-inject(OwlDateTimeIntl).labels.update(labels => (&#123; ...labels, cancelBtnLabel: 'Annuler' &#125;));</code></pre>
-        </div>
-
-        <div class="config-card">
-          <h4>Step 2: Provide in Component or Module</h4>
-          <pre><code>// In component
-&#64;Component(&#123;
+inject(NgxDateTimeIntl).labels.update(labels => ({ ...labels, cancelBtnLabel: 'Annuler' }));`,
+  provideLabels: ts`// In component
+@Component({
   providers: [
-    &#123; provide: OwlDateTimeIntl, useClass: FrenchIntl &#125;
+    { provide: NgxDateTimeIntl, useClass: FrenchIntl }
   ]
-&#125;)
+})
 
 // Or globally in main.ts
-bootstrapApplication(App, &#123;
+bootstrapApplication(App, {
   providers: [
-    provideOwlNativeDateTime(),
-    &#123; provide: OwlDateTimeIntl, useClass: FrenchIntl &#125;
+    provideNgxNativeDateAdapter(),
+    { provide: NgxDateTimeIntl, useClass: FrenchIntl }
   ]
-&#125;);</code></pre>
-        </div>
+});`,
+  registerLocaleData: ts`import { registerLocaleData } from '@angular/common';
+import localeFr from '@angular/common/locales/fr';
 
-        <div class="config-card">
-          <h4>Step 3: Register Angular Locales</h4>
-          <pre><code>import &#123; registerLocaleData &#125; from '&#64;angular/common';
-import localeFr from '&#64;angular/common/locales/fr';
-
-// Register locale for DatePipe formatting
+// The picker does not need it, DatePipe does
 registerLocaleData(localeFr, 'fr');
 
 // Then use 'fr' as third parameter in DatePipe
-// Example: date:'full':undefined:'fr'</code></pre>
+// Example: date:'full':undefined:'fr'`
+};
+
+@Component({
+  selector: 'app-localization',
+  // The locale and the labels of this page: its pickers change them, the other pages keep theirs
+  providers: [provideNgxNativeDateAdapter(), NgxDateTimeIntl],
+  imports: [
+    Code,
+    ReactiveFormsModule,
+    DatePipe,
+    NgxDateTime,
+    NgxDateTimeTrigger,
+    NgxDateTimeInput,
+    NgxDateTimeInline,
+    Dir,
+    EnglishLocale
+  ],
+  template: `
+    <div class="demo-container boxed-hints">
+      <h2 class="demo-title">🌍 Localization & Internationalization</h2>
+      <p class="demo-description">Multi-language support with translated labels and RTL (Right-to-Left) languages.</p>
+
+      <section class="demo-section locale-selector">
+        <h3>🌍 Select Language</h3>
+        <div class="locale-grid">
+          @for (option of locales; track option.code) {
+            <button
+              class="locale-button"
+              [class.active]="locale() === option"
+              [attr.aria-pressed]="locale() === option"
+              (click)="changeLocale(option)">
+              <span class="locale-flag" aria-hidden="true">{{ option.flag }}</span>
+              <span class="locale-name">{{ option.name }}</span>
+              @if (option.direction === 'rtl') {
+                <span class="rtl-badge">RTL</span>
+              }
+            </button>
+          }
+        </div>
+        <div class="current-locale-info">
+          <strong>Current Locale:</strong> {{ locale().code }}
+          <span class="separator">|</span>
+          <strong>Direction:</strong> {{ locale().direction }}
+        </div>
+      </section>
+
+      <section class="demo-section" [dir]="locale().direction">
+        <h3>{{ locale().name }} - Localized Picker</h3>
+        <p class="hint" [attr.lang]="locale().code">{{ locale().texts.hint }}</p>
+        <div class="input-group" [attr.lang]="locale().code">
+          <label for="localized-date">{{ locale().texts.dateLabel }}</label>
+          <input
+            id="localized-date"
+            [formControl]="localizedDateControl"
+            [ngxDateTime]="dt1"
+            [ngxDateTimeTrigger]="dt1"
+            [placeholder]="locale().texts.datePlaceholder">
+          <ngx-date-time #dt1 />
+          @if (localizedDate()) {
+            <div class="selected-value">
+              <strong>{{ locale().texts.selected }}</strong>
+              {{ localizedDate() | date:'full':undefined:locale().code }}
+            </div>
+          }
+        </div>
+        <app-code [code]="code.localizedPicker" />
+      </section>
+
+      <section class="demo-section" [dir]="locale().direction">
+        <h3>📊 Range Picker - Localized "From" & "To" Labels</h3>
+        <p class="hint" [attr.lang]="locale().code">{{ locale().texts.rangeHint }}</p>
+        <div class="input-group" [attr.lang]="locale().code">
+          <label for="localized-range">{{ locale().texts.rangeLabel }}</label>
+          <input
+            id="localized-range"
+            [formControl]="rangeDateControl"
+            selectMode="range"
+            [ngxDateTime]="dt2"
+            [ngxDateTimeTrigger]="dt2"
+            [placeholder]="locale().texts.rangePlaceholder">
+          <ngx-date-time #dt2 />
+          @if (rangeDate()[0]) {
+            <div class="range-result">
+              <div class="range-item">
+                <span class="range-label">{{ locale().labels.rangeFromLabel }}</span>
+                <span class="range-value">{{ rangeDate()[0] | date:'medium':undefined:locale().code }}</span>
+              </div>
+              @if (rangeDate()[1]) {
+                <div class="range-item">
+                  <span class="range-label">{{ locale().labels.rangeToLabel }}</span>
+                  <span class="range-value">{{ rangeDate()[1] | date:'medium':undefined:locale().code }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+        <app-code [code]="code.rangeLabels" />
+      </section>
+
+      <section class="demo-section" [dir]="locale().direction">
+        <h3>⏰ DateTime - Localized AM/PM Labels</h3>
+        <p class="hint" [attr.lang]="locale().code">{{ locale().texts.timeHint }}</p>
+        <div class="input-group" [attr.lang]="locale().code">
+          <label for="localized-date-time">{{ locale().texts.dateTimeLabel }}</label>
+          <input
+            id="localized-date-time"
+            [formControl]="dateTimeControl"
+            [ngxDateTime]="dt3"
+            [ngxDateTimeTrigger]="dt3"
+            [placeholder]="locale().texts.dateTimePlaceholder">
+          <ngx-date-time #dt3 pickerType="dateTime" hour12Timer />
+          @if (dateTime()) {
+            <div class="selected-value">
+              <strong>{{ locale().texts.selected }}</strong>
+              {{ dateTime() | date:'full':undefined:locale().code }}
+            </div>
+          }
+        </div>
+        <app-code [code]="code.amPmLabels" />
+      </section>
+
+      <section class="demo-section">
+        <h3>📅 Inline Calendar Comparison</h3>
+        <div class="inline-comparison">
+          <div class="inline-card">
+            <h4 id="comparison-english">🇺🇸 English</h4>
+            <app-english-locale role="group" aria-labelledby="comparison-english">
+              <ngx-date-time-inline
+                [formControl]="comparisonDate1Control"
+                pickerType="date" />
+            </app-english-locale>
+          </div>
+          <div class="inline-card">
+            <h4 id="comparison-current">{{ locale().name }}</h4>
+            <div
+              [dir]="locale().direction"
+              [attr.lang]="locale().code"
+              role="group"
+              aria-labelledby="comparison-current">
+              <ngx-date-time-inline
+                [formControl]="comparisonDate2Control"
+                pickerType="date" />
+            </div>
+          </div>
+        </div>
+        <app-code [code]="code.inlineCalendar" />
+      </section>
+
+      <section class="demo-section">
+        <h3>📖 Current Locale Labels (NgxDateTimeIntl)</h3>
+        <div class="labels-table">
+          <div class="label-row">
+            <div class="label-key">Cancel Button:</div>
+            <div class="label-value">{{ locale().labels.cancelBtnLabel }}</div>
+          </div>
+          <div class="label-row">
+            <div class="label-key">Set Button:</div>
+            <div class="label-value">{{ locale().labels.setBtnLabel }}</div>
+          </div>
+          <div class="label-row">
+            <div class="label-key">Range From:</div>
+            <div class="label-value">{{ locale().labels.rangeFromLabel }}</div>
+          </div>
+          <div class="label-row">
+            <div class="label-key">Range To:</div>
+            <div class="label-value">{{ locale().labels.rangeToLabel }}</div>
+          </div>
+          <div class="label-row">
+            <div class="label-key">AM Label:</div>
+            <div class="label-value">{{ locale().labels.hour12AMLabel ?? 'of the locale' }}</div>
+          </div>
+          <div class="label-row">
+            <div class="label-key">PM Label:</div>
+            <div class="label-value">{{ locale().labels.hour12PMLabel ?? 'of the locale' }}</div>
+          </div>
+          <div class="label-row">
+            <div class="label-key">Previous Month:</div>
+            <div class="label-value">{{ locale().labels.prevMonthLabel }}</div>
+          </div>
+          <div class="label-row">
+            <div class="label-key">Next Month:</div>
+            <div class="label-value">{{ locale().labels.nextMonthLabel }}</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="demo-section">
+        <h3>⚙️ Configuration Guide</h3>
+
+        <div class="config-card">
+          <h4>Step 1: Create Custom Label Class</h4>
+          <app-code [code]="code.customLabels" />
+        </div>
+
+        <div class="config-card">
+          <h4>Step 2: Provide in a Component or the App</h4>
+          <app-code [code]="code.provideLabels" />
+        </div>
+
+        <div class="config-card">
+          <h4>Optional: Register Angular Locales for DatePipe</h4>
+          <app-code [code]="code.registerLocaleData" />
         </div>
 
         <div class="config-card">
@@ -470,37 +454,23 @@ registerLocaleData(localeFr, 'fr');
             <div class="property-item"><code>nextMonthLabel</code> - Next month aria-label</div>
             <div class="property-item"><code>prevYearLabel</code> - Previous year aria-label</div>
             <div class="property-item"><code>nextYearLabel</code> - Next year aria-label</div>
+            <div class="property-item"><code>prevMultiYearLabel</code> - Previous years aria-label, &#123;count&#125; is the number of years</div>
+            <div class="property-item"><code>nextMultiYearLabel</code> - Next years aria-label, &#123;count&#125; is the number of years</div>
             <div class="property-item"><code>switchToMonthViewLabel</code> - Switch view aria-label</div>
             <div class="property-item"><code>switchToMultiYearViewLabel</code> - Multi-year view label</div>
+            <div class="property-item"><code>upHourLabel</code>, <code>downHourLabel</code> - Hour arrows aria-labels, the same for minutes and seconds</div>
+            <div class="property-item"><code>hourInputLabel</code>, <code>minuteInputLabel</code>, <code>secondInputLabel</code> - Timer inputs labels</div>
           </div>
         </div>
       </section>
     </div>
   `,
-  styles: [`
-    .demo-container {
-      padding: 2rem;
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-
-    .demo-section {
-      margin-bottom: 2.5rem;
-      padding: 1.5rem;
-      background: #f8f9fa;
-      border-radius: 8px;
-      border-left: 4px solid #ff5722;
-    }
-
-    .demo-section.rtl {
-      border-left: none;
-      border-right: 4px solid #ff5722;
-    }
-
-    h3 {
-      margin-top: 0;
-      color: #333;
-      font-size: 1.3rem;
+  styles: `
+    :host {
+      --demo-width: 1200px;
+      --demo-accent: #ff5722;
+      --demo-tint: #ffebee;
+      --demo-ink: #b71c1c;
     }
 
     h4 {
@@ -510,25 +480,9 @@ registerLocaleData(localeFr, 'fr');
       margin-bottom: 0.75rem;
     }
 
-    .hint {
-      color: #666;
-      font-size: 0.9rem;
-      font-style: italic;
-      margin-bottom: 1rem;
-      padding: 0.5rem;
-      background: #fff;
-      border-left: 3px solid #ff5722;
-      border-radius: 2px;
-    }
-
-    .hint[dir="rtl"] {
-      border-left: none;
-      border-right: 3px solid #ff5722;
-    }
-
     .locale-selector {
       background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
-      border-left-color: #ff9800;
+      border-inline-start-color: #ff9800;
     }
 
     .locale-grid {
@@ -598,70 +552,6 @@ registerLocaleData(localeFr, 'fr');
       color: #ddd;
     }
 
-    .input-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-    }
-
-    .input-group[dir="rtl"] {
-      text-align: right;
-    }
-
-    label {
-      font-weight: 500;
-      color: #555;
-    }
-
-    input {
-      padding: 0.75rem;
-      border: 2px solid #ddd;
-      border-radius: 4px;
-      font-size: 1rem;
-      transition: border-color 0.2s;
-    }
-
-    input:focus {
-      outline: none;
-      border-color: #ff5722;
-    }
-
-    .selected-value {
-      padding: 0.75rem;
-      background: #ffebee;
-      border-radius: 4px;
-      font-size: 0.9rem;
-      color: #b71c1c;
-    }
-
-    .range-result {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      padding: 0.75rem;
-      background: #fff3e0;
-      border-radius: 4px;
-    }
-
-    .range-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.5rem;
-      background: white;
-      border-radius: 4px;
-    }
-
-    .range-label {
-      font-weight: 600;
-      color: #e65100;
-    }
-
-    .range-value {
-      color: #333;
-    }
-
     .inline-comparison {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -714,38 +604,7 @@ registerLocaleData(localeFr, 'fr');
       font-weight: 500;
     }
 
-    .config-card {
-      background: white;
-      padding: 1.5rem;
-      border-radius: 8px;
-      margin-bottom: 1.5rem;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-
-    .config-card h4 {
-      margin-top: 0;
-      color: #ff5722;
-      font-size: 1.1rem;
-      margin-bottom: 1rem;
-    }
-
-    .config-card pre {
-      margin: 0;
-      background: #263238;
-      color: #aed581;
-      padding: 1rem;
-      border-radius: 4px;
-      overflow-x: auto;
-    }
-
-    .config-card code {
-      font-family: 'Courier New', monospace;
-      font-size: 0.9rem;
-      line-height: 1.6;
-    }
-
-    /* Inline code: the code blocks in pre have their own style */
-    :not(pre) > code {
+    code {
       background: #fff3e0;
       padding: 0.2rem 0.4rem;
       border-radius: 3px;
@@ -756,7 +615,7 @@ registerLocaleData(localeFr, 'fr');
 
     .properties-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
       gap: 0.75rem;
     }
 
@@ -784,182 +643,40 @@ registerLocaleData(localeFr, 'fr');
         grid-template-columns: 1fr;
       }
     }
-  `]
+
+    /* A phone: the picker is 18.5em wide */
+    @media (max-width: 480px) {
+      .inline-card {
+        padding: 0.5rem;
+        overflow-x: auto;
+      }
+    }
+  `
 })
 export class Localization {
-  private dateAdapter = inject(DateTimeAdapter<Date>);
-  private intl = inject(OwlDateTimeIntl);
+  protected readonly code = CODE;
 
-  currentLocale = signal<string>('en-US');
+  private readonly dateAdapter = inject(DateTimeAdapter<Date>);
+  private readonly intl = inject(NgxDateTimeIntl);
 
-  readonly localizedDateControl = new FormControl<Date | null>(null);
-  readonly localizedDate = toSignal(this.localizedDateControl.valueChanges, {
-    initialValue: this.localizedDateControl.value
-  });
-  readonly rangeDateControl = new FormControl<Date[] | null>(null);
-  readonly rangeDate = toSignal(this.rangeDateControl.valueChanges, {
-    initialValue: this.rangeDateControl.value
-  });
-  readonly dateTimeControl = new FormControl<Date | null>(null);
-  readonly dateTime = toSignal(this.dateTimeControl.valueChanges, {
-    initialValue: this.dateTimeControl.value
-  });
-  readonly comparisonDate1Control = new FormControl<Date | null>(new Date());
-  readonly comparisonDate1 = toSignal(this.comparisonDate1Control.valueChanges, {
-    initialValue: this.comparisonDate1Control.value
-  });
-  readonly comparisonDate2Control = new FormControl<Date | null>(new Date());
-  readonly comparisonDate2 = toSignal(this.comparisonDate2Control.valueChanges, {
-    initialValue: this.comparisonDate2Control.value
-  });
+  protected readonly locales = LOCALES;
 
-  locales: LocaleOption[] = [
-    { code: 'en-US', name: 'English (US)', flag: '🇺🇸', direction: 'ltr', labels: ENGLISH_LABELS },
-    { code: 'ar', name: 'العربية (Arabic)', flag: '🇸🇦', direction: 'rtl', labels: ARABIC_LABELS },
-    { code: 'fr', name: 'Français (French)', flag: '🇫🇷', direction: 'ltr', labels: FRENCH_LABELS },
-    { code: 'de', name: 'Deutsch (German)', flag: '🇩🇪', direction: 'ltr', labels: GERMAN_LABELS },
-    { code: 'es', name: 'Español (Spanish)', flag: '🇪🇸', direction: 'ltr', labels: SPANISH_LABELS },
-    { code: 'ja', name: '日本語 (Japanese)', flag: '🇯🇵', direction: 'ltr', labels: JAPANESE_LABELS }
-  ];
+  /** The language of the page */
+  protected readonly locale = signal(LOCALES[0]);
 
-  /** The labels of the current language */
-  readonly currentLabels = computed(
-    () => (this.locales.find(l => l.code === this.currentLocale()) ?? this.locales[0]).labels
-  );
+  protected readonly localizedDateControl = new FormControl<Date | null>(null);
+  protected readonly localizedDate = controlValue(this.localizedDateControl);
+  protected readonly rangeDateControl = new FormControl<(Date | null)[]>([], { nonNullable: true });
+  protected readonly rangeDate = controlValue(this.rangeDateControl);
+  protected readonly dateTimeControl = new FormControl<Date | null>(null);
+  protected readonly dateTime = controlValue(this.dateTimeControl);
+  protected readonly comparisonDate1Control = new FormControl<Date | null>(new Date());
+  protected readonly comparisonDate2Control = new FormControl<Date | null>(new Date());
 
-  changeLocale(localeCode: string) {
-    this.currentLocale.set(localeCode);
-
-    // Update DateTimeAdapter locale
-    this.dateAdapter.setLocale(localeCode);
-
-    // The labels are signals: the pickers show the new ones at once
-    this.intl.labels.set(this.currentLabels());
-  }
-
-  getCurrentDirection(): 'ltr' | 'rtl' {
-    const locale = this.locales.find(l => l.code === this.currentLocale());
-    return locale?.direction || 'ltr';
-  }
-
-  getCurrentLocaleName(): string {
-    const locale = this.locales.find(l => l.code === this.currentLocale());
-    return locale?.name || 'English (US)';
-  }
-
-  getDateLabel(): string {
-    const labels: Record<string, string> = {
-      'en-US': 'Select date:',
-      'ar': 'اختر التاريخ:',
-      'fr': 'Sélectionnez une date:',
-      'de': 'Datum auswählen:',
-      'es': 'Seleccionar fecha:',
-      'ja': '日付を選択:'
-    };
-    return labels[this.currentLocale()] || labels['en-US'];
-  }
-
-  getPlaceholder(): string {
-    const labels: Record<string, string> = {
-      'en-US': 'Choose date',
-      'ar': 'اختر التاريخ',
-      'fr': 'Choisir une date',
-      'de': 'Datum wählen',
-      'es': 'Elegir fecha',
-      'ja': '日付を選択'
-    };
-    return labels[this.currentLocale()] || labels['en-US'];
-  }
-
-  getSelectedLabel(): string {
-    const labels: Record<string, string> = {
-      'en-US': 'Selected: ',
-      'ar': 'المحدد: ',
-      'fr': 'Sélectionné: ',
-      'de': 'Ausgewählt: ',
-      'es': 'Seleccionado: ',
-      'ja': '選択済み: '
-    };
-    return labels[this.currentLocale()] || labels['en-US'];
-  }
-
-  getRangeLabel(): string {
-    const labels: Record<string, string> = {
-      'en-US': 'Select date range:',
-      'ar': 'اختر نطاق التاريخ:',
-      'fr': 'Sélectionnez une plage de dates:',
-      'de': 'Datumsbereich auswählen:',
-      'es': 'Seleccionar rango de fechas:',
-      'ja': '日付範囲を選択:'
-    };
-    return labels[this.currentLocale()] || labels['en-US'];
-  }
-
-  getRangePlaceholder(): string {
-    const labels: Record<string, string> = {
-      'en-US': 'Choose date range',
-      'ar': 'اختر نطاق التاريخ',
-      'fr': 'Choisir une plage',
-      'de': 'Bereich wählen',
-      'es': 'Elegir rango',
-      'ja': '範囲を選択'
-    };
-    return labels[this.currentLocale()] || labels['en-US'];
-  }
-
-  getRangeHint(): string {
-    const labels: Record<string, string> = {
-      'en-US': 'Notice the "From" and "To" labels are translated',
-      'ar': 'لاحظ أن تسميات "من" و "إلى" مترجمة',
-      'fr': 'Remarquez que les libellés "De" et "À" sont traduits',
-      'de': 'Beachten Sie, dass die Beschriftungen "Von" und "Bis" übersetzt sind',
-      'es': 'Observe que las etiquetas "Desde" y "Hasta" están traducidas',
-      'ja': '「開始」と「終了」のラベルが翻訳されていることに注意してください'
-    };
-    return labels[this.currentLocale()] || labels['en-US'];
-  }
-
-  getFromLabel(): string {
-    return this.currentLabels().rangeFromLabel;
-  }
-
-  getToLabel(): string {
-    return this.currentLabels().rangeToLabel;
-  }
-
-  getDateTimeLabel(): string {
-    const labels: Record<string, string> = {
-      'en-US': 'Select date and time:',
-      'ar': 'اختر التاريخ والوقت:',
-      'fr': 'Sélectionnez date et heure:',
-      'de': 'Datum und Uhrzeit auswählen:',
-      'es': 'Seleccionar fecha y hora:',
-      'ja': '日時を選択:'
-    };
-    return labels[this.currentLocale()] || labels['en-US'];
-  }
-
-  getDateTimePlaceholder(): string {
-    const labels: Record<string, string> = {
-      'en-US': 'Choose date and time',
-      'ar': 'اختر التاريخ والوقت',
-      'fr': 'Choisir date et heure',
-      'de': 'Datum und Uhrzeit wählen',
-      'es': 'Elegir fecha y hora',
-      'ja': '日時を選択'
-    };
-    return labels[this.currentLocale()] || labels['en-US'];
-  }
-
-  getTimeHint(): string {
-    const labels: Record<string, string> = {
-      'en-US': 'AM/PM labels are translated for each locale',
-      'ar': 'تسميات ص/م مترجمة لكل لغة',
-      'fr': 'Les libellés AM/PM sont traduits pour chaque locale',
-      'de': 'AM/PM-Beschriftungen sind für jedes Gebietsschema übersetzt',
-      'es': 'Las etiquetas AM/PM están traducidas para cada configuración regional',
-      'ja': 'AM/PMラベルは各ロケールに翻訳されています'
-    };
-    return labels[this.currentLocale()] || labels['en-US'];
+  protected changeLocale(locale: LocaleOption): void {
+    this.locale.set(locale);
+    this.dateAdapter.setLocale(locale.code);
+    // The labels are a signal: the pickers show the new ones at once
+    this.intl.labels.set(locale.labels);
   }
 }

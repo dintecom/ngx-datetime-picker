@@ -1,5 +1,5 @@
 // The pane of the dialog mode: a CDK dialog, its container has no look of its own
-.owl-dt-dialog {
+.ngx-dt-dialog {
   max-width: 85vw;
 
   .cdk-dialog-container {
@@ -9,19 +9,19 @@
 
 $theme-color: #3f51b5;
 
-.owl-dt-container,
-.owl-dt-container * {
+.ngx-dt-container,
+.ngx-dt-container * {
   box-sizing: border-box;
 }
 
-.owl-dt-container {
+.ngx-dt-container {
   display: block;
   font-size: 1rem;
   background: #ffffff;
   pointer-events: auto;
 }
 
-.owl-dt-container-row {
+.ngx-dt-container-row {
   border-bottom: 1px solid rgba(0, 0, 0, .12);
 
   &:last-child {
@@ -29,13 +29,13 @@ $theme-color: #3f51b5;
   }
 }
 
-.owl-dt-calendar {
+.ngx-dt-calendar {
   display: flex;
   flex-direction: column;
   width: 100%;
 }
 
-.owl-dt-calendar-control {
+.ngx-dt-calendar-control {
   display: flex;
   align-items: center;
   font-size: 1em;
@@ -43,23 +43,20 @@ $theme-color: #3f51b5;
   padding: .5em;
   color: #000000;
 
-  .owl-dt-calendar-control-content {
+  .ngx-dt-calendar-control-content {
     flex: 1 1 auto;
     display: flex;
     justify-content: center;
     align-items: center;
-
-    .owl-dt-calendar-control-button {
-      padding: 0 .8em;
-
-      &:hover {
-        background-color: rgba(0, 0, 0, .12);
-      }
-    }
   }
 }
 
-.owl-dt-calendar-main {
+// Right to left the arrows of the month and the year point outwards
+[dir='rtl'] .ngx-dt-calendar-control .ngx-dt-control-arrow-button svg {
+  transform: rotate(180deg);
+}
+
+.ngx-dt-calendar-main {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -67,33 +64,33 @@ $theme-color: #3f51b5;
   outline: 0;
 }
 
-.owl-dt-calendar-view {
+.ngx-dt-calendar-view {
   display: flex;
   flex: 1 1 auto;
 }
 
-.owl-dt-calendar-multi-year-view {
+.ngx-dt-calendar-multi-year-view {
   display: flex;
   align-items: center;
 
-  .owl-dt-calendar-table {
+  .ngx-dt-calendar-table {
     width: calc(100% - 3em);
 
-    .owl-dt-calendar-header th {
+    .ngx-dt-calendar-header th {
       padding-bottom: .25em;
     }
   }
 }
 
-.owl-dt-calendar-table {
+.ngx-dt-calendar-table {
   width: 100%;
   border-collapse: collapse;
   border-spacing: 0;
 
-  .owl-dt-calendar-header {
+  .ngx-dt-calendar-header {
     color: rgba(0, 0, 0, .4);
 
-    .owl-dt-weekdays {
+    .ngx-dt-weekdays {
       th {
         font-size: .7em;
         font-weight: 400;
@@ -102,7 +99,7 @@ $theme-color: #3f51b5;
       }
     }
 
-    .owl-dt-calendar-table-divider {
+    .ngx-dt-calendar-table-divider {
       position: relative;
       height: 1px;
       padding-bottom: .5em;
@@ -116,7 +113,7 @@ $theme-color: #3f51b5;
         height: 1px;
         background: rgba(0, 0, 0, .12);
       }
-      &.owl-calendar-weeks {
+      &.ngx-calendar-weeks {
         &:after {
           left: -1.8em;
         }
@@ -124,7 +121,7 @@ $theme-color: #3f51b5;
     }
   }
 
-  .owl-dt-calendar-cell {
+  .ngx-dt-calendar-cell {
     position: relative;
     height: 0;
     line-height: 0;
@@ -134,7 +131,7 @@ $theme-color: #3f51b5;
     -webkit-tap-highlight-color: transparent;
   }
 
-  .owl-dt-calendar-cell-content {
+  .ngx-dt-calendar-cell-content {
     position: absolute;
     top: 5%;
     left: 5%;
@@ -152,65 +149,65 @@ $theme-color: #3f51b5;
     cursor: pointer;
   }
 
-  .owl-dt-calendar-cell-out {
+  .ngx-dt-calendar-cell-out {
     opacity: .2;
   }
 
-  .owl-dt-calendar-cell-today:not(.owl-dt-calendar-cell-selected) {
+  .ngx-dt-calendar-cell-today:not(.ngx-dt-calendar-cell-selected) {
     border-color: rgba(0, 0, 0, .4);
   }
 
-  .owl-dt-calendar-cell-selected {
+  .ngx-dt-calendar-cell-selected {
     color: hsla(0, 0%, 100%, .85);
     background-color: $theme-color;
 
-    &.owl-dt-calendar-cell-today {
+    &.ngx-dt-calendar-cell-today {
       box-shadow: inset 0 0 0 1px hsla(0, 0%, 100%, .85);
     }
   }
 
-  .owl-dt-calendar-cell-disabled {
+  .ngx-dt-calendar-cell-disabled {
     cursor: default;
 
-    & > .owl-dt-calendar-cell-content:not(.owl-dt-calendar-cell-selected) {
+    & > .ngx-dt-calendar-cell-content:not(.ngx-dt-calendar-cell-selected) {
       color: rgba(0, 0, 0, .4);
     }
 
-    & > .owl-dt-calendar-cell-content.owl-dt-calendar-cell-selected {
+    & > .ngx-dt-calendar-cell-content.ngx-dt-calendar-cell-selected {
       opacity: .4;
     }
 
-    & > .owl-dt-calendar-cell-today:not(.owl-dt-calendar-cell-selected) {
+    & > .ngx-dt-calendar-cell-today:not(.ngx-dt-calendar-cell-selected) {
       border-color: rgba(0, 0, 0, .2);
     }
   }
 
-  .owl-dt-calendar-cell-active:focus > .owl-dt-calendar-cell-content:not(.owl-dt-calendar-cell-selected),
-  :not(.owl-dt-calendar-cell-disabled):hover > .owl-dt-calendar-cell-content:not(.owl-dt-calendar-cell-selected) {
+  .ngx-dt-calendar-cell-active:focus > .ngx-dt-calendar-cell-content:not(.ngx-dt-calendar-cell-selected),
+  :not(.ngx-dt-calendar-cell-disabled):hover > .ngx-dt-calendar-cell-content:not(.ngx-dt-calendar-cell-selected) {
     background-color: rgba(0, 0, 0, .04);
   }
 
-  .owl-dt-calendar-cell-in-range {
+  .ngx-dt-calendar-cell-in-range {
     background: rgba($theme-color, .2);
 
-    &.owl-dt-calendar-cell-range-from {
+    &.ngx-dt-calendar-cell-range-from {
       border-top-left-radius: 999px;
       border-bottom-left-radius: 999px;
     }
 
-    &.owl-dt-calendar-cell-range-to {
+    &.ngx-dt-calendar-cell-range-to {
       border-top-right-radius: 999px;
       border-bottom-right-radius: 999px;
     }
   }
-  &.owl-calendar-weeks {
-    .owl-dt-calendar-cell-content {
+  &.ngx-calendar-weeks {
+    .ngx-dt-calendar-cell-content {
       height: 86%; // adjust for the additional space taked for calendar weeks
     }
   }
 }
 
-.owl-dt-timer {
+.ngx-dt-timer {
   display: flex;
   justify-content: center;
   width: 100%;
@@ -219,7 +216,19 @@ $theme-color: #3f51b5;
   outline: none;
 }
 
-.owl-dt-timer-box {
+// Right to left the time is still written hours first, with AM/PM before it, as in the text of the input
+[dir='rtl'] {
+  .ngx-dt-timer,
+  .ngx-hour-input {
+    direction: ltr;
+  }
+
+  .ngx-dt-timer-hour12 {
+    order: -1;
+  }
+}
+
+.ngx-dt-timer-box {
   position: relative;
   display: -webkit-inline-box;
   display: inline-flex;
@@ -229,7 +238,7 @@ $theme-color: #3f51b5;
   height: 100%;
 }
 
-.owl-dt-timer-content {
+.ngx-dt-timer-content {
   flex: 1 1 auto;
   display: flex;
   justify-content: center;
@@ -237,7 +246,7 @@ $theme-color: #3f51b5;
   width: 100%;
   margin: .2em 0;
 
-  .owl-dt-timer-input {
+  .ngx-dt-timer-input {
     display: block;
     width: 2em;
     text-align: center;
@@ -249,7 +258,7 @@ $theme-color: #3f51b5;
   }}
 
 
-.owl-dt-timer-divider {
+.ngx-dt-timer-divider {
   display: inline-block;
   align-self: flex-end;
   position: absolute;
@@ -271,15 +280,15 @@ $theme-color: #3f51b5;
   }
 
   &:before {
-    top: 35%;
+    top: 37%;
   }
 
   &:after {
-    bottom: 35%;
+    bottom: 38%;
   }
 }
 
-.owl-dt-control-button {
+.ngx-dt-control-button {
   user-select: none;
   cursor: pointer;
   outline: none;
@@ -295,7 +304,7 @@ $theme-color: #3f51b5;
   font-size: 1em;
   color: inherit;
 
-  .owl-dt-control-button-content {
+  .ngx-dt-control-button-content {
     position: relative;
     display: -webkit-inline-box;
     display: inline-flex;
@@ -305,19 +314,19 @@ $theme-color: #3f51b5;
   }
 }
 
-.owl-dt-control-period-button {
-  .owl-dt-control-button-content {
+.ngx-dt-control-period-button {
+  .ngx-dt-control-button-content {
     height: 1.5em;
     padding: 0 .5em;
     border-radius: 3px;
     transition: background-color 100ms linear;
   }
 
-  &:hover > .owl-dt-control-button-content {
+  &:hover > .ngx-dt-control-button-content {
     background-color: rgba(0, 0, 0, .12);
   }
 
-  .owl-dt-control-button-arrow {
+  .ngx-dt-control-button-arrow {
     display: flex;
     justify-content: center;
     align-items: center;
@@ -328,12 +337,19 @@ $theme-color: #3f51b5;
   }
 }
 
-.owl-dt-control-arrow-button {
-  .owl-dt-control-button-content {
+.ngx-dt-control-arrow-button {
+  .ngx-dt-control-button-content {
     padding: 0;
     border-radius: 50%;
     width: 1.5em;
     height: 1.5em;
+    transition: background-color 100ms linear;
+  }
+
+  // The arrows of the calendar and the timer light up under the mouse and with the focus of the keyboard
+  &:not([disabled]):hover > .ngx-dt-control-button-content,
+  &:focus-visible > .ngx-dt-control-button-content {
+    background-color: rgba(0, 0, 0, .12);
   }
 
   &[disabled] {
@@ -348,27 +364,22 @@ $theme-color: #3f51b5;
   }
 }
 
-.owl-dt-inline-container,
-.owl-dt-popup-container {
+.ngx-dt-inline-container,
+.ngx-dt-popup-container {
   position: relative;
   width: 18.5em;
   box-shadow: 0 5px 5px -3px rgba(0, 0, 0, .2),
   0 8px 10px 1px rgba(0, 0, 0, .14),
   0 3px 14px 2px rgba(0, 0, 0, .12);
 
-  .owl-dt-calendar,
-  .owl-dt-timer {
-    width: 100%;
-  }
-
-  .owl-dt-calendar {
+  .ngx-dt-calendar {
     height: 20.25em;
   }
 }
 
-.owl-dt-dialog-container {
+.ngx-dt-dialog-container {
   // The width of the calendar and the timer in the dialog, it is kept between 250px and 750px
-  --owl-dt-dialog-width: 58vh;
+  --ngx-dt-dialog-width: 58vh;
   max-height: 95vh;
   border-radius: 2px;
   overflow: auto;
@@ -377,60 +388,60 @@ $theme-color: #3f51b5;
   0px 24px 38px 3px rgba(0, 0, 0, 0.14),
   0px 9px 46px 8px rgba(0, 0, 0, 0.12);
 
-  .owl-dt-calendar,
-  .owl-dt-timer {
-    width: clamp(250px, var(--owl-dt-dialog-width), 750px);
+  .ngx-dt-calendar,
+  .ngx-dt-timer {
+    width: clamp(250px, var(--ngx-dt-dialog-width), 750px);
   }
 
   // The height follows the width, so that the days are round as in the popup:
   // the six rows of the month view are as high as the seven columns are wide.
   // 1em is the padding at the sides of the view, 5.1em the controls and the weekdays above the rows.
-  .owl-dt-calendar {
-    height: calc((clamp(250px, var(--owl-dt-dialog-width), 750px) - 1em) * 6 / 7 + 5.1em);
+  .ngx-dt-calendar {
+    height: calc((clamp(250px, var(--ngx-dt-dialog-width), 750px) - 1em) * 6 / 7 + 5.1em);
   }
 }
 
 @media all and (orientation: portrait) {
-  .owl-dt-dialog-container {
-    --owl-dt-dialog-width: 80vw;
+  .ngx-dt-dialog-container {
+    --ngx-dt-dialog-width: 80vw;
   }
 }
 
-.owl-dt-container-buttons {
+.ngx-dt-container-buttons {
   display: flex;
   width: 100%;
   height: 2em;
   color: $theme-color;
 }
 
-.owl-dt-container-control-button {
+.ngx-dt-container-control-button {
   font-size: 1em;
   width: 50%;
   height: 100%;
   border-radius: 0;
 
-  .owl-dt-control-button-content {
+  .ngx-dt-control-button-content {
     height: 100%;
     width: 100%;
     transition: background-color 100ms linear;
   }
 
   &:hover {
-    .owl-dt-control-button-content {
+    .ngx-dt-control-button-content {
       background-color: rgba(0, 0, 0, .1);
     }
   }
 }
 
-.owl-dt-container-info {
+.ngx-dt-container-info {
   padding: 0 .5em;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 
-  .owl-dt-container-range {
+  .ngx-dt-container-range {
     outline: none;
 
-    .owl-dt-container-range-content {
+    .ngx-dt-container-range-content {
       display: flex;
       justify-content: space-between;
       padding: .5em 0;
@@ -442,37 +453,40 @@ $theme-color: #3f51b5;
     }
   }
 
-  .owl-dt-container-info-active {
+  .ngx-dt-container-info-active {
     color: $theme-color;
   }
 }
 
-.owl-dt-container-disabled,
-.owl-dt-trigger-disabled {
+.ngx-dt-container-disabled,
+.ngx-dt-trigger-disabled {
   opacity: 0.35;
   background-image: none;
   cursor: default !important;
 }
 
-.owl-dt-timer-hour12 {
+.ngx-dt-timer-hour12 {
   display: flex;
   justify-content: center;
   align-items: center;
   color: $theme-color;
 
-  .owl-dt-timer-hour12-box {
+  // As large as the input of the timer: the same font, padding, border and width
+  .ngx-dt-timer-hour12-box {
+    min-width: 2em;
+    font-size: 1.2em;
     border: 1px solid currentColor;
-    border-radius: 2px;
+    border-radius: 3px;
     transition: background 200ms ease;
 
-    .owl-dt-control-button-content {
+    .ngx-dt-control-button-content {
       width: 100%;
       height: 100%;
-      padding: .5em;
+      padding: .2em;
     }
 
     &:focus, &:hover {
-      .owl-dt-control-button-content {
+      .ngx-dt-control-button-content {
         background: $theme-color;
         color: #ffffff;
       }
@@ -480,35 +494,31 @@ $theme-color: #3f51b5;
   }
 }
 
-.owl-dt-calendar-only-current-month {
-  .owl-dt-calendar-cell-out {
+.ngx-dt-calendar-only-current-month {
+  .ngx-dt-calendar-cell-out {
     visibility: hidden;
     cursor: default;
   }
 }
 
-.owl-dt-inline {
+.ngx-dt-inline {
   display: inline-block;
 }
 
-.owl-dt-control {
+.ngx-dt-control {
   outline: none;
   cursor: pointer;
 
-  .owl-dt-control-content {
+  .ngx-dt-control-content {
     outline: none;
   }
 
-  &:focus > .owl-dt-control-content {
+  &:focus > .ngx-dt-control-content {
     background-color: rgba(0, 0, 0, .12);
-  }
-
-  &:not(:-moz-focusring):focus > .owl-dt-control-content {
-    box-shadow: none;
   }
 }
 
-.owl-hidden-accessible {
+.ngx-hidden-accessible {
   border: 0;
   clip: rect(0 0 0 0);
   height: 1px;
@@ -519,28 +529,47 @@ $theme-color: #3f51b5;
   width: 1px;
 }
 
-.owl-hour-input {
+// The sizes as in the timer of the picker
+.ngx-hour-input,
+.ngx-hour-input * {
+  box-sizing: border-box;
+}
+
+.ngx-hour-input {
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
   gap: 8px;
 
-  owl-date-time-timer-box {
+  ngx-date-time-timer-box {
     width: auto;
   }
 
-  .owl-dt-timer-hour12 > .owl-dt-control-button{
+  .ngx-dt-timer-hour12 > .ngx-dt-control-button{
     display: flex;
 
     &[disabled] {
       cursor: default !important;
     }
 
-    &.owl-dt-timer-hour12-box[disabled] > .owl-dt-control-button-content,
-    &.owl-dt-timer-hour12-box[disabled]:hover > .owl-dt-control-button-content {
+    &.ngx-dt-timer-hour12-box[disabled] > .ngx-dt-control-button-content {
         cursor: default !important;
         background-color: rgba(239, 239, 239, 0.3) !important;
         color: rgb(84, 84, 84) !important;
     }
+  }
+}
+
+// With reduced motion the picker opens and closes at once, and the buttons change without a transition
+@media (prefers-reduced-motion: reduce) {
+  .ngx-dt-container {
+    --ngx-dt-enter-animation-duration: 0;
+    --ngx-dt-leave-animation-duration: 0;
+  }
+
+  .ngx-dt-control-button .ngx-dt-control-button-content,
+  .ngx-dt-control-period-button .ngx-dt-control-button-arrow,
+  .ngx-dt-timer-hour12 .ngx-dt-timer-hour12-box {
+    transition: none;
   }
 }

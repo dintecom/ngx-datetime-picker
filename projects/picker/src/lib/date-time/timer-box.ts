@@ -13,22 +13,22 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { of, Subject, timer } from 'rxjs';
 import { debounce } from 'rxjs/operators';
-import { DateTimeAdapter } from './adapter/date-time-adapter';
+import { DateTimeAdapter } from './adapters/date-time-adapter';
 import { adapterLocale, hourOfDay, numberInput } from './date-time-base';
 import { localeDigits } from '../utils/date-utils';
-import { OWL_DATE_TIME_OPTIONS } from './options';
+import { NGX_DATE_TIME_OPTIONS } from './options';
 
 /** A box of the timer: the hours, the minutes or the seconds with the arrows to step them */
 @Component({
-    selector: 'owl-date-time-timer-box',
-    exportAs: 'owlDateTimeTimerBox',
+    selector: 'ngx-date-time-timer-box',
+    exportAs: 'ngxDateTimeTimerBox',
     templateUrl: './timer-box.html',
     host: {
-        class: 'owl-dt-timer-box'
+        class: 'ngx-dt-timer-box'
     }
 })
-export class OwlTimerBox {
-    private readonly options = inject(OWL_DATE_TIME_OPTIONS);
+export class NgxTimerBox {
+    private readonly options = inject(NGX_DATE_TIME_OPTIONS);
     private readonly injector = inject(Injector);
     private readonly locale = adapterLocale(inject(DateTimeAdapter, { optional: true }));
 
@@ -118,13 +118,13 @@ export class OwlTimerBox {
     }
 
     /** With wrap, past the max goes to the min (59 → 0), otherwise carries over to the larger unit. */
-    upBtnClicked(): void {
+    protected upBtnClicked(): void {
         const value = this.stepBase + this.step();
         this.updateValue(this.wrap() && value > this.max() ? this.min() : value);
     }
 
     /** With wrap, past the min goes to the max (0 → 59), otherwise carries over to the larger unit. */
-    downBtnClicked(): void {
+    protected downBtnClicked(): void {
         const value = this.stepBase - this.step();
         this.updateValue(this.wrap() && value < this.min() ? this.max() : value);
     }
@@ -139,10 +139,16 @@ export class OwlTimerBox {
         this.valueInput().nativeElement.select();
     }
 
+    /** Applies the typed text at once. A box that the focus only passed sets nothing. */
     protected focusOut(text: string): void {
+        const typed = this.editing;
         this.hasFocus = false;
         this.editing = false;
-        this.updateValueViaInput(text);
+        if (typed) {
+            // Drop the typed text waiting for the debounce: it would set the value again, over a later change
+            this.inputStream.next('');
+            this.updateValueViaInput(text);
+        }
     }
 
     /** The wheel over the box steps the value instead of scrolling the page */

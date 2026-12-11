@@ -1,28 +1,27 @@
-import { booleanAttribute, computed, Directive, effect, ElementRef, inject, input, Renderer2 } from '@angular/core';
-import { OwlDateTime } from './date-time';
+import { computed, Directive, effect, ElementRef, inject, input, Renderer2 } from '@angular/core';
+import { NgxDateTime } from './date-time';
+import { optionalBooleanInput } from './date-time-base';
 
 @Directive({
-    selector: '[owlDateTimeTrigger]',
+    selector: '[ngxDateTimeTrigger]',
     host: {
         '(click)': 'handleClickOnHost($event)',
-        '[class.owl-dt-trigger-disabled]': 'isDisabled()'
+        '[class.ngx-dt-trigger-disabled]': 'isDisabled()'
     }
 })
-export class OwlDateTimeTrigger<T> {
+export class NgxDateTimeTrigger<T> {
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     private readonly renderer = inject(Renderer2);
 
     /** The picker the trigger opens */
-    readonly owlDateTimeTrigger = input<OwlDateTime<T> | null | undefined>(null);
+    readonly ngxDateTimeTrigger = input<NgxDateTime<T> | null | undefined>(null);
 
     /** Whether the trigger is disabled, see isDisabled for the state in use */
-    readonly disabled = input<boolean | undefined, unknown>(undefined, {
-        transform: value => (value === undefined ? undefined : booleanAttribute(value))
-    });
+    readonly disabled = input<boolean | undefined, unknown>(undefined, { transform: optionalBooleanInput });
 
     /** Whether the trigger is disabled: the disabled input, otherwise the state of the picker */
     readonly isDisabled = computed(
-        () => this.disabled() ?? this.owlDateTimeTrigger()?.isDisabled() ?? false
+        () => this.disabled() ?? this.ngxDateTimeTrigger()?.isDisabled() ?? false
     );
 
     constructor() {
@@ -41,10 +40,20 @@ export class OwlDateTimeTrigger<T> {
                 }
             });
         }
+
+        // The trigger tells the screen readers what it opens, and whether it is open.
+        // The input of the picker tells that itself
+        if (tag !== 'input') {
+            this.renderer.setAttribute(this.host, 'aria-haspopup', 'dialog');
+            effect(() => {
+                const expanded = this.ngxDateTimeTrigger()?.isOpen() ?? false;
+                this.renderer.setAttribute(this.host, 'aria-expanded', String(expanded));
+            });
+        }
     }
 
-    handleClickOnHost(event: Event): void {
-        const picker = this.owlDateTimeTrigger();
+    protected handleClickOnHost(event: Event): void {
+        const picker = this.ngxDateTimeTrigger();
         if (picker && !this.isDisabled()) {
             picker.open();
             event.stopPropagation();

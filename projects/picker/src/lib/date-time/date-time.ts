@@ -16,34 +16,50 @@ import {
     untracked,
     ViewContainerRef
 } from '@angular/core';
+import { Directionality } from '@angular/cdk/bidi';
 import { coerceArray } from '@angular/cdk/coercion';
 import { DEFAULT_DIALOG_CONFIG, Dialog, DialogConfig, DialogRef } from '@angular/cdk/dialog';
-import { Overlay, OverlayConfig, OverlayRef, PositionStrategy, ScrollStrategy } from '@angular/cdk/overlay';
+import { FlexibleConnectedPositionStrategy, Overlay, OverlayConfig, OverlayRef, ScrollStrategy } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
 import { merge, Subject, Subscription } from 'rxjs';
 import { filter, take } from 'rxjs/operators';
-import { OwlDateTimeContainer } from './date-time-container';
-import { OwlDateTimeInput } from './date-time-input';
-import { OwlDateTimeBase, PickerMode, PickerType, SelectMode } from './date-time-base';
+import { NgxDateTimeContainer } from './date-time-container';
+import { NgxDateTimeInput } from './date-time-input';
+import { NgxDateTimeIntl } from './date-time-intl';
+import {
+    dateOfFields,
+    endDateOf,
+    NgxDateTimeBase,
+    optionalBooleanInput,
+    NgxPickerMode,
+    NgxPickerType,
+    rangeEnds,
+    NgxSelectMode,
+    startDateOf
+} from './date-time-base';
+import { withTimeOf } from '../utils/date-fields';
 
 /**
  * The picker of an input: it opens as a popup at the input, or as a dialog.
- * It has no view of its own, its content is OwlDateTimeContainer in an overlay.
+ * It has no view of its own, its content is NgxDateTimeContainer in an overlay.
  */
 @Component({
-    selector: 'owl-date-time',
-    exportAs: 'owlDateTime',
+    selector: 'ngx-date-time',
+    exportAs: 'ngxDateTime',
     template: '',
-    providers: [{ provide: OwlDateTimeBase, useExisting: forwardRef(() => OwlDateTime) }]
+    providers: [{ provide: NgxDateTimeBase, useExisting: forwardRef(() => NgxDateTime) }]
 })
-export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
+export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
     private readonly overlay = inject(Overlay);
     private readonly viewContainerRef = inject(ViewContainerRef);
     private readonly dialog = inject(Dialog);
     /** The dialog config of the project, the dialog mode follows it */
     private readonly dialogDefaults = inject(DEFAULT_DIALOG_CONFIG, { optional: true });
+    /** The direction of the place of the picker: the popup and the dialog take it */
+    private readonly dir = inject(Directionality, { optional: true });
     private readonly injector = inject(Injector);
     private readonly document = inject(DOCUMENT);
+    private readonly pickerIntl = inject(NgxDateTimeIntl);
 
     /** Custom class for the picker backdrop. Global option. */
     readonly backdropClass = input<string | string[]>(this.options.backdropClass);
@@ -57,18 +73,16 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
     /** The end date to set for range calendar, see endDate for the one in use. */
     readonly endAt = input<T | null, unknown>(null, { transform: this.toDate });
 
-    /** What the picker shows: 'both' the calendar and the timer, the 'calendar' only or the 'timer' only */
-    readonly pickerType = input<PickerType>('both');
+    /** What the picker shows: the calendar and the timer ('dateTime'), the calendar only ('date') or the timer only ('time') */
+    readonly pickerType = input<NgxPickerType>('dateTime');
 
     /** Whether the picker opens as a popup or as a dialog. Global option. */
-    readonly pickerMode = input<PickerMode, PickerMode>(this.options.pickerMode, {
+    readonly pickerMode = input<'popup' | 'dialog', NgxPickerMode>(this.options.pickerMode, {
         transform: mode => (mode === 'popup' ? 'popup' : 'dialog')
     });
 
     /** Whether the date time picker should be disabled, see isDisabled for the state in use. */
-    readonly disabled = input<boolean | undefined, unknown>(undefined, {
-        transform: value => (value === undefined ? undefined : booleanAttribute(value))
-    });
+    readonly disabled = input<boolean | undefined, unknown>(undefined, { transform: optionalBooleanInput });
 
     /** Opens and closes the picker, see isOpen for its state. */
     readonly opened = input(false, { transform: booleanAttribute });
@@ -86,7 +100,7 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
     /** Emits when the picker is open: its enter animation is done */
     readonly afterPickerOpen = output<void>();
 
-    /** Emits when the picker starts to close: its leave animation starts */
+    /** Emits at the start of close(): the leave animation starts */
     readonly beforePickerClose = output<void>();
 
     /** Emits when the picker is closed, with the selected value: its leave animation is done */
@@ -94,9 +108,6 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
 
     /** Emits at the start of open(), before the picker is created */
     readonly pickerOpening = output<void>();
-
-    /** Emits at the start of close(), before the picker is destroyed */
-    readonly pickerClosing = output<void>();
 
     /** Emits the year selected in the multi-year view. It is not a change of the selected date. */
     readonly yearSelected = output<T>();
@@ -110,10 +121,10 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
     /** Emits the selected value when it is confirmed, the input takes it */
     readonly confirmSelectedChange = new Subject<T | (T | null)[]>();
 
-    private readonly _dtInput = signal<OwlDateTimeInput<T> | null>(null);
+    private readonly _dtInput = signal<NgxDateTimeInput<T> | null>(null);
 
     /** The input that this picker is associated with */
-    get dtInput(): OwlDateTimeInput<T> | null {
+    get dtInput(): NgxDateTimeInput<T> | null {
         return this._dtInput();
     }
 
@@ -122,18 +133,18 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
     /** Whether the picker is open: from afterPickerOpen until afterPickerClosed */
     readonly isOpen = this._opened.asReadonly();
 
-    private _opening = false;
+    private readonly _opening = signal(false);
 
     /** Whether the picker is being opened: from open() until afterPickerOpen. */
     get opening(): boolean {
-        return this._opening;
+        return this._opening();
     }
 
-    private _closing = false;
+    private readonly _closing = signal(false);
 
     /** Whether the picker is being closed: from close() until afterPickerClosed. */
     get closing(): boolean {
-        return this._closing;
+        return this._closing();
     }
 
     /** Whether the picker is disabled: the disabled input, or the state of the input element */
@@ -143,7 +154,7 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
 
     readonly selecteds = signal<(T | null)[]>([]);
 
-    readonly selectMode = computed<SelectMode>(() => this._dtInput()?.selectMode() ?? 'single');
+    readonly selectMode = computed<NgxSelectMode>(() => this._dtInput()?.selectMode() ?? 'single');
 
     /** The minimum selectable date. */
     readonly minDateTime = computed(() => this._dtInput()?.minDate() ?? null);
@@ -151,58 +162,38 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
     /** The maximum selectable date. */
     readonly maxDateTime = computed(() => this._dtInput()?.maxDate() ?? null);
 
-    readonly dateTimeFilter = computed(() => this._dtInput()?.owlDateTimeFilter() ?? null);
+    /** @docs-private */
+    readonly minFields = computed(() => this._dtInput()?.minFields() ?? null);
+
+    /** @docs-private */
+    readonly maxFields = computed(() => this._dtInput()?.maxFields() ?? null);
+
+    readonly dateTimeFilter = computed(() => this._dtInput()?.ngxDateTimeFilter() ?? null);
 
     /**
      * The date to open the calendar to initially: the startAt input,
      * otherwise the value of the input (the 'from' one in the range modes).
      */
     readonly startDate = computed<T | null>(() => {
-        const startAt = this.startAt();
-        if (startAt !== null) {
-            return startAt;
-        }
-
         const dtInput = this._dtInput();
-        if (!dtInput) {
-            return null;
-        }
-        switch (dtInput.selectMode()) {
-            case 'single':
-                return dtInput.currentValue();
-            case 'range':
-            case 'rangeFrom':
-                return dtInput.currentValues()[0] ?? null;
-            case 'rangeTo':
-                return dtInput.currentValues()[1] ?? null;
-        }
+        return (
+            this.startAt() ??
+            (dtInput ? startDateOf(dtInput.selectMode(), dtInput.currentValue(), dtInput.currentValues()) : null)
+        );
     });
 
     /** The end date for range calendar: the endAt input, otherwise the 'to' value of the input */
     readonly endDate = computed<T | null>(() => {
-        const endAt = this.endAt();
-        if (endAt !== null) {
-            return endAt;
-        }
-
         const dtInput = this._dtInput();
-        if (!dtInput) {
-            return null;
-        }
-        switch (dtInput.selectMode()) {
-            case 'single':
-                return dtInput.currentValue();
-            case 'range':
-            case 'rangeFrom':
-                return dtInput.currentValues()[1] ?? null;
-            default:
-                return null;
-        }
+        return (
+            this.endAt() ??
+            (dtInput ? endDateOf(dtInput.selectMode(), dtInput.currentValue(), dtInput.currentValues()) : null)
+        );
     });
 
-    private pickerContainer: OwlDateTimeContainer<T> | null = null;
+    private pickerContainer: NgxDateTimeContainer<T> | null = null;
     private popupRef: OverlayRef | null = null;
-    private dialogRef: DialogRef<unknown, OwlDateTimeContainer<T>> | null = null;
+    private dialogRef: DialogRef<unknown, NgxDateTimeContainer<T>> | null = null;
 
     /** The subscription to the value of the input */
     private dtInputSub = Subscription.EMPTY;
@@ -210,14 +201,8 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
     /** The subscriptions of the open picker: to its container, its popup or its dialog */
     private openSubscriptions = new Subscription();
 
-    /** Whether the picker is destroyed: a leave animation that ends after it must not close it */
-    private destroyed = false;
-
     /** Whether the leave animation plays: open() then ends the closing at once */
     private leaving = false;
-
-    /** Whether the dialog may close now: the leave animation is done */
-    private dialogClosable = false;
 
     /** Whether the dialog is asking to close: its closePredicate is closing the picker */
     private dialogClosing = false;
@@ -238,16 +223,21 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
     ngOnDestroy(): void {
         // Destroying is not closing: the overlay and the subscriptions are released,
         // afterPickerClosed is not emitted, and a pending close does not complete.
-        this.destroyed = true;
         this.disposeOverlayResources();
         this._opened.set(false);
         this.dtInputSub.unsubscribe();
         this.confirmSelectedChange.complete();
     }
 
-    registerInput(input: OwlDateTimeInput<T>): void {
+    registerInput(input: NgxDateTimeInput<T>): void {
         if (this._dtInput()) {
-            throw Error('A Owl DateTimePicker can only be associated with a single input.');
+            throw Error('NgxDateTimePicker: A picker can only be associated with a single input.');
+        }
+        if (input.dateTimeAdapter !== this.dateTimeAdapter) {
+            throw Error(
+                'NgxDateTimePicker: The input and its picker have different date adapters. Put both of them inside ' +
+                    'the element of the adapter directive (ngxIsoStringAdapter) or of the component that provides it.'
+            );
         }
 
         this._dtInput.set(input);
@@ -261,7 +251,7 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
     }
 
     /** Releases an input that is destroyed, so that the one created in its place can register */
-    unregisterInput(input: OwlDateTimeInput<T>): void {
+    unregisterInput(input: NgxDateTimeInput<T>): void {
         if (this._dtInput() === input) {
             this.dtInputSub.unsubscribe();
             this._dtInput.set(null);
@@ -273,7 +263,7 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
             // Opened while the leave animation plays: the closing ends at once, without the rest of it
             this.finishClose();
         }
-        if (this._opened() || this._opening || this._closing || this.isDisabled()) {
+        if (this._opened() || this._opening() || this._closing() || this.isDisabled()) {
             return;
         }
 
@@ -282,7 +272,7 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
             throw Error('Attempted to open an DateTimePicker with no associated input.');
         }
 
-        this._opening = true;
+        this._opening.set(true);
         this.pickerOpening.emit();
         this.focusedElementBeforeOpen = this.document.activeElement as HTMLElement | null;
 
@@ -296,16 +286,10 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
         // With startAt, the selected date takes its time, so that the timer opens at that time
         const selected = this.selected();
         const startAt = this.startAt();
-        if (selected !== null && startAt !== null && this.pickerType() !== 'calendar') {
+        if (selected !== null && startAt !== null && this.pickerType() !== 'date') {
+            const adapter = this.dateTimeAdapter;
             this.selected.set(
-                this.dateTimeAdapter.createDate(
-                    this.dateTimeAdapter.getYear(selected),
-                    this.dateTimeAdapter.getMonth(selected),
-                    this.dateTimeAdapter.getDate(selected),
-                    this.dateTimeAdapter.getHours(startAt),
-                    this.dateTimeAdapter.getMinutes(startAt),
-                    this.dateTimeAdapter.getSeconds(startAt)
-                )
+                dateOfFields(adapter, withTimeOf(adapter.toFields(selected), adapter.toFields(startAt)), selected)
             );
         }
 
@@ -315,17 +299,17 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
         // A picker that closes while it is opening emits no more open events
         this.openSubscriptions.add(
             container.beforePickerOpenedStream.pipe(take(1)).subscribe(() => {
-                if (!this._closing) {
+                if (!this._closing()) {
                     this.beforePickerOpen.emit();
                 }
             })
         );
         this.openSubscriptions.add(
             container.pickerOpenedStream.pipe(take(1)).subscribe(() => {
-                if (this._closing) {
+                if (this._closing()) {
                     return;
                 }
-                this._opening = false;
+                this._opening.set(false);
                 this._opened.set(true);
                 this.afterPickerOpen.emit();
             })
@@ -337,16 +321,16 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
     /** Selects the given date or dates. The popup with the calendar only confirms a complete selection at once. */
     select(date: T | (T | null)[]): void {
         if (Array.isArray(date)) {
-            this.selecteds.set([...date]);
+            this.selecteds.set(date.map(this.toDate));
         } else {
-            this.selected.set(date);
+            this.selected.set(this.toDate(date));
         }
 
-        if (this.pickerMode() === 'dialog' || this.pickerType() !== 'calendar') {
+        if (!this.confirmsOnSelect()) {
             return;
         }
 
-        const [from = null, to = null] = this.selecteds();
+        const [from, to] = rangeEnds(this.selecteds());
         const complete = {
             single: this.selected() !== null,
             range: from !== null && to !== null,
@@ -362,12 +346,11 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
     close(): void {
         // Detaching the popup calls close() again, the closing events are emitted once.
         // A picker that is still opening closes too: a dialog waits for it to close.
-        if ((!this._opened() && !this._opening) || this._closing) {
+        if ((!this._opened() && !this._opening()) || this._closing()) {
             return;
         }
 
-        this._closing = true;
-        this.pickerClosing.emit();
+        this._closing.set(true);
         this.beforePickerClose.emit();
 
         const container = this.pickerContainer;
@@ -378,8 +361,8 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
         }
         this.leaving = true;
         leave.then(() => {
-            // A picker opened during the animation has ended this closing already
-            if (!this.destroyed && this.leaving && this.pickerContainer === container) {
+            // A picker that was destroyed or opened again during the animation has released this container
+            if (this.pickerContainer === container) {
                 this.finishClose();
             }
         });
@@ -402,7 +385,7 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
         this.disposeOverlayResources();
 
         // The open events are not emitted any more for a picker closed while opening
-        this._opening = false;
+        this._opening.set(false);
 
         // The element that takes the focus back may open the picker on focus: the focus event comes
         // at once, while the picker is still closing, so it does not open again.
@@ -411,7 +394,7 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
         }
         this.focusedElementBeforeOpen = null;
 
-        this._closing = false;
+        this._closing.set(false);
         this._opened.set(false);
         this.afterPickerClosed.emit(this.isInSingleMode ? this.selected() : this.selecteds());
     }
@@ -425,37 +408,36 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
         this.popupRef?.dispose();
         this.popupRef = null;
 
-        if (this.dialogRef) {
-            // A dialog that asks to close closes itself
-            if (!this.dialogClosing) {
-                this.dialogClosable = true;
-                this.dialogRef.close();
-                this.dialogClosable = false;
-            }
-            this.dialogRef = null;
+        // The dialog is released first: its closePredicate lets a released dialog close.
+        // A dialog that asks to close closes itself
+        const dialogRef = this.dialogRef;
+        this.dialogRef = null;
+        if (!this.dialogClosing) {
+            dialogRef?.close();
         }
     }
 
     /**
-     * Opens the picker as a dialog: a CDK dialog with the owl-dt-dialog class on its pane.
+     * Opens the picker as a dialog: a CDK dialog with the ngx-dt-dialog class on its pane.
      * It takes the dialog config of the project (DEFAULT_DIALOG_CONFIG) for all that is not set here,
      * so there must be no keys with undefined: they would hide the ones of that config.
      */
-    private openAsDialog(): OwlDateTimeContainer<T> {
+    private openAsDialog(): NgxDateTimeContainer<T> {
         const defaults = this.dialogDefaults;
         const backdropClass = coerceArray(this.backdropClass());
         const scrollStrategy = this.scrollStrategy();
 
-        const config: DialogConfig<unknown, DialogRef<unknown, OwlDateTimeContainer<T>>> = {
+        const config: DialogConfig<unknown, DialogRef<unknown, NgxDateTimeContainer<T>>> = {
             // The container focuses its active cell or its timer itself
             autoFocus: false,
-            panelClass: [...coerceArray(defaults?.panelClass ?? []), 'owl-dt-dialog', ...coerceArray(this.panelClass())],
+            ariaModal: true,
+            panelClass: [...coerceArray(defaults?.panelClass ?? []), 'ngx-dt-dialog', ...coerceArray(this.panelClass())],
             // The container injects the picker through it
             viewContainerRef: this.viewContainerRef,
             // Escape, a backdrop click, navigation: the picker closes the dialog after its leave animation.
             // Without the animation the picker is closed at once, and the dialog closes itself.
             closePredicate: (result, dialogConfig, component) => {
-                if (this.dialogClosable) {
+                if (!this.dialogRef) {
                     return true;
                 }
                 if (defaults?.closePredicate && !defaults.closePredicate(result, dialogConfig, component)) {
@@ -476,9 +458,16 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
         if (scrollStrategy) {
             config.scrollStrategy = scrollStrategy;
         }
+        const ariaLabel = this.pickerIntl.labels().pickerLabel;
+        if (ariaLabel) {
+            config.ariaLabel = ariaLabel;
+        }
+        if (this.dir) {
+            config.direction = this.dir.value;
+        }
 
-        const dialogRef = this.dialog.open<unknown, unknown, OwlDateTimeContainer<T>>(
-            OwlDateTimeContainer,
+        const dialogRef = this.dialog.open<unknown, unknown, NgxDateTimeContainer<T>>(
+            NgxDateTimeContainer,
             config
         );
         this.dialogRef = dialogRef;
@@ -491,15 +480,17 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
     }
 
     /** Opens the picker as a popup at the input. The popup takes the inputs of the picker as they are now. */
-    private openAsPopup(dtInput: OwlDateTimeInput<T>): OwlDateTimeContainer<T> {
+    private openAsPopup(dtInput: NgxDateTimeInput<T>): NgxDateTimeContainer<T> {
+        const positionStrategy = this.createPopupPositionStrategy(dtInput);
         const popupRef = this.overlay.create(
             new OverlayConfig({
-                positionStrategy: this.createPopupPositionStrategy(dtInput),
+                positionStrategy,
                 hasBackdrop: true,
                 backdropClass: ['cdk-overlay-transparent-backdrop', ...coerceArray(this.backdropClass())],
                 scrollStrategy:
                     this.scrollStrategy() ?? runInInjectionContext(this.injector, this.options.scrollStrategy),
-                panelClass: ['owl-dt-popup', ...coerceArray(this.panelClass())]
+                panelClass: ['ngx-dt-popup', ...coerceArray(this.panelClass())],
+                direction: this.dir ?? undefined
             })
         );
         this.popupRef = popupRef;
@@ -516,31 +507,38 @@ export class OwlDateTime<T> extends OwlDateTimeBase<T> implements OnDestroy {
 
         // The container injects the picker through the view container
         const container = popupRef.attach(
-            new ComponentPortal<OwlDateTimeContainer<T>>(OwlDateTimeContainer, this.viewContainerRef)
+            new ComponentPortal<NgxDateTimeContainer<T>>(NgxDateTimeContainer, this.viewContainerRef)
         ).instance;
 
-        // The position depends on the size of the calendar
-        afterNextRender(() => popupRef.updatePosition(), { injector: this.injector });
+        // The position depends on the size of the calendar, which is there after the render. It stays then:
+        // the popup follows the input on a scroll and does not jump to another side, as the datepicker of Material
+        afterNextRender(
+            () => {
+                popupRef.updatePosition();
+                positionStrategy.withLockedPosition();
+            },
+            { injector: this.injector }
+        );
 
         return container;
     }
 
-    private createPopupPositionStrategy(dtInput: OwlDateTimeInput<T>): PositionStrategy {
+    /**
+     * Below the input or above it, at its start or at its end. A popup that fits nowhere is pushed into the viewport.
+     * The positions of the datepicker of Material.
+     */
+    private createPopupPositionStrategy(dtInput: NgxDateTimeInput<T>): FlexibleConnectedPositionStrategy {
         return this.overlay
             .position()
             .flexibleConnectedTo(dtInput.elementRef)
-            .withTransformOriginOn('.owl-dt-container')
+            .withTransformOriginOn('.ngx-dt-container')
             .withFlexibleDimensions(false)
-            .withPush(false)
+            .withViewportMargin(8)
             .withPositions([
-                // Below the input and above it, at its start and at its end
                 { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top' },
                 { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom' },
                 { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top' },
-                { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom' },
-                // Over the input, when there is no room below or above
-                { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'top', offsetY: -176 },
-                { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'top', offsetY: -352 }
+                { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom' }
             ]);
     }
 }

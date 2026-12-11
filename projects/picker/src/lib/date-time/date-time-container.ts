@@ -3,6 +3,7 @@ import {
     AfterViewInit,
     AnimationCallbackEvent,
     Component,
+    computed,
     ElementRef,
     inject,
     OnDestroy,
@@ -12,56 +13,89 @@ import {
 } from '@angular/core';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { Subject } from 'rxjs';
-import { injectDateTimeAdapter } from './adapter/date-time-adapter';
-import { OwlCalendar } from './calendar';
-import { OwlDateTimeIntl } from './date-time-intl';
-import { OwlDateTimeBase } from './date-time-base';
-import { OwlTimer } from './timer';
+import { injectDateTimeAdapter } from './adapters/date-time-adapter';
+import { NgxCalendar } from './calendar';
+import { NgxDateTimeIntl } from './date-time-intl';
+import {
+    adapterLocale,
+    currentFields,
+    existingFields,
+    NGX_EDITED_DATE,
+    NgxDateTimeBase,
+    rangeEnds
+} from './date-time-base';
+import { NgxTimer } from './timer';
+import {
+    clampFields,
+    compareFields,
+    differenceInDays,
+    isSameDay,
+    NgxDateTimeFields,
+    withTimeOf
+} from '../utils/date-fields';
 
 /**
  * The content of a picker: the calendar, the timer, the range info and the buttons.
- * owl-date-time shows it in a popup or a dialog, owl-date-time-inline in its own template.
+ * ngx-date-time shows it in a popup or a dialog, ngx-date-time-inline in its own template.
  */
 @Component({
-    selector: 'owl-date-time-container',
-    exportAs: 'owlDateTimeContainer',
+    selector: 'ngx-date-time-container',
     templateUrl: './date-time-container.html',
     host: {
-        class: 'owl-dt-container',
-        '[class.owl-dt-popup-container]': "picker.pickerMode() === 'popup'",
-        '[class.owl-dt-dialog-container]': "picker.pickerMode() === 'dialog'",
-        '[class.owl-dt-inline-container]': "picker.pickerMode() === 'inline'",
-        '[class.owl-dt-container-disabled]': 'picker.isDisabled()',
+        class: 'ngx-dt-container',
+        // The popup is a dialog itself. In the dialog mode the CDK dialog has the role and the label, from its config
+        '[attr.role]': "isPopup() ? 'dialog' : null",
+        '[attr.aria-modal]': "isPopup() ? 'true' : null",
+        '[attr.aria-label]': 'isPopup() ? pickerIntl.labels().pickerLabel : null',
+        '[class.ngx-dt-popup-container]': 'isPopup()',
+        '[class.ngx-dt-dialog-container]': "picker.pickerMode() === 'dialog'",
+        '[class.ngx-dt-inline-container]': "picker.pickerMode() === 'inline'",
+        '[class.ngx-dt-container-disabled]': 'picker.isDisabled()',
         '[attr.id]': 'picker.id',
         '(animate.enter)': 'onAnimateEnter($event)'
     },
-    imports: [CdkTrapFocus, OwlCalendar, OwlTimer]
+    providers: [{ provide: NGX_EDITED_DATE, useFactory: () => inject(NgxDateTimeContainer).editedDate }],
+    imports: [CdkTrapFocus, NgxCalendar, NgxTimer]
 })
-export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy {
+export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy {
     private readonly elmRef = inject<ElementRef<HTMLElement>>(ElementRef);
     private readonly dateTimeAdapter = injectDateTimeAdapter<T>();
-    protected readonly pickerIntl = inject(OwlDateTimeIntl);
+    protected readonly pickerIntl = inject(NgxDateTimeIntl);
 
-    /** The picker the container is the content of: owl-date-time or owl-date-time-inline */
-    protected readonly picker = inject<OwlDateTimeBase<T>>(OwlDateTimeBase);
+    /** The picker the container is the content of: ngx-date-time or ngx-date-time-inline */
+    protected readonly picker = inject<NgxDateTimeBase<T>>(NgxDateTimeBase);
 
-    private readonly calendar = viewChild(OwlCalendar);
-    private readonly timer = viewChild(OwlTimer);
+    protected readonly isPopup = computed(() => this.picker.pickerMode() === 'popup');
+
+    private readonly locale = adapterLocale(this.dateTimeAdapter);
+
+    private readonly calendar = viewChild(NgxCalendar);
+    private readonly timer = viewChild(NgxTimer);
 
     /** The end of the range that the calendar and the timer change: 0 is 'from', 1 is 'to' */
     readonly activeSelectedIndex = signal(0);
 
-    private readonly _pickerMoment = signal<T | null>(null);
+    /**
+     * The value that the calendar and the timer change: the selected one, or the active end of a range.
+     * The picker moment keeps its form: an ISO 8601 string with a time keeps the time.
+     */
+    readonly editedDate = computed<T | null>(() =>
+        this.picker.selectMode() === 'single'
+            ? this.picker.editedDate()
+            : (this.picker.selecteds()[this.activeSelectedIndex()] ?? this.picker.editedDate())
+    );
+
+    private readonly _pickerMoment = signal<NgxDateTimeFields | null>(null);
 
     /**
      * The picker moment: the date the calendar shows the period of and the timer shows the time of,
-     * the one the keyboard navigation moves.
+     * the one the keyboard navigation moves. The date and time on the clock, as all the dates of the container.
      */
     readonly pickerMoment = this._pickerMoment.asReadonly();
 
     /** The times of the range ends, a new day of an end keeps the time of the end */
-    private retainStartTime: T | null = null;
-    private retainEndTime: T | null = null;
+    private retainStartTime: NgxDateTimeFields | null = null;
+    private retainEndTime: NgxDateTimeFields | null = null;
 
     private readonly hidePicker$ = new Subject<void>();
     private readonly confirmSelected$ = new Subject<void>();
@@ -83,21 +117,16 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     /** Whether Angular has run the enter animation: it does not when the animations are disabled */
     private animated = false;
 
-    protected get fromFormattedValue(): string {
-        return this.formatValue(this.selectedEnds()[0]);
-    }
+    protected readonly fromFormattedValue = computed(() => this.formatValue(this.selectedEnds()[0]));
 
-    protected get toFormattedValue(): string {
-        return this.formatValue(this.selectedEnds()[1]);
-    }
+    protected readonly toFormattedValue = computed(() => this.formatValue(this.selectedEnds()[1]));
 
     /**
      * The Cancel and Set buttons are shown in the dialog,
      * and in the popup unless it has the calendar only: a click on a date confirms it there.
      */
     protected get showControlButtons(): boolean {
-        const pickerMode = this.picker.pickerMode();
-        return pickerMode === 'dialog' || (pickerMode !== 'inline' && this.picker.pickerType() !== 'calendar');
+        return this.picker.pickerMode() !== 'inline' && !this.picker.confirmsOnSelect();
     }
 
     constructor() {
@@ -115,12 +144,10 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
 
     ngOnInit(): void {
         if (this.picker.selectMode() === 'range') {
-            const [from, to] = this.selectedEnds();
-            this.retainStartTime = from === null ? null : this.dateTimeAdapter.clone(from);
-            this.retainEndTime = to === null ? null : this.dateTimeAdapter.clone(to);
+            [this.retainStartTime, this.retainEndTime] = this.selectedEnds();
         }
 
-        this.setPickerMoment(this.picker.startDate() ?? this.dateTimeAdapter.now());
+        this.setPickerMoment(this.picker.startFields() ?? currentFields(this.dateTimeAdapter));
         this.activeSelectedIndex.set(this.picker.selectMode() === 'rangeTo' ? 1 : 0);
     }
 
@@ -137,11 +164,19 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
         this.confirmSelected$.complete();
     }
 
-    /** Sets the picker moment, clamped between the min and the max. A missing date does not change it. */
-    setPickerMoment(value: T | null): void {
+    /**
+     * Sets the picker moment, clamped between the min and the max. A missing date does not change it.
+     * A time that the clock skips when the summer time starts becomes the one the adapter has for it.
+     * Without the seconds in the timer, the moment has none: a time that the picker sets has the seconds it shows.
+     */
+    setPickerMoment(value: NgxDateTimeFields | null): void {
         if (value !== null) {
             this._pickerMoment.set(
-                this.dateTimeAdapter.clampDate(value, this.picker.minDateTime(), this.picker.maxDateTime())
+                clampFields(
+                    existingFields(this.dateTimeAdapter, this.shownTime(value), this.editedDate()),
+                    this.picker.minFields(),
+                    this.picker.maxFields()
+                )
             );
         }
     }
@@ -157,7 +192,7 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
         if (!this.animated || !element.isConnected || typeof element.animate !== 'function') {
             return null;
         }
-        const duration = this.parseCssVariableDuration(element, '--container-leave-animation-duration');
+        const duration = this.parseCssVariableDuration(element, '--ngx-dt-leave-animation-duration');
         if (duration === 0) {
             return null;
         }
@@ -179,7 +214,7 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     }
 
     /** A date is selected in the calendar */
-    protected dateSelected(date: T): void {
+    protected dateSelected(date: NgxDateTimeFields): void {
         if (!this.isEnabled()) {
             return;
         }
@@ -187,9 +222,9 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
             const result = this.dateSelectedInSingleMode(date);
             if (result !== null) {
                 this.setPickerMoment(result);
-                this.picker.select(result);
-            } else if (this.picker.pickerType() === 'calendar') {
-                // The selected day is clicked again: the calendar picker closes
+                this.picker.selectFields(result);
+            } else if (this.picker.confirmsOnSelect()) {
+                // The selected day is clicked again: the picker that a click on a date confirms closes
                 this.hidePicker$.next();
             }
             return;
@@ -198,16 +233,16 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
         const result = this.dateSelectedInRangeMode(date);
         if (result !== null) {
             this.setPickerMoment(result[this.activeSelectedIndex()]);
-            this.picker.select(result);
+            this.picker.selectFields(result);
         }
     }
 
     /** A time is selected in the timer */
-    protected timeSelected(time: T): void {
+    protected timeSelected(time: NgxDateTimeFields): void {
         if (!this.isEnabled()) {
             return;
         }
-        this.setPickerMoment(this.dateTimeAdapter.clone(time));
+        this.setPickerMoment(time);
         const moment = this.pickerMoment();
 
         if (moment === null || !this.picker.dateTimeChecker(moment)) {
@@ -215,7 +250,7 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
         }
 
         if (this.picker.isInSingleMode) {
-            this.picker.select(moment);
+            this.picker.selectFields(moment);
             return;
         }
 
@@ -228,13 +263,9 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
             selecteds[this.activeSelectedIndex()] = moment;
         }
 
-        if (selecteds[0] !== null) {
-            this.retainStartTime = this.dateTimeAdapter.clone(selecteds[0]);
-        }
-        if (selecteds[1] !== null) {
-            this.retainEndTime = this.dateTimeAdapter.clone(selecteds[1]);
-        }
-        this.picker.select(selecteds);
+        this.retainStartTime = selecteds[0] ?? this.retainStartTime;
+        this.retainEndTime = selecteds[1] ?? this.retainEndTime;
+        this.picker.selectFields(selecteds);
     }
 
     protected onCancelClicked(): void {
@@ -247,16 +278,17 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
         }
         this.checkInvertedRange();
 
-        const moment = this.pickerMoment();
-        if (this.picker.dateTimeChecker(moment)) {
-            // Nothing is selected yet: the date the picker shows is
-            if (this.picker.isInSingleMode && this.picker.selected() === null && moment !== null) {
-                this.picker.select(moment);
+        // Nothing is selected yet: the date the picker shows is, unless it cannot be selected.
+        // A selected date is confirmed wherever the calendar has moved to since
+        if (this.picker.isInSingleMode && this.picker.selected() === null) {
+            const moment = this.pickerMoment();
+            if (moment === null || !this.picker.dateTimeChecker(moment)) {
+                this.hidePicker$.next();
+                return;
             }
-            this.confirmSelected$.next();
-        } else {
-            this.hidePicker$.next();
+            this.picker.selectFields(moment);
         }
+        this.confirmSelected$.next();
     }
 
     protected handleClickOnInfoGroup(event: Event, index: number): void {
@@ -300,7 +332,7 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
             event.animationComplete();
         };
 
-        const duration = this.parseCssVariableDuration(event.target, '--container-enter-animation-duration');
+        const duration = this.parseCssVariableDuration(event.target, '--ngx-dt-enter-animation-duration');
         if (duration === 0) {
             done();
             return;
@@ -320,7 +352,9 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
             .finished.then(done);
     }
 
-    private formatValue(value: T | null): string {
+    private formatValue(value: NgxDateTimeFields | null): string {
+        // The text follows the locale of the adapter
+        this.locale();
         return value === null ? '' : this.dateTimeAdapter.format(value, this.picker.formatString());
     }
 
@@ -330,22 +364,17 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
         }
 
         this.activeSelectedIndex.set(index);
-        const selected = this.selectedEnds()[index];
-        if (selected !== null) {
-            this.setPickerMoment(this.dateTimeAdapter.clone(selected));
-        }
+        this.setPickerMoment(this.selectedEnds()[index]);
         this.checkInvertedRange();
     }
 
     /** The date to select in the single mode, null when the selected day is clicked again */
-    private dateSelectedInSingleMode(date: T): T | null {
-        return this.dateTimeAdapter.isSameDay(date, this.picker.selected())
-            ? null
-            : this.updateAndCheckCalendarDate(date);
+    private dateSelectedInSingleMode(date: NgxDateTimeFields): NgxDateTimeFields | null {
+        return isSameDay(date, this.picker.selectedFields()) ? null : this.updateAndCheckCalendarDate(date);
     }
 
     /** The dates to select in the range modes, null when the date is not selectable */
-    private dateSelectedInRangeMode(date: T): (T | null)[] | null {
+    private dateSelectedInRangeMode(date: NgxDateTimeFields): (NgxDateTimeFields | null)[] | null {
         const result = this.updateAndCheckCalendarDate(date);
         if (result === null) {
             return null;
@@ -354,17 +383,17 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
         let [from, to] = this.selectedEnds();
         switch (this.picker.selectMode()) {
             case 'range':
-                if (from !== null && to === null && (this.dateTimeAdapter.differenceInCalendarDays(result, from) ?? -1) >= 0) {
+                if (from !== null && to === null && differenceInDays(result, from) >= 0) {
                     // The day of 'from' or a day after it: it is the 'to'
-                    to = this.withRetainedTime(result, this.retainEndTime ?? this.picker.endDate());
+                    to = this.withRetainedTime(result, this.retainEndTime ?? this.picker.endFields());
                     // On the day of 'from' the time of 'to' may be before it
-                    if (this.dateTimeAdapter.compare(to, from) < 0) {
+                    if (compareFields(to, from) < 0) {
                         to = from;
                     }
                     this.activeSelectedIndex.set(1);
                 } else {
                     // Otherwise a new range starts
-                    from = this.withRetainedTime(result, this.retainStartTime ?? this.picker.startDate());
+                    from = this.withRetainedTime(result, this.retainStartTime ?? this.picker.startFields());
                     to = null;
                     this.activeSelectedIndex.set(0);
                 }
@@ -372,14 +401,14 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
 
             case 'rangeFrom':
                 from = result;
-                if (to !== null && this.dateTimeAdapter.compare(from, to) > 0) {
+                if (to !== null && compareFields(from, to) > 0) {
                     to = null;
                 }
                 break;
 
             case 'rangeTo':
                 to = result;
-                if (from !== null && this.dateTimeAdapter.compare(from, to) > 0) {
+                if (from !== null && compareFields(from, to) > 0) {
                     from = null;
                 }
                 break;
@@ -389,31 +418,21 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     }
 
     /** The 'from' and the 'to' selected in the picker: null for an end that is not there, as in an empty range */
-    private selectedEnds(): [T | null, T | null] {
-        const [from = null, to = null] = this.picker.selecteds();
-        return [from, to];
+    private selectedEnds(): [NgxDateTimeFields | null, NgxDateTimeFields | null] {
+        return rangeEnds(this.picker.selectedsFields());
     }
 
-    /** The day of the date with the time of another date, the date itself when there is no other one */
-    private withTimeOf(date: T, time: T | null): T {
-        return time !== null
-            ? this.dateTimeAdapter.createDate(
-                  this.dateTimeAdapter.getYear(date),
-                  this.dateTimeAdapter.getMonth(date),
-                  this.dateTimeAdapter.getDate(date),
-                  this.dateTimeAdapter.getHours(time),
-                  this.dateTimeAdapter.getMinutes(time),
-                  this.dateTimeAdapter.getSeconds(time)
-              )
-            : date;
+    /** The time as the timer shows it: 0 seconds when it shows none, as a time typed without them */
+    private shownTime(fields: NgxDateTimeFields): NgxDateTimeFields {
+        return this.picker.showSecondsTimer() ? fields : { ...fields, seconds: 0 };
     }
 
     /** The day with the time an end of the range had before, between the min and the max */
-    private withRetainedTime(date: T, time: T | null): T {
-        return this.dateTimeAdapter.clampDate(
-            this.withTimeOf(date, time),
-            this.picker.minDateTime(),
-            this.picker.maxDateTime()
+    private withRetainedTime(date: NgxDateTimeFields, time: NgxDateTimeFields | null): NgxDateTimeFields {
+        return clampFields(
+            time !== null ? withTimeOf(date, this.shownTime(time)) : date,
+            this.picker.minFields(),
+            this.picker.maxFields()
         );
     }
 
@@ -423,27 +442,26 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
      * On the day of the min or the max it is clamped to them: the start of the day of a min
      * that has a time is before the min.
      */
-    private updateAndCheckCalendarDate(date: T): T | null {
-        const result = this.dateTimeAdapter.clampDate(
-            this.picker.pickerType() === 'both'
-                ? this.withTimeOf(date, this.pickerMoment())
-                : this.dateTimeAdapter.clone(date),
-            this.picker.minDateTime(),
-            this.picker.maxDateTime()
+    private updateAndCheckCalendarDate(date: NgxDateTimeFields): NgxDateTimeFields | null {
+        const moment = this.pickerMoment();
+        const result = clampFields(
+            this.picker.pickerType() === 'dateTime' && moment !== null ? withTimeOf(date, moment) : date,
+            this.picker.minFields(),
+            this.picker.maxFields()
         );
 
         return this.picker.dateTimeChecker(result) ? result : null;
     }
 
     /** Whether the picker moment of the active end is after 'to', or before 'from' */
-    private isRangeInverted([from, to]: [T | null, T | null]): boolean {
+    private isRangeInverted([from, to]: [NgxDateTimeFields | null, NgxDateTimeFields | null]): boolean {
         const moment = this.pickerMoment();
         if (moment === null) {
             return false;
         }
         return this.activeSelectedIndex() === 0
-            ? to !== null && this.dateTimeAdapter.compare(moment, to) > 0
-            : from !== null && this.dateTimeAdapter.compare(moment, from) < 0;
+            ? to !== null && compareFields(moment, to) > 0
+            : from !== null && compareFields(moment, from) < 0;
     }
 
     /** With lazyValidation, sets both the 'from' and the 'to' to the picker moment when the range is inverted */
@@ -454,7 +472,7 @@ export class OwlDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
 
         if (this.isRangeInverted(this.selectedEnds())) {
             const moment = this.pickerMoment();
-            this.picker.select([moment, moment]);
+            this.picker.selectFields([moment, moment]);
         }
     }
 

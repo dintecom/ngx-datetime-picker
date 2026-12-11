@@ -3,7 +3,6 @@
 html,
 body {
   margin: 0;
-  background-color: #f0f0f0;
 }
 
 // The title of a demo page: the icon of its tab, its name, and what it shows
@@ -19,6 +18,162 @@ body {
   margin: 0 0 2rem;
 }
 
+// The page of a demo. Its component sets on its host the width of the page and its colours:
+// --demo-width, --demo-accent, and --demo-tint with --demo-ink for the background and the text of a selected value
+.demo-container {
+  padding: 2rem;
+  max-width: var(--demo-width, 800px);
+  margin: 0 auto;
+}
+
+.demo-section {
+  margin-bottom: 2.5rem;
+  padding: 1.5rem;
+  background: #f8f9fa;
+  border-radius: 8px;
+  // The side the text starts at: the right one in a right-to-left section
+  border-inline-start: 4px solid var(--demo-accent);
+
+  h3 {
+    margin-top: 0;
+    color: #333;
+    font-size: 1.3rem;
+  }
+}
+
+.hint {
+  color: #666;
+  font-size: 0.9rem;
+  font-style: italic;
+  margin-bottom: 1rem;
+}
+
+// On the .demo-container of a page that shows its hints in a box
+.boxed-hints .hint {
+  padding: 0.5rem;
+  background: #fff;
+  border-inline-start: 3px solid var(--demo-accent);
+  border-radius: 2px;
+}
+
+.input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  label {
+    font-weight: 500;
+    color: #555;
+  }
+
+  // The inputs of the page, not the ones of a picker
+  :is(input, select):not(.ngx-dt-timer-input) {
+    padding: 0.75rem;
+    border: 2px solid #ddd;
+    border-radius: 4px;
+    font-size: 1rem;
+    transition: border-color 0.2s;
+
+    &:focus {
+      outline: none;
+      border-color: var(--demo-accent);
+    }
+  }
+}
+
+.selected-value {
+  padding: 0.75rem;
+  background: var(--demo-tint);
+  border-radius: 4px;
+  font-size: 0.9rem;
+  color: var(--demo-ink);
+}
+
+// A table of a demo page. It keeps its columns on a narrow screen and scrolls sideways there
+.demo-table-scroll {
+  overflow-x: auto;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.demo-table {
+  width: 100%;
+  min-width: 600px;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #e0e0e0;
+    text-align: start;
+    vertical-align: top;
+
+    &:not(:first-child) {
+      border-inline-start: 1px solid #e0e0e0;
+    }
+  }
+
+  thead :is(th, td) {
+    background: var(--demo-accent);
+    color: white;
+    font-weight: 600;
+    border-color: rgba(255, 255, 255, 0.3);
+  }
+
+  tbody tr:nth-child(even) {
+    background: #f5f5f5;
+  }
+
+  tbody tr:last-child :is(th, td) {
+    border-bottom: none;
+  }
+}
+
+// The 'from' and the 'to' of a selected range, on the pages of the locales
+.range-result {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: #fff3e0;
+  border-radius: 4px;
+
+  .range-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem;
+    background: white;
+    border-radius: 4px;
+  }
+
+  .range-label {
+    font-weight: 600;
+    color: #e65100;
+  }
+
+  .range-value {
+    color: #333;
+  }
+}
+
+// A step of a guide with its code. Inside a section, so that its title wins over the h4 of the page
+.demo-section .config-card {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+  h4 {
+    margin-top: 0;
+    color: var(--demo-accent);
+    font-size: 1.1rem;
+    margin-bottom: 1rem;
+  }
+}
+
 @media (max-width: 768px) {
   .demo-title {
     font-size: 1.5rem;
@@ -26,6 +181,22 @@ body {
 
   .demo-description {
     font-size: 1rem;
+  }
+
+  .demo-container,
+  .demo-section {
+    padding: 1rem;
+  }
+}
+
+// A phone: an inline picker is 18.5em wide, it needs nearly all the width of the screen
+@media (max-width: 480px) {
+  .demo-container {
+    padding: 0.5rem;
+  }
+
+  .demo-section {
+    padding: 0.75rem 0.5rem;
   }
 }
 
@@ -40,4 +211,58 @@ body {
   font-family: 'Courier New', monospace;
   font-size: 0.85rem;
   line-height: 1.5;
+  // Code reads left to right on the pages of the right-to-left languages too
+  direction: ltr;
+  text-align: left;
+
+  // The parts of the code: the block has the background and the padding, a blank line is between the parts
+  code.hljs {
+    display: block;
+    padding: 0;
+    overflow: visible;
+    background: none;
+  }
+
+  code.hljs + code.hljs {
+    margin-top: 1.5em;
+  }
+}
+
+// The styled dialog of the Picker Modes tab: the backdrop and the pane of a picker are not in the view of a component
+.custom-backdrop {
+  background-color: rgba(103, 58, 183, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.custom-panel .ngx-dt-container {
+  border-radius: 12px;
+  border: 2px solid #9575cd;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+// The parts of the picker that have their own colors
+.custom-panel .ngx-dt-calendar-control,
+.custom-panel .ngx-dt-calendar-cell,
+.custom-panel .ngx-dt-container-buttons {
+  color: white;
+}
+
+.custom-panel .ngx-dt-calendar-header {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.custom-panel .ngx-dt-calendar-cell-selected {
+  background-color: white;
+  color: #764ba2;
+}
+
+.custom-panel .ngx-dt-calendar-cell-disabled > .ngx-dt-calendar-cell-content:not(.ngx-dt-calendar-cell-selected) {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.custom-panel .ngx-dt-timer-input {
+  color: white;
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.7);
 }

@@ -2,43 +2,76 @@ import {
     booleanAttribute,
     computed,
     Directive,
+    effect,
     inject,
+    InjectionToken,
     input,
+    isDevMode,
     numberAttribute,
     OutputEmitterRef,
     Signal,
     signal
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { DateTimeAdapter, injectDateTimeAdapter, OWL_DATE_TIME_LOCALE } from './adapter/date-time-adapter';
-import { injectDateTimeFormats } from './adapter/date-time-format';
-import { OWL_DATE_TIME_OPTIONS } from './options';
+import { DateTimeAdapter, injectDateTimeAdapter, NGX_DATE_TIME_LOCALE } from './adapters/date-time-adapter';
+import { injectDateTimeFormats } from './adapters/date-time-format';
+import { NGX_DATE_TIME_OPTIONS } from './options';
+import {
+    compareFields,
+    createFields,
+    getDaysInMonth,
+    isSameFields,
+    NgxDateTimeFields
+} from '../utils/date-fields';
 
 let nextUniqueId = 0;
 
-/** The locale of the date adapter as a signal, or the OWL_DATE_TIME_LOCALE without an adapter */
+/**
+ * The value that the container of a picker changes: the timer inside it keeps the form of this value.
+ * @docs-private
+ */
+export const NGX_EDITED_DATE = new InjectionToken<Signal<unknown>>('NGX_EDITED_DATE');
+
+/** A date and time that no change of the clock moves, to see what a new value of the adapter keeps */
+const PROBE_FIELDS: NgxDateTimeFields = { year: 2000, month: 0, date: 15, hours: 12, minutes: 34, seconds: 56 };
+
+const TIME_LOST =
+    'NgxDateTimePicker: The date adapter makes a new value without the time, and the picker shows a timer: ' +
+    'the time set in a picker without a value is lost. Show the calendar only (pickerType="date"), ' +
+    "or let the adapter make the values with the time (kind: 'dateTime' of the ISO 8601 strings adapter).";
+
+const DATE_LOST =
+    'NgxDateTimePicker: The date adapter makes a new value without the date, and the picker shows a calendar: ' +
+    'the date picked in a picker without a value is lost. Show the timer only (pickerType="time"), ' +
+    "or let the adapter make the values with the date (kind: 'dateTime' of the ISO 8601 strings adapter).";
+
+/**
+ * The locale of the date adapter as a signal, or the NGX_DATE_TIME_LOCALE without an adapter.
+ * Each change of the locale of the adapter notifies, one to the same locale too: the adapter changes its texts
+ * with it, as the one of the ISO 8601 strings does when its time zone changes.
+ */
 export function adapterLocale(adapter: DateTimeAdapter<unknown> | null): Signal<string> {
     return adapter
-        ? toSignal(adapter.localeChanges, { initialValue: adapter.getLocale() })
-        : signal(inject(OWL_DATE_TIME_LOCALE)).asReadonly();
+        ? toSignal(adapter.localeChanges, { initialValue: adapter.getLocale(), equal: () => false })
+        : signal(inject(NGX_DATE_TIME_LOCALE)).asReadonly();
 }
 
-export type PickerType = 'both' | 'calendar' | 'timer';
+/** What a picker shows: the calendar and the timer, the calendar only or the timer only */
+export type NgxPickerType = 'dateTime' | 'date' | 'time';
 
-export type PickerMode = 'popup' | 'dialog' | 'inline';
+export type NgxPickerMode = 'popup' | 'dialog' | 'inline';
 
-export type SelectMode = 'single' | 'range' | 'rangeFrom' | 'rangeTo';
+export type NgxSelectMode = 'single' | 'range' | 'rangeFrom' | 'rangeTo';
 
 /** The views of the calendar */
-export const DateView = {
+export const NgxCalendarView = {
     MONTH: 'month',
     YEAR: 'year',
-    MULTI_YEARS: 'multi-years'
+    MULTI_YEAR: 'multi-year'
 } as const;
 
-/** A view of the calendar: 'month', 'year' or 'multi-years' */
-export type DateViewType = (typeof DateView)[keyof typeof DateView];
-export type DateView = DateViewType;
+/** A view of the calendar: 'month', 'year' or 'multi-year' */
+export type NgxCalendarView = (typeof NgxCalendarView)[keyof typeof NgxCalendarView];
 
 /**
  * The hour of the day for an hour of the 12-hour clock typed in the morning or the afternoon: 12 is noon or midnight.
@@ -64,22 +97,121 @@ export function hourOf12Clock(hours: number): number {
 }
 
 /**
- * Whether the date can be selected: it passes the filter and is between the min and the max.
+ * Whether the date can be selected: it is between the min and the max and passes the filter.
+ * The filter is the code of the application: it is asked last, only for a date in the range.
  * @docs-private
  */
-export function isDateSelectable<T>(
-    adapter: DateTimeAdapter<T>,
-    date: T | null,
-    filter: ((date: T) => boolean) | null | undefined,
-    min: T | null,
-    max: T | null
+export function isDateSelectable(
+    date: NgxDateTimeFields | null,
+    filter: ((date: NgxDateTimeFields) => boolean) | null | undefined,
+    min: NgxDateTimeFields | null,
+    max: NgxDateTimeFields | null
 ): boolean {
     return (
         date !== null &&
-        (!filter || filter(date)) &&
-        (min === null || adapter.compare(date, min) >= 0) &&
-        (max === null || adapter.compare(date, max) <= 0)
+        (min === null || compareFields(date, min) >= 0) &&
+        (max === null || compareFields(date, max) <= 0) &&
+        (!filter || filter(date))
     );
+}
+
+/**
+ * Whether the month has a date that can be selected.
+ * With firstDayOnly its first day is the only one to select: a picker of months gives it.
+ * @docs-private
+ */
+export function isMonthSelectable(
+    year: number,
+    month: number,
+    firstDayOnly: boolean,
+    filter: ((date: NgxDateTimeFields) => boolean) | null | undefined,
+    min: NgxDateTimeFields | null,
+    max: NgxDateTimeFields | null
+): boolean {
+    const days = firstDayOnly ? 1 : getDaysInMonth(year, month);
+    for (let date = 1; date <= days; date++) {
+        if (isDateSelectable(createFields(year, month, date), filter, min, max)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * The 'from' and the 'to' of a range: null for an end that is not there, as in an empty range.
+ * @docs-private
+ */
+export function rangeEnds<D>(values: readonly (D | null)[]): [D | null, D | null] {
+    const [from = null, to = null] = values;
+    return [from, to];
+}
+
+/**
+ * The date a picker opens at when it has no startAt: the value, the 'from' of a range, the 'to' of rangeTo.
+ * @docs-private
+ */
+export function startDateOf<D>(mode: NgxSelectMode, value: D | null, values: readonly (D | null)[]): D | null {
+    return mode === 'single' ? value : (values[mode === 'rangeTo' ? 1 : 0] ?? null);
+}
+
+/**
+ * The date a range picker takes the time of its 'to' from when it has no endAt: the 'to' of the range.
+ * @docs-private
+ */
+export function endDateOf<D>(mode: NgxSelectMode, value: D | null, values: readonly (D | null)[]): D | null {
+    return mode === 'single' ? value : mode === 'rangeTo' ? null : (values[1] ?? null);
+}
+
+/**
+ * The hour of the day in the other half of the day: 9 for 21, 21 for 9.
+ * @docs-private
+ */
+export function hourInOtherDayPeriod(hours: number): number {
+    return (hours + 12) % 24;
+}
+
+/**
+ * The current date and time on the clock of the adapter.
+ * @docs-private
+ */
+export function currentFields<T>(adapter: DateTimeAdapter<T>): NgxDateTimeFields {
+    return adapter.toFields(adapter.now());
+}
+
+/**
+ * The date and time as the adapter gives them back: a time that the clock skips
+ * when the summer time starts becomes the one that the date of the adapter has for it.
+ * @param previous The value that the user changes: the adapter keeps its form. Without it the adapter makes
+ * a new value, which may lack the date or the time (the ISO 8601 strings of a kind).
+ * @docs-private
+ */
+export function existingFields<T>(
+    adapter: DateTimeAdapter<T>,
+    fields: NgxDateTimeFields,
+    previous: T | null = null
+): NgxDateTimeFields {
+    return adapter.toFields(adapter.fromFields(fields, previous));
+}
+
+/**
+ * The date of the date and time on the clock. The previous date itself when they are its ones:
+ * it keeps what the fields lack, as its milliseconds.
+ * @docs-private
+ */
+export function dateOfFields<T>(adapter: DateTimeAdapter<T>, fields: NgxDateTimeFields, previous: T | null): T {
+    return previous !== null && isSameFields(adapter.toFields(previous), fields)
+        ? previous
+        : adapter.fromFields(fields, previous);
+}
+
+/**
+ * The transform of the pickerMoment inputs of the calendar views and the timer: the current date and time for no date.
+ * @docs-private
+ */
+export function momentInput<T>(
+    adapter: DateTimeAdapter<T>
+): (value: NgxDateTimeFields | null | undefined) => NgxDateTimeFields {
+    return value => value ?? currentFields(adapter);
 }
 
 /**
@@ -95,7 +227,7 @@ export function numberInput(fallback: number): (value: unknown) => number {
  * @docs-private
  */
 export function dateInput<T>(adapter: DateTimeAdapter<T>): (value: unknown) => T | null {
-    return value => adapter.getValidDateOrNull(adapter.deserialize(value));
+    return value => adapter.deserialize(value);
 }
 
 /**
@@ -112,6 +244,14 @@ export function firstDayOfWeekInput(value: unknown): number | null {
 }
 
 /**
+ * The transform of a disabled input that follows another state while it is not set: undefined stays.
+ * @docs-private
+ */
+export function optionalBooleanInput(value: unknown): boolean | undefined {
+    return value === undefined ? undefined : booleanAttribute(value);
+}
+
+/**
  * The transform of the hour12Timer inputs: null and undefined give null, the clock of the locale.
  * @docs-private
  */
@@ -123,21 +263,21 @@ export function hour12TimerInput(value: unknown): boolean | null {
  * The transform of the selectMode inputs: it rejects an unknown mode.
  * @docs-private
  */
-export function selectModeInput(mode: SelectMode): SelectMode {
+export function selectModeInput(mode: NgxSelectMode): NgxSelectMode {
     if (mode !== 'single' && mode !== 'range' && mode !== 'rangeFrom' && mode !== 'rangeTo') {
-        throw Error('OwlDateTimeBase Error: invalid selectMode value!');
+        throw Error('NgxDateTimeBase Error: invalid selectMode value!');
     }
     return mode;
 }
 
 /**
- * The base of owl-date-time and owl-date-time-inline: the inputs they share and what the container reads.
- * The inputs that have a global option take their default from it, see provideOwlDateTime.
+ * The base of ngx-date-time and ngx-date-time-inline: the inputs they share and what the container reads.
+ * The inputs that have a global option take their default from it, see provideNgxDateTime.
  */
 @Directive()
-export abstract class OwlDateTimeBase<T> {
+export abstract class NgxDateTimeBase<T> {
     /** The options of the level the picker is on */
-    protected readonly options = inject(OWL_DATE_TIME_OPTIONS);
+    protected readonly options = inject(NGX_DATE_TIME_OPTIONS);
 
     protected readonly dateTimeAdapter = injectDateTimeAdapter<T>();
 
@@ -153,7 +293,7 @@ export abstract class OwlDateTimeBase<T> {
     readonly hour12Timer = input<boolean | null, unknown>(this.options.hour12Timer, { transform: hour12TimerInput });
 
     /** The view that the calendar should start in. */
-    readonly startView = input<DateViewType>(DateView.MONTH);
+    readonly startView = input<NgxCalendarView>(NgxCalendarView.MONTH);
 
     /** Whether to show calendar weeks in the calendar. Global option. */
     readonly showCalendarWeeks = input(this.options.showCalendarWeeks, { transform: booleanAttribute });
@@ -162,7 +302,7 @@ export abstract class OwlDateTimeBase<T> {
     readonly yearOnly = input(false, { transform: booleanAttribute });
 
     /** Whether to show only the multi-year view. */
-    readonly multiyearOnly = input(false, { transform: booleanAttribute });
+    readonly multiYearOnly = input(false, { transform: booleanAttribute });
 
     /** Hours to change per step. Global option. */
     readonly stepHour = input(this.options.stepHour, { transform: numberInput(this.options.stepHour) });
@@ -203,17 +343,35 @@ export abstract class OwlDateTimeBase<T> {
      */
     readonly lazyValidation = input(this.options.lazyValidation, { transform: booleanAttribute });
 
-    readonly id = `owl-dt-picker-${nextUniqueId++}`;
+    readonly id = `ngx-dt-picker-${nextUniqueId++}`;
 
-    abstract readonly pickerMode: Signal<PickerMode>;
+    constructor() {
+        // A new value that lacks the part the picker shows loses what the user sets in it
+        if (isDevMode()) {
+            const warned = new Set<string>();
+            effect(() => {
+                const type = this.pickerType();
+                const probe = this.dateTimeAdapter.toFields(this.dateTimeAdapter.fromFields(PROBE_FIELDS));
+                const timeLost = probe.hours !== PROBE_FIELDS.hours || probe.minutes !== PROBE_FIELDS.minutes ||
+                    probe.seconds !== PROBE_FIELDS.seconds;
+                const dateLost = probe.year !== PROBE_FIELDS.year || probe.month !== PROBE_FIELDS.month ||
+                    probe.date !== PROBE_FIELDS.date;
+                const message =
+                    type !== 'date' && timeLost ? TIME_LOST : type !== 'time' && dateLost ? DATE_LOST : null;
+                if (message && !warned.has(message)) {
+                    warned.add(message);
+                    console.warn(message);
+                }
+            });
+        }
+    }
 
-    abstract readonly pickerType: Signal<PickerType>;
+    abstract readonly pickerMode: Signal<NgxPickerMode>;
+
+    abstract readonly pickerType: Signal<NgxPickerType>;
 
     /** Whether the picker is disabled */
     abstract readonly isDisabled: Signal<boolean>;
-
-    /** Whether the picker is open */
-    abstract readonly isOpen: Signal<boolean>;
 
     /** The selected date while the picker is open */
     abstract readonly selected: Signal<T | null>;
@@ -221,7 +379,7 @@ export abstract class OwlDateTimeBase<T> {
     /** The selected dates while the picker is open, in the range modes */
     abstract readonly selecteds: Signal<(T | null)[]>;
 
-    abstract readonly selectMode: Signal<SelectMode>;
+    abstract readonly selectMode: Signal<NgxSelectMode>;
 
     /** The date the picker opens at: the startAt input, otherwise the value */
     abstract readonly startDate: Signal<T | null>;
@@ -243,6 +401,56 @@ export abstract class OwlDateTimeBase<T> {
 
     abstract select(date: T | (T | null)[]): void;
 
+    protected readonly fieldsOf = (date: T | null): NgxDateTimeFields | null =>
+        date === null ? null : this.dateTimeAdapter.toFields(date);
+
+    /**
+     * The value that the picker changes: the selected one, the 'from' or the 'to' of a range, or startAt.
+     * The dates that the picker makes take its form: an adapter of strings writes them as it.
+     * @docs-private
+     */
+    readonly editedDate = computed<T | null>(() =>
+        this.selectMode() === 'single'
+            ? (this.selected() ?? this.startDate())
+            : (this.selecteds().find(date => date !== null) ?? this.startDate() ?? this.endDate())
+    );
+
+    /**
+     * The dates of the picker as the date and time on the clock: the container, the calendar and the timer work with them.
+     * @docs-private
+     */
+    readonly selectedFields = computed(() => this.fieldsOf(this.selected()));
+
+    /** @docs-private */
+    readonly selectedsFields = computed(() => this.selecteds().map(this.fieldsOf));
+
+    /** @docs-private */
+    readonly startFields = computed(() => this.fieldsOf(this.startDate()));
+
+    /** @docs-private */
+    readonly endFields = computed(() => this.fieldsOf(this.endDate()));
+
+    /**
+     * The min and the max as the date and time on the clock.
+     * @docs-private
+     */
+    abstract readonly minFields: Signal<NgxDateTimeFields | null>;
+
+    /** @docs-private */
+    abstract readonly maxFields: Signal<NgxDateTimeFields | null>;
+
+    /**
+     * The filter of the picker for the date and time on the clock.
+     * @docs-private
+     */
+    readonly fieldsFilter = computed(() => {
+        const filter = this.dateTimeFilter();
+        // The date that a selection gives
+        return filter
+            ? (fields: NgxDateTimeFields) => filter(dateOfFields(this.dateTimeAdapter, fields, this.editedDate()))
+            : null;
+    });
+
     /**
      * The format the value is shown in: the one of the picker type, with the seconds when the timer has them.
      * The calendar that selects a month or a year shows the month or the year.
@@ -250,10 +458,10 @@ export abstract class OwlDateTimeBase<T> {
     readonly formatString = computed<unknown>(() => {
         const formats = this.dateTimeFormats;
         switch (this.pickerType()) {
-            case 'both':
-                return this.withTimer(formats.fullPickerInput);
-            case 'calendar':
-                if (this.multiyearOnly()) {
+            case 'dateTime':
+                return this.withTimer(formats.dateTimePickerInput);
+            case 'date':
+                if (this.multiYearOnly()) {
                     return formats.yearPickerInput ?? formats.datePickerInput;
                 }
                 if (this.yearOnly()) {
@@ -269,14 +477,15 @@ export abstract class OwlDateTimeBase<T> {
      * The clock of the timer: the hour12Timer input, otherwise the clock of the format that has its own one,
      * so that the timer and the text of the input agree. Null takes it from the locale.
      */
-    readonly timerHour12 = computed<boolean | null>(() => {
-        const format = this.formatString();
-        if (this.hour12Timer() !== null || !format || typeof format !== 'object') {
-            return this.hour12Timer();
-        }
-        const { hour12, hourCycle }: Intl.DateTimeFormatOptions = format;
-        return hour12 ?? (hourCycle ? hourCycle === 'h11' || hourCycle === 'h12' : null);
-    });
+    readonly timerHour12 = computed<boolean | null>(
+        () => this.hour12Timer() ?? this.dateTimeAdapter.getFormatHour12(this.formatString())
+    );
+
+    /**
+     * Whether a click on a date confirms it and closes the picker: the popup with the calendar only.
+     * @docs-private
+     */
+    readonly confirmsOnSelect = computed(() => this.pickerMode() === 'popup' && this.pickerType() === 'date');
 
     get isInSingleMode(): boolean {
         return this.selectMode() === 'single';
@@ -287,47 +496,49 @@ export abstract class OwlDateTimeBase<T> {
     }
 
     /** Whether the date time is selectable: it passes the filter and is between the min and the max */
-    dateTimeChecker(dateTime: T | null): boolean {
-        return isDateSelectable(
-            this.dateTimeAdapter,
-            dateTime,
-            this.dateTimeFilter(),
-            this.minDateTime(),
-            this.maxDateTime()
-        );
-    }
-
-    /** Emits the year selected in the multi-year view. It is not a change of the selected date. */
-    selectYear(normalizedYear: T): void {
-        this.yearSelected.emit(normalizedYear);
-    }
-
-    /** Emits the month selected in the year view. It is not a change of the selected date. */
-    selectMonth(normalizedMonth: T): void {
-        this.monthSelected.emit(normalizedMonth);
-    }
-
-    /** Emits the date clicked in the month view */
-    selectDate(normalizedDate: T): void {
-        this.dateSelected.emit(normalizedDate);
+    dateTimeChecker(dateTime: NgxDateTimeFields | null): boolean {
+        return isDateSelectable(dateTime, this.fieldsFilter(), this.minFields(), this.maxFields());
     }
 
     /**
-     * The format with the time of the timer: the seconds with showSecondsTimer, the clock of hour12Timer
-     * unless the format has its own one. A format that is not Intl options (a string of a custom adapter) stays.
+     * Selects the date and time picked in the container, or the 'from' and the 'to' ones.
+     * A date that they do not change stays the same one.
+     * @docs-private
      */
+    selectFields(value: NgxDateTimeFields | (NgxDateTimeFields | null)[]): void {
+        const adapter = this.dateTimeAdapter;
+        if (Array.isArray(value)) {
+            const previous = this.selecteds();
+            this.select(
+                value.map((fields, index) =>
+                    fields === null ? null : dateOfFields(adapter, fields, previous[index] ?? null)
+                )
+            );
+        } else {
+            this.select(dateOfFields(adapter, value, this.selected()));
+        }
+    }
+
+    /** Emits the year selected in the multi-year view. It is not a change of the selected date. */
+    selectYear(normalizedYear: NgxDateTimeFields): void {
+        this.yearSelected.emit(this.dateTimeAdapter.fromFields(normalizedYear, this.editedDate()));
+    }
+
+    /** Emits the month selected in the year view. It is not a change of the selected date. */
+    selectMonth(normalizedMonth: NgxDateTimeFields): void {
+        this.monthSelected.emit(this.dateTimeAdapter.fromFields(normalizedMonth, this.editedDate()));
+    }
+
+    /** Emits the date clicked in the month view */
+    selectDate(normalizedDate: NgxDateTimeFields): void {
+        this.dateSelected.emit(this.dateTimeAdapter.fromFields(normalizedDate, this.editedDate()));
+    }
+
+    /** The format with the time of the timer, as the adapter writes it */
     private withTimer(format: unknown): unknown {
-        if (!format || typeof format !== 'object') {
-            return format;
-        }
-        const timer: Intl.DateTimeFormatOptions = {};
-        if (this.showSecondsTimer()) {
-            timer.second = 'numeric';
-        }
-        const hour12 = this.hour12Timer();
-        if (hour12 !== null && !('hour12' in format) && !('hourCycle' in format)) {
-            timer.hour12 = hour12;
-        }
-        return Object.keys(timer).length ? { ...format, ...timer } : format;
+        return this.dateTimeAdapter.getTimerFormat(format, {
+            seconds: this.showSecondsTimer(),
+            hour12: this.hour12Timer()
+        });
     }
 }

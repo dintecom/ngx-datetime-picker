@@ -1,4 +1,4 @@
-<owl-date-time-timer-box
+<ngx-date-time-timer-box
     [upBtnAriaLabel]="pickerIntl.labels().upHourLabel"
     [downBtnAriaLabel]="pickerIntl.labels().downHourLabel"
     [upBtnDisabled]="!upHourEnabled()"
@@ -14,9 +14,9 @@
     [disabled]="disabled()"
     [inputLabel]="pickerIntl.labels().hourInputLabel"
     (inputChange)="setHourValueViaInput($event)"
-    (valueChange)="stepTo('Hours', $event)"
+    (valueChange)="stepTo('hours', $event)"
 />
-<owl-date-time-timer-box
+<ngx-date-time-timer-box
     [showDivider]="true"
     [upBtnAriaLabel]="pickerIntl.labels().upMinuteLabel"
     [downBtnAriaLabel]="pickerIntl.labels().downMinuteLabel"
@@ -30,11 +30,11 @@
     [inputDebounce]="timerInputDebounce()"
     [disabled]="disabled()"
     [inputLabel]="pickerIntl.labels().minuteInputLabel"
-    (inputChange)="setMinuteValue($event)"
-    (valueChange)="stepTo('Minutes', $event)"
+    (inputChange)="setField('minutes', $event)"
+    (valueChange)="stepTo('minutes', $event)"
 />
 @if (showSecondsTimer()) {
-    <owl-date-time-timer-box
+    <ngx-date-time-timer-box
         [showDivider]="true"
         [upBtnAriaLabel]="pickerIntl.labels().upSecondLabel"
         [downBtnAriaLabel]="pickerIntl.labels().downSecondLabel"
@@ -48,20 +48,20 @@
         [inputDebounce]="timerInputDebounce()"
         [disabled]="disabled()"
         [inputLabel]="pickerIntl.labels().secondInputLabel"
-        (inputChange)="setSecondValue($event)"
-        (valueChange)="stepTo('Seconds', $event)"
+        (inputChange)="setField('seconds', $event)"
+        (valueChange)="stepTo('seconds', $event)"
     />
 }
 @if (hour12Clock()) {
-    <div class="owl-dt-timer-hour12">
+    <div class="ngx-dt-timer-hour12">
         <button
-            class="owl-dt-control-button owl-dt-timer-hour12-box"
+            class="ngx-dt-control-button ngx-dt-timer-hour12-box"
             type="button"
             tabindex="0"
             [disabled]="disabled()"
             (click)="setMeridiem($event)"
         >
-            <span class="owl-dt-control-button-content" tabindex="-1">
+            <span class="ngx-dt-control-button-content" tabindex="-1">
                 {{ hour12ButtonLabel() }}
             </span>
         </button>

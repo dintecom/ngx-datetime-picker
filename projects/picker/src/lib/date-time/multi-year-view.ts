@@ -2,90 +2,102 @@ import {
     booleanAttribute,
     Component,
     computed,
-    DestroyRef,
     inject,
     input,
     linkedSignal,
     output,
     viewChild
 } from '@angular/core';
-import { injectDateTimeAdapter } from './adapter/date-time-adapter';
-import { CalendarCell, OwlCalendarBody } from './calendar-body';
-import { adapterLocale, dateInput, isDateSelectable, SelectMode } from './date-time-base';
+import { Directionality } from '@angular/cdk/bidi';
+import { injectDateTimeAdapter } from './adapters/date-time-adapter';
+import { NgxCalendarCell, NgxCalendarBody } from './calendar-body';
+import {
+    adapterLocale,
+    currentFields,
+    isDateSelectable,
+    isMonthSelectable,
+    momentInput,
+    NgxSelectMode
+} from './date-time-base';
+import { addYears, createFields, NgxDateTimeFields } from '../utils/date-fields';
 import { localeDigits } from '../utils/date-utils';
-import { OwlDateTimeIntl } from './date-time-intl';
-import { OWL_DATE_TIME_OPTIONS } from './options';
+import { NgxDateTimeIntl } from './date-time-intl';
+import { NGX_DATE_TIME_OPTIONS } from './options';
 
 @Component({
-    selector: 'owl-date-time-multi-year-view',
+    selector: 'ngx-date-time-multi-year-view',
     templateUrl: './multi-year-view.html',
     host: {
-        class: 'owl-dt-calendar-view owl-dt-calendar-multi-year-view'
+        class: 'ngx-dt-calendar-view ngx-dt-calendar-multi-year-view'
     },
-    imports: [OwlCalendarBody]
+    imports: [NgxCalendarBody]
 })
-export class OwlMultiYearView<T> {
-    private readonly pickerIntl = inject(OwlDateTimeIntl);
-    private readonly destroyRef = inject(DestroyRef);
+export class NgxMultiYearView {
+    private readonly pickerIntl = inject(NgxDateTimeIntl);
 
-    private readonly dateTimeAdapter = injectDateTimeAdapter<T>();
-    private readonly toDate = dateInput(this.dateTimeAdapter);
+    /** The direction of the page: right to left, the left and right arrows swap */
+    private readonly dir = inject(Directionality, { optional: true });
+    private readonly dateTimeAdapter = injectDateTimeAdapter();
     private readonly locale = adapterLocale(this.dateTimeAdapter);
 
     /** The digits of the locale: the years are written in them */
     private readonly digits = computed(() => localeDigits(this.locale()));
 
     /** The grid of the view, from the multiYear option */
-    readonly grid = inject(OWL_DATE_TIME_OPTIONS).multiYear;
+    protected readonly grid = inject(NGX_DATE_TIME_OPTIONS).multiYear;
 
     /** The number of years on a page of the view */
     private readonly pageSize = this.grid.yearsPerRow * this.grid.yearRows;
 
     /** The select mode of the picker */
-    readonly selectMode = input<SelectMode>('single');
+    readonly selectMode = input<NgxSelectMode>('single');
 
     /** The currently selected date. */
-    readonly selected = input<T | null, unknown>(null, { transform: this.toDate });
+    readonly selected = input<NgxDateTimeFields | null>(null);
 
     /** The selected dates in the range modes */
-    readonly selecteds = input<(T | null)[], unknown[] | null | undefined>([], {
-        transform: values => (values ?? []).map(value => this.toDate(value))
+    readonly selecteds = input<(NgxDateTimeFields | null)[], (NgxDateTimeFields | null)[] | null | undefined>([], {
+        transform: values => values ?? []
     });
 
-    /** The date the view shows the page of years of and the active cell for */
-    readonly pickerMoment = input<T, unknown>(this.dateTimeAdapter.now(), {
-        transform: value => this.toDate(value) ?? this.dateTimeAdapter.now()
-    });
+    /** The date the view shows the page of years of and the active cell for, the current one for no date */
+    readonly pickerMoment = input<NgxDateTimeFields, NgxDateTimeFields | null | undefined>(
+        currentFields(this.dateTimeAdapter),
+        { transform: momentInput(this.dateTimeAdapter) }
+    );
 
     /** A function used to filter which dates are selectable */
-    readonly dateFilter = input<((date: T) => boolean) | null | undefined>(null);
+    readonly dateFilter = input<((date: NgxDateTimeFields) => boolean) | null | undefined>(null);
 
     /** The minimum selectable date. */
-    readonly minDate = input<T | null, unknown>(null, { transform: this.toDate });
+    readonly minDate = input<NgxDateTimeFields | null>(null);
 
     /** The maximum selectable date. */
-    readonly maxDate = input<T | null, unknown>(null, { transform: this.toDate });
+    readonly maxDate = input<NgxDateTimeFields | null>(null);
 
     /** Whether the picker selects a month: a year is enabled when the first day of one of its months is selectable */
     readonly yearOnly = input(false, { transform: booleanAttribute });
 
     /** Whether the picker selects a year: a year cell is enabled when its January 1 is selectable */
-    readonly multiyearOnly = input(false, { transform: booleanAttribute });
+    readonly multiYearOnly = input(false, { transform: booleanAttribute });
 
     /** Whether the view is disabled: it takes no clicks, keys or focus */
     readonly disabled = input(false, { transform: booleanAttribute });
 
+    /** The id of the element that labels the grid: the calendar gives the one of its period text */
+    readonly labelId = input<string | null>(null);
+
     /** Emits the picker moment in the selected year */
-    readonly selectedChange = output<T>();
+    readonly selectedChange = output<NgxDateTimeFields>();
 
     /** Emits the selected year. This doesn't imply a change on the selected date */
-    readonly yearSelected = output<T>();
+    readonly yearSelected = output<NgxDateTimeFields>();
 
     /** Emits the date the keyboard moved the active cell to */
-    readonly pickerMomentChange = output<T>();
+    readonly pickerMomentChange = output<NgxDateTimeFields>();
 
     /** The body of calendar table */
-    readonly calendarBodyElm = viewChild.required(OwlCalendarBody);
+    private readonly calendarBodyElm = viewChild.required(NgxCalendarBody);
 
     /**
      * The date the view shows: the picker moment, or the page the arrow buttons moved to.
@@ -95,16 +107,16 @@ export class OwlMultiYearView<T> {
 
     /** The first year of the page the view shows */
     private readonly firstYear = computed(() => {
-        const year = this.dateTimeAdapter.getYear(this.moment());
+        const year = this.moment().year;
         return year - this.mod(year, this.pageSize);
     });
 
-    readonly years = computed(() => {
+    protected readonly years = computed(() => {
         const firstYear = this.firstYear();
         const digits = this.digits();
-        const years: CalendarCell[][] = [];
+        const years: NgxCalendarCell[][] = [];
         for (let i = 0; i < this.grid.yearRows; i++) {
-            const row: CalendarCell[] = [];
+            const row: NgxCalendarCell[] = [];
             for (let j = 0; j < this.grid.yearsPerRow; j++) {
                 const year = firstYear + j + i * this.grid.yearsPerRow;
                 row.push(this.createYearCell(year, digits.format(year)));
@@ -114,25 +126,19 @@ export class OwlMultiYearView<T> {
         return years;
     });
 
-    readonly todayYear = this.dateTimeAdapter.getYear(this.dateTimeAdapter.now());
+    protected readonly todayYear = currentFields(this.dateTimeAdapter).year;
 
-    readonly selectedYears = computed<(number | null)[]>(() => {
+    protected readonly selectedYears = computed<(number | null)[]>(() => {
         if (this.selectMode() === 'single') {
             const selected = this.selected();
-            return selected !== null ? [this.dateTimeAdapter.getYear(selected)] : [];
+            return selected !== null ? [selected.year] : [];
         }
-        return this.selecteds().map(selected =>
-            selected !== null && this.dateTimeAdapter.isValid(selected)
-                ? this.dateTimeAdapter.getYear(selected)
-                : null
-        );
+        return this.selecteds().map(selected => (selected !== null ? selected.year : null));
     });
 
-    readonly activeCell = computed(() =>
-        this.mod(this.dateTimeAdapter.getYear(this.moment()), this.pageSize)
-    );
+    protected readonly activeCell = computed(() => this.mod(this.moment().year, this.pageSize));
 
-    readonly tableHeader = computed(() => {
+    protected readonly tableHeader = computed(() => {
         const firstYear = this.firstYear();
         const digits = this.digits();
         return `${digits.format(firstYear)} - ${digits.format(firstYear + this.pageSize - 1)}`;
@@ -150,15 +156,15 @@ export class OwlMultiYearView<T> {
         return maxDate === null || !this.isSameYearList(this.moment(), maxDate);
     });
 
-    readonly prevButtonLabel = computed(() =>
+    protected readonly prevButtonLabel = computed(() =>
         this.pickerIntl.labels().prevMultiYearLabel.replace('{count}', String(this.pageSize))
     );
 
-    readonly nextButtonLabel = computed(() =>
+    protected readonly nextButtonLabel = computed(() =>
         this.pickerIntl.labels().nextMultiYearLabel.replace('{count}', String(this.pageSize))
     );
 
-    selectCalendarCell(cell: CalendarCell): void {
+    protected selectCalendarCell(cell: NgxCalendarCell): void {
         if (cell.enabled && !this.disabled()) {
             this.selectYear(cell.value);
         }
@@ -166,147 +172,117 @@ export class OwlMultiYearView<T> {
 
     private selectYear(year: number): void {
         const moment = this.moment();
-        this.yearSelected.emit(this.dateTimeAdapter.createDate(year, 0, 1));
-        const month = this.dateTimeAdapter.getMonth(moment);
-        const daysInMonth = this.dateTimeAdapter.getNumDaysInMonth(
-            this.dateTimeAdapter.createDate(year, month, 1)
-        );
-        const selected = this.dateTimeAdapter.createDate(
-            year,
-            month,
-            Math.min(daysInMonth, this.dateTimeAdapter.getDate(moment)),
-            this.dateTimeAdapter.getHours(moment),
-            this.dateTimeAdapter.getMinutes(moment),
-            this.dateTimeAdapter.getSeconds(moment),
-        );
-
-        this.selectedChange.emit(selected);
+        this.yearSelected.emit(createFields(year, 0, 1));
+        // The day and the time of the picker moment, February 28 for the 29 in a year without it
+        this.selectedChange.emit(addYears(moment, year - moment.year));
     }
 
     /** Show the previous page of years */
-    prevYearList(event: Event): void {
-        this.moment.update(moment => this.dateTimeAdapter.addCalendarYears(moment, -this.pageSize));
+    protected prevYearList(event: Event): void {
+        this.moment.update(moment => addYears(moment, -this.pageSize));
         event.preventDefault();
     }
 
     /** Show the next page of years */
-    nextYearList(event: Event): void {
-        this.moment.update(moment => this.dateTimeAdapter.addCalendarYears(moment, this.pageSize));
+    protected nextYearList(event: Event): void {
+        this.moment.update(moment => addYears(moment, this.pageSize));
         event.preventDefault();
     }
 
-    handleCalendarKeydown(event: KeyboardEvent): void {
+    protected handleCalendarKeydown(event: KeyboardEvent): void {
         if (this.disabled()) {
             return;
         }
-        const adapter = this.dateTimeAdapter;
         const moment = this.moment();
-        const year = adapter.getYear(moment);
-        let next: T | undefined;
+        const year = moment.year;
+        // The step of the left arrow: back in time, forward from right to left
+        const left = this.dir?.value === 'rtl' ? 1 : -1;
+        let next: NgxDateTimeFields;
         switch (event.key) {
             case 'ArrowLeft':
-                next = adapter.addCalendarYears(moment, -1);
+                next = addYears(moment, left);
                 break;
             case 'ArrowRight':
-                next = adapter.addCalendarYears(moment, 1);
+                next = addYears(moment, -left);
                 break;
             case 'ArrowUp':
-                next = adapter.addCalendarYears(moment, -this.grid.yearsPerRow);
+                next = addYears(moment, -this.grid.yearsPerRow);
                 break;
             case 'ArrowDown':
-                next = adapter.addCalendarYears(moment, this.grid.yearsPerRow);
+                next = addYears(moment, this.grid.yearsPerRow);
                 break;
             case 'Home':
-                next = adapter.addCalendarYears(moment, -this.mod(year, this.pageSize));
+                next = addYears(moment, -this.mod(year, this.pageSize));
                 break;
             case 'End':
-                next = adapter.addCalendarYears(moment, this.pageSize - this.mod(year, this.pageSize) - 1);
+                next = addYears(moment, this.pageSize - this.mod(year, this.pageSize) - 1);
                 break;
             // A page of years, with Alt 10 pages
             case 'PageUp':
-                next = adapter.addCalendarYears(moment, (event.altKey ? -10 : -1) * this.pageSize);
+                next = addYears(moment, (event.altKey ? -10 : -1) * this.pageSize);
                 break;
             case 'PageDown':
-                next = adapter.addCalendarYears(moment, (event.altKey ? 10 : 1) * this.pageSize);
+                next = addYears(moment, (event.altKey ? 10 : 1) * this.pageSize);
                 break;
             case 'Enter':
-                if (this.isYearEnabled(year)) {
-                    this.selectYear(year);
-                    // With multiyearOnly the year is the selection: the popup may have closed and destroyed the view
-                    if (this.destroyRef.destroyed) {
-                        return;
-                    }
-                }
-                break;
+            case ' ':
+                // As a click on the active cell. The cell keeps the focus, or the calendar focuses its new view
+                this.selectCalendarCell(this.years().flat()[this.activeCell()]);
+                event.preventDefault();
+                return;
             default:
                 return;
         }
 
-        if (next) {
-            this.pickerMomentChange.emit(next);
-        }
+        this.pickerMomentChange.emit(next);
         this.focusActiveCell();
         event.preventDefault();
     }
 
     /** @param yearName the year in the digits of the locale */
-    private createYearCell(year: number, yearName: string): CalendarCell {
-        return new CalendarCell(
+    private createYearCell(year: number, yearName: string): NgxCalendarCell {
+        return new NgxCalendarCell(
             year,
             yearName,
-            this.dateTimeAdapter.getYearName(this.dateTimeAdapter.createDate(year, 0, 1)),
+            this.dateTimeAdapter.getYearName(year),
             this.isYearEnabled(year),
             false,
-            'owl-dt-year-' + year
+            'ngx-dt-year-' + year
         );
     }
 
     private isYearEnabled(year: number): boolean {
-        const adapter = this.dateTimeAdapter;
         const minDate = this.minDate();
         const maxDate = this.maxDate();
 
-        if ((maxDate !== null && year > adapter.getYear(maxDate)) || (minDate !== null && year < adapter.getYear(minDate))) {
+        if ((maxDate !== null && year > maxDate.year) || (minDate !== null && year < minDate.year)) {
             return false;
         }
 
-        const firstDate = adapter.createDate(year, 0, 1);
+        const dateFilter = this.dateFilter();
 
-        // In multiyearOnly the picked year is its January 1
-        if (this.multiyearOnly()) {
-            return this.isDateEnabled(firstDate);
-        }
-
-        // In yearOnly the picked month is its first day
-        if (this.yearOnly()) {
-            for (let month = 0; month < 12; month++) {
-                if (this.isDateEnabled(adapter.createDate(year, month, 1))) {
-                    return true;
-                }
-            }
-            return false;
+        // In multiYearOnly the picked year is its January 1
+        if (this.multiYearOnly()) {
+            return isDateSelectable(createFields(year, 0, 1), dateFilter, minDate, maxDate);
         }
 
         // Without a filter a year between the years of the min and the max dates has selectable days
-        if (!this.dateFilter()) {
+        const yearOnly = this.yearOnly();
+        if (!yearOnly && !dateFilter) {
             return true;
         }
 
-        for (let date = firstDate; adapter.getYear(date) === year; date = adapter.addCalendarDays(date, 1)) {
-            if (this.isDateEnabled(date)) {
+        // In yearOnly the picked month is its first day
+        for (let month = 0; month < 12; month++) {
+            if (isMonthSelectable(year, month, yearOnly, dateFilter, minDate, maxDate)) {
                 return true;
             }
         }
         return false;
     }
 
-    private isDateEnabled(date: T): boolean {
-        return isDateSelectable(this.dateTimeAdapter, date, this.dateFilter(), this.minDate(), this.maxDate());
-    }
-
-    private isSameYearList(date1: T, date2: T): boolean {
-        return Math.floor(this.dateTimeAdapter.getYear(date1) / this.pageSize) ===
-            Math.floor(this.dateTimeAdapter.getYear(date2) / this.pageSize);
+    private isSameYearList(date1: NgxDateTimeFields, date2: NgxDateTimeFields): boolean {
+        return Math.floor(date1.year / this.pageSize) === Math.floor(date2.year / this.pageSize);
     }
 
     /** The remainder that is never negative */

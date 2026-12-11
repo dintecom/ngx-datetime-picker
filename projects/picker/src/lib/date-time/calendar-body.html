@@ -5,14 +5,15 @@
             @let selected = isSelected(item.value);
             @let today = item.value === todayValue();
             <td
-                class="owl-dt-calendar-cell"
+                class="ngx-dt-calendar-cell"
+                role="gridcell"
                 [class]="item.cellClass"
                 [tabindex]="active && !disabled() ? 0 : -1"
-                [class.owl-dt-calendar-cell-active]="active"
-                [class.owl-dt-calendar-cell-disabled]="!item.enabled"
-                [class.owl-dt-calendar-cell-in-range]="isInRange(item.value)"
-                [class.owl-dt-calendar-cell-range-from]="isRangeFrom(item.value)"
-                [class.owl-dt-calendar-cell-range-to]="isRangeTo(item.value)"
+                [class.ngx-dt-calendar-cell-active]="active"
+                [class.ngx-dt-calendar-cell-disabled]="!item.enabled"
+                [class.ngx-dt-calendar-cell-in-range]="isInRange(item.value)"
+                [class.ngx-dt-calendar-cell-range-from]="isRangeFrom(item.value)"
+                [class.ngx-dt-calendar-cell-range-to]="isRangeTo(item.value)"
                 [attr.aria-label]="item.ariaLabel"
                 [attr.aria-disabled]="!item.enabled || disabled() || null"
                 [attr.aria-current]="today ? 'date' : null"
@@ -23,10 +24,10 @@
                 (click)="selectCell(item)"
             >
                 <span
-                    class="owl-dt-calendar-cell-content"
-                    [class.owl-dt-calendar-cell-out]="item.out"
-                    [class.owl-dt-calendar-cell-today]="today"
-                    [class.owl-dt-calendar-cell-selected]="selected"
+                    class="ngx-dt-calendar-cell-content"
+                    [class.ngx-dt-calendar-cell-out]="item.out"
+                    [class.ngx-dt-calendar-cell-today]="today"
+                    [class.ngx-dt-calendar-cell-selected]="selected"
                 >
                     {{ item.displayValue }}
                 </span>

@@ -1,6 +1,6 @@
 {
     "name": "@dintecom/ngx-datetime-picker",
-    "version": "22.3.3",
+    "version": "22.4.0",
     "description": "Angular Date Time Picker",
     "keywords": [
         "Angular",
@@ -31,6 +31,9 @@
         "rxjs": "^6.5.3 || ^7.4.0"
     },
     "sideEffects": false,
+    "ng-update": {
+        "migrations": "./schematics/migration.json"
+    },
     "exports": {
         ".": "./src/public-api.ts",
         "./assets/style/picker.min.css": {

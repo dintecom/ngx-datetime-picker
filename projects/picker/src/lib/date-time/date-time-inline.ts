@@ -12,46 +12,48 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import {
-    OwlDateTimeBase,
-    PickerMode,
-    PickerType,
-    SelectMode,
-    selectModeInput
+    endDateOf,
+    NgxDateTimeBase,
+    NgxPickerMode,
+    NgxPickerType,
+    NgxSelectMode,
+    selectModeInput,
+    startDateOf
 } from './date-time-base';
-import { OwlDateTimeContainer } from './date-time-container';
+import { NgxDateTimeContainer } from './date-time-container';
 
 /**
  * The picker that is always shown in the page, a form control on its own.
- * Its content is OwlDateTimeContainer, without the animations of the popup.
+ * Its content is NgxDateTimeContainer, without the animations of the popup.
  */
 @Component({
-    selector: 'owl-date-time-inline',
-    template: '<owl-date-time-container />',
+    selector: 'ngx-date-time-inline',
+    template: '<ngx-date-time-container />',
     styles: `
         :host {
-            --container-enter-animation-duration: 0;
-            --container-leave-animation-duration: 0;
+            --ngx-dt-enter-animation-duration: 0;
+            --ngx-dt-leave-animation-duration: 0;
         }
     `,
     host: {
-        class: 'owl-dt-inline'
+        class: 'ngx-dt-inline'
     },
     providers: [
-        { provide: OwlDateTimeBase, useExisting: forwardRef(() => OwlDateTimeInline) },
-        { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => OwlDateTimeInline), multi: true }
+        { provide: NgxDateTimeBase, useExisting: forwardRef(() => NgxDateTimeInline) },
+        { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => NgxDateTimeInline), multi: true }
     ],
-    imports: [OwlDateTimeContainer]
+    imports: [NgxDateTimeContainer]
 })
-export class OwlDateTimeInline<T> extends OwlDateTimeBase<T> implements ControlValueAccessor {
-    private readonly container = viewChild(OwlDateTimeContainer);
+export class NgxDateTimeInline<T> extends NgxDateTimeBase<T> implements ControlValueAccessor {
+    private readonly container = viewChild(NgxDateTimeContainer);
 
-    /** What the picker shows: 'both' the calendar and the timer, the 'calendar' only or the 'timer' only */
-    readonly pickerType = input<PickerType>('both');
+    /** What the picker shows: the calendar and the timer ('dateTime'), the calendar only ('date') or the timer only ('time') */
+    readonly pickerType = input<NgxPickerType>('dateTime');
 
     /** Whether the picker is disabled, see isDisabled for the state in use. */
     readonly disabled = input(false, { transform: booleanAttribute });
 
-    readonly selectMode = input<SelectMode, SelectMode>('single', { transform: selectModeInput });
+    readonly selectMode = input<NgxSelectMode, NgxSelectMode>('single', { transform: selectModeInput });
 
     /** The date to open the calendar to initially, see startDate for the one in use. */
     readonly startAt = input<T | null, unknown>(null, { transform: this.toDate });
@@ -60,7 +62,7 @@ export class OwlDateTimeInline<T> extends OwlDateTimeBase<T> implements ControlV
     readonly endAt = input<T | null, unknown>(null, { transform: this.toDate });
 
     /** A function to filter date time */
-    readonly owlDateTimeFilter = input<((date: T | null) => boolean) | null | undefined>(null);
+    readonly ngxDateTimeFilter = input<((date: T | null) => boolean) | null | undefined>(null);
 
     /** The minimum valid date. */
     readonly min = input<T | null, unknown>(null, { transform: this.toDate });
@@ -87,6 +89,12 @@ export class OwlDateTimeInline<T> extends OwlDateTimeBase<T> implements ControlV
     /** Emits the date clicked in the month view */
     readonly dateSelected = output<T>();
 
+    /** Emits the value of the single mode when it is selected in the picker: `[(value)]` */
+    readonly valueChange = output<T | null>();
+
+    /** Emits the values of the range modes when they are selected in the picker: `[(values)]` */
+    readonly valuesChange = output<(T | null)[]>();
+
     private readonly formDisabled = signal(false);
 
     /** Whether the picker is disabled: the disabled input, or the state of the form control */
@@ -102,52 +110,32 @@ export class OwlDateTimeInline<T> extends OwlDateTimeBase<T> implements ControlV
     /** The values in use of the range modes */
     readonly selecteds = this._selecteds.asReadonly();
 
-    readonly pickerMode = computed<PickerMode>(() => 'inline');
+    readonly pickerMode = computed<NgxPickerMode>(() => 'inline');
 
-    readonly isOpen = computed(() => true);
+    readonly minDateTime = this.min;
 
-    readonly minDateTime = computed(() => this.min());
+    readonly maxDateTime = this.max;
 
-    readonly maxDateTime = computed(() => this.max());
+    /** @docs-private */
+    readonly minFields = computed(() => this.fieldsOf(this.min()));
 
-    readonly dateTimeFilter = computed(() => this.owlDateTimeFilter() ?? null);
+    /** @docs-private */
+    readonly maxFields = computed(() => this.fieldsOf(this.max()));
+
+    readonly dateTimeFilter = computed(() => this.ngxDateTimeFilter() ?? null);
 
     /**
      * The date to open the calendar to initially: the startAt input,
      * otherwise the value (the 'from' one in the range modes).
      */
-    readonly startDate = computed<T | null>(() => {
-        const startAt = this.startAt();
-        if (startAt !== null) {
-            return startAt;
-        }
-        switch (this.selectMode()) {
-            case 'single':
-                return this.selected();
-            case 'range':
-            case 'rangeFrom':
-                return this.selecteds()[0] ?? null;
-            case 'rangeTo':
-                return this.selecteds()[1] ?? null;
-        }
-    });
+    readonly startDate = computed<T | null>(
+        () => this.startAt() ?? startDateOf(this.selectMode(), this.selected(), this.selecteds())
+    );
 
     /** The end date for range calendar: the endAt input, otherwise the 'to' value */
-    readonly endDate = computed<T | null>(() => {
-        const endAt = this.endAt();
-        if (endAt !== null) {
-            return endAt;
-        }
-        switch (this.selectMode()) {
-            case 'single':
-                return this.selected();
-            case 'range':
-            case 'rangeFrom':
-                return this.selecteds()[1] ?? null;
-            default:
-                return null;
-        }
-    });
+    readonly endDate = computed<T | null>(
+        () => this.endAt() ?? endDateOf(this.selectMode(), this.selected(), this.selecteds())
+    );
 
     private onModelChange?: (value: T | (T | null)[]) => void;
     private onModelTouched?: () => void;
@@ -174,7 +162,7 @@ export class OwlDateTimeInline<T> extends OwlDateTimeBase<T> implements ControlV
         if (this.isInSingleMode) {
             this.setSelected(this.toDate(value));
         } else {
-            this.setSelecteds(this.toDates(value as unknown[] | null));
+            this.setSelecteds(this.toDates(value));
         }
     }
 
@@ -197,8 +185,10 @@ export class OwlDateTimeInline<T> extends OwlDateTimeBase<T> implements ControlV
 
         if (Array.isArray(date)) {
             this._selecteds.set(this.toDates(date));
+            this.valuesChange.emit(date);
         } else {
             this._selected.set(this.toDate(date));
+            this.valueChange.emit(date);
         }
         this.onModelChange?.(date);
         this.onModelTouched?.();
@@ -207,21 +197,18 @@ export class OwlDateTimeInline<T> extends OwlDateTimeBase<T> implements ControlV
     /** Sets the value from the code, the calendar and the timer go to it. The container may not be there yet: it starts at the value then. */
     private setSelected(value: T | null): void {
         this._selected.set(value);
-        this.container()?.setPickerMoment(value);
+        this.container()?.setPickerMoment(this.selectedFields());
     }
 
     /** Sets the values from the code, the calendar and the timer go to the active one */
     private setSelecteds(values: (T | null)[]): void {
         this._selecteds.set(values);
         const container = this.container();
-        container?.setPickerMoment(values[container.activeSelectedIndex()] ?? null);
+        container?.setPickerMoment(this.selectedsFields()[container.activeSelectedIndex()] ?? null);
     }
 
-    /** The valid dates of the range modes, copied so the picker does not change the given ones */
-    private toDates(values: unknown[] | null | undefined): (T | null)[] {
-        return (values ?? []).map(value => {
-            const date = this.toDate(value);
-            return date === null ? null : this.dateTimeAdapter.clone(date);
-        });
+    /** The valid dates of the range modes: a value that is not an array is an empty range */
+    private toDates(values: unknown): (T | null)[] {
+        return Array.isArray(values) ? values.map(this.toDate) : [];
     }
 }

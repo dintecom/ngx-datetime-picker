@@ -1,493 +1,279 @@
-import { Component } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
+import { Overlay } from '@angular/cdk/overlay';
 import {
-  OwlDateTime,
-  OwlDateTimeTrigger,
-  OwlDateTimeInput,
-  OwlDateTimeInline
+  NgxDateTime,
+  NgxDateTimeTrigger,
+  NgxDateTimeInput
 } from '../../../projects/picker/src/public-api';
+import { Code, html, scss, ts } from '../code';
+import { controlValue } from '../control-value';
 
-/**
- * Picker Modes Demo
- * Demonstrates different picker modes: popup, dialog, and inline
- */
+const CODE = {
+  popupAndDialog: [
+    html`<!-- 'popup' is the default -->
+<ngx-date-time #picker pickerMode="dialog" />`,
+    ts`// Or for all the pickers, in the providers
+provideNgxDateTime({ pickerMode: 'dialog' })`
+  ],
+  scrollStrategy: [
+    ts`// block() (the default of the popup), reposition(), close(), noop()
+readonly reposition = inject(Overlay).scrollStrategies.reposition();`,
+    html`<ngx-date-time #picker [scrollStrategy]="reposition" />`,
+    ts`// Or for all the popups: a factory, inject() works in it
+provideNgxDateTime({
+  scrollStrategy: () => inject(Overlay).scrollStrategies.close()
+})`
+  ],
+  // The styles of the example are in src/styles.scss
+  backdropAndPanelClasses: [
+    html`<ngx-date-time #picker pickerMode="dialog" backdropClass="custom-backdrop" panelClass="custom-panel" />`,
+    scss`// In the global styles: the backdrop and the pane are not in the view of the component
+.custom-backdrop {
+  background-color: rgba(103, 58, 183, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.custom-panel .ngx-dt-container {
+  border-radius: 12px;
+  border: 2px solid #9575cd;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+// The parts of the picker that have their own colors
+.custom-panel .ngx-dt-calendar-control,
+.custom-panel .ngx-dt-calendar-cell,
+.custom-panel .ngx-dt-container-buttons {
+  color: white;
+}
+
+.custom-panel .ngx-dt-calendar-header {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.custom-panel .ngx-dt-calendar-cell-selected {
+  background-color: white;
+  color: #764ba2;
+}
+
+.custom-panel .ngx-dt-calendar-cell-disabled > .ngx-dt-calendar-cell-content:not(.ngx-dt-calendar-cell-selected) {
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.custom-panel .ngx-dt-timer-input {
+  color: white;
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.7);
+}`
+  ]
+};
+
 @Component({
   selector: 'app-picker-modes',
   imports: [
+    Code,
     ReactiveFormsModule,
     DatePipe,
-    OwlDateTime,
-    OwlDateTimeTrigger,
-    OwlDateTimeInput,
-    OwlDateTimeInline
+    NgxDateTime,
+    NgxDateTimeTrigger,
+    NgxDateTimeInput
   ],
   template: `
     <div class="demo-container">
       <h2 class="demo-title">🎈 Picker Modes</h2>
-      <p class="demo-description">Choose how your picker is displayed: popup, dialog, or inline.</p>
+      <p class="demo-description">
+        The picker opens as a popup at the input or as a dialog in the middle of the screen.
+        A picker that is always on the page is on the Inline Picker tab.
+      </p>
 
-      <!-- Popup Mode (Default) -->
       <section class="demo-section">
-        <h3>🎈 Popup Mode (Default)</h3>
-        <p class="hint">Opens in a small overlay attached to the input field</p>
-        <div class="input-group">
-          <label for="popup">Popup picker:</label>
-          <input
-            id="popup"
-            [formControl]="popupDateControl"
-            [owlDateTime]="dt1"
-            [owlDateTimeTrigger]="dt1"
-            placeholder="Click to open popup">
-          <owl-date-time
-            #dt1
-            [pickerMode]="'popup'" />
-          @if (popupDate()) {
-            <div class="selected-value">
-              Selected: <strong>{{ popupDate() | date:'full' }}</strong>
+        <h3>💬 Popup and Dialog</h3>
+        <div class="mode-cards">
+          <div class="mode-card">
+            <h4>Popup (default)</h4>
+            <ul>
+              <li>Opens at the input, below or above it</li>
+              <li>Transparent backdrop</li>
+              <li>Fits forms on a large screen</li>
+            </ul>
+            <div class="input-group">
+              <label for="popup">Popup picker:</label>
+              <input
+                id="popup"
+                [formControl]="popupDateControl"
+                [ngxDateTime]="dt1"
+                [ngxDateTimeTrigger]="dt1"
+                placeholder="Click to open popup">
+              <ngx-date-time #dt1 />
+              @if (popupDate()) {
+                <div class="selected-value">{{ popupDate() | date:'full' }}</div>
+              }
             </div>
-          }
-        </div>
-        <div class="mode-info">
-          <div class="info-title">✨ Best for:</div>
-          <ul>
-            <li>Form inputs</li>
-            <li>Compact layouts</li>
-            <li>Desktop applications</li>
-          </ul>
-        </div>
-        <div class="code-snippet">
-          <div class="code-title">Example:</div>
-          <pre><code>&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [formControl]="date"&gt;
-&lt;!-- 'popup' is the default --&gt;
-&lt;owl-date-time #picker pickerMode="popup" /&gt;</code></pre>
-        </div>
-      </section>
-
-      <!-- Dialog Mode -->
-      <section class="demo-section">
-        <h3>💬 Dialog Mode</h3>
-        <p class="hint">Opens in a centered modal dialog with backdrop</p>
-        <div class="input-group">
-          <label for="dialog">Dialog picker:</label>
-          <input
-            id="dialog"
-            [formControl]="dialogDateControl"
-            [owlDateTime]="dt2"
-            [owlDateTimeTrigger]="dt2"
-            placeholder="Click to open dialog">
-          <owl-date-time
-            #dt2
-            [pickerMode]="'dialog'" />
-          @if (dialogDate()) {
-            <div class="selected-value">
-              Selected: <strong>{{ dialogDate() | date:'full' }}</strong>
-            </div>
-          }
-        </div>
-        <div class="mode-info">
-          <div class="info-title">✨ Best for:</div>
-          <ul>
-            <li>Mobile devices</li>
-            <li>Full-screen experience</li>
-            <li>Important date selections</li>
-          </ul>
-        </div>
-        <div class="code-snippet">
-          <div class="code-title">Example:</div>
-          <pre><code>&lt;input [owlDateTime]="picker" [owlDateTimeTrigger]="picker" [formControl]="date"&gt;
-&lt;owl-date-time #picker pickerMode="dialog" /&gt;</code></pre>
-        </div>
-      </section>
-
-      <!-- Inline Mode -->
-      <section class="demo-section">
-        <h3>📌 Inline Mode</h3>
-        <p class="hint">Always visible, embedded directly in the page</p>
-        <div class="inline-layout">
-          <div class="inline-picker">
-            <owl-date-time-inline
-              [formControl]="inlineDateControl"
-              [pickerType]="'both'" />
           </div>
-          <div class="inline-result">
-            <h4>Current Selection</h4>
-            @if (inlineDate(); as date) {
-              <div class="result-content">
-                <div class="result-item">
-                  <span class="label">Date:</span>
-                  <span class="value">{{ date | date:'fullDate' }}</span>
-                </div>
-                <div class="result-item">
-                  <span class="label">Time:</span>
-                  <span class="value">{{ date | date:'longTime' }}</span>
-                </div>
-                <div class="result-item full">
-                  <span class="label">ISO:</span>
-                  <span class="value">{{ date.toISOString() }}</span>
-                </div>
-              </div>
-            } @else {
-              <p class="no-selection">No date selected</p>
-            }
+          <div class="mode-card">
+            <h4>Dialog</h4>
+            <ul>
+              <li>Opens in the middle of the screen</li>
+              <li>Dark backdrop, a CDK dialog</li>
+              <li>Fits small screens</li>
+            </ul>
+            <div class="input-group">
+              <label for="dialog">Dialog picker:</label>
+              <input
+                id="dialog"
+                [formControl]="dialogDateControl"
+                [ngxDateTime]="dt2"
+                [ngxDateTimeTrigger]="dt2"
+                placeholder="Click to open dialog">
+              <ngx-date-time #dt2 pickerMode="dialog" />
+              @if (dialogDate()) {
+                <div class="selected-value">{{ dialogDate() | date:'full' }}</div>
+              }
+            </div>
           </div>
         </div>
-        <div class="mode-info">
-          <div class="info-title">✨ Best for:</div>
-          <ul>
-            <li>Dashboards</li>
-            <li>Always-on date selection</li>
-            <li>Scheduling interfaces</li>
-          </ul>
-        </div>
-        <div class="code-snippet">
-          <div class="code-title">Example:</div>
-          <pre><code>&lt;owl-date-time-inline pickerType="both" [formControl]="date" /&gt;</code></pre>
-        </div>
+        <app-code [code]="code.popupAndDialog" />
       </section>
 
-      <!-- Custom Backdrop & Panel Classes -->
       <section class="demo-section">
-        <h3>🎨 Custom Styling with Classes</h3>
-        <p class="hint">Custom backdrop and panel classes for unique styling</p>
+        <h3>📜 Scroll Strategy</h3>
+        <p class="hint">
+          What the open picker does when the page scrolls. The popup blocks the scroll by default, the dialog takes
+          the strategy of the dialog config of the project, <code>DEFAULT_DIALOG_CONFIG</code>.
+          The <code>scrollStrategy</code> input sets it for both.
+          The popup is in the top layer of the browser, as the overlays of Angular Material: it is above any
+          <code>z-index</code> of the page, the sticky tabs of this demo too.
+        </p>
         <div class="input-group">
-          <label for="custom-style">Styled picker:</label>
+          <label for="reposition">A popup that follows its input when the page scrolls:</label>
           <input
-            id="custom-style"
+            id="reposition"
+            [formControl]="repositionDateControl"
+            [ngxDateTime]="dt3"
+            [ngxDateTimeTrigger]="dt3"
+            placeholder="Open and scroll the page">
+          <ngx-date-time #dt3 [scrollStrategy]="reposition" />
+        </div>
+        <app-code [code]="code.scrollStrategy" />
+      </section>
+
+      <section class="demo-section">
+        <h3>🎨 Backdrop and Panel Classes</h3>
+        <p class="hint">
+          <code>backdropClass</code> is on the backdrop, <code>panelClass</code> on the overlay pane, in the popup
+          and in the dialog alike. The surface of the picker is <code>.ngx-dt-container</code> in the pane: style it,
+          so that it plays the animations of the picker.
+        </p>
+        <div class="input-group">
+          <label for="styled">Styled dialog:</label>
+          <input
+            id="styled"
             [formControl]="styledDateControl"
-            [owlDateTime]="dt3"
-            [owlDateTimeTrigger]="dt3"
+            [ngxDateTime]="dt4"
+            [ngxDateTimeTrigger]="dt4"
             placeholder="Click to see custom styling">
-          <owl-date-time
-            #dt3
-            [backdropClass]="['custom-backdrop']"
-            [panelClass]="['custom-panel']" />
+          <ngx-date-time
+            #dt4
+            pickerMode="dialog"
+            backdropClass="custom-backdrop"
+            panelClass="custom-panel" />
           @if (styledDate()) {
-            <div class="selected-value">
-              Selected: <strong>{{ styledDate() | date:'full' }}</strong>
-            </div>
+            <div class="selected-value">{{ styledDate() | date:'full' }}</div>
           }
         </div>
-        <div class="code-snippet">
-          <div class="code-title">Example:</div>
-          <pre><code>[backdropClass]="['custom-backdrop']"
-[panelClass]="['custom-panel']"</code></pre>
-        </div>
+        <app-code [code]="code.backdropAndPanelClasses" />
       </section>
 
-      <!-- Comparison Table -->
       <section class="demo-section">
         <h3>📊 Mode Comparison</h3>
-        <div class="comparison-table">
-          <div class="comparison-header">
-            <div class="cell">Feature</div>
-            <div class="cell">Popup</div>
-            <div class="cell">Dialog</div>
-            <div class="cell">Inline</div>
-          </div>
-          <div class="comparison-row">
-            <div class="cell"><strong>Visibility</strong></div>
-            <div class="cell">On Click</div>
-            <div class="cell">On Click</div>
-            <div class="cell">Always</div>
-          </div>
-          <div class="comparison-row">
-            <div class="cell"><strong>Position</strong></div>
-            <div class="cell">Attached to Input</div>
-            <div class="cell">Center of Screen</div>
-            <div class="cell">In Document Flow</div>
-          </div>
-          <div class="comparison-row">
-            <div class="cell"><strong>Backdrop</strong></div>
-            <div class="cell">Transparent</div>
-            <div class="cell">Dark Overlay</div>
-            <div class="cell">None</div>
-          </div>
-          <div class="comparison-row">
-            <div class="cell"><strong>Mobile Friendly</strong></div>
-            <div class="cell">Good</div>
-            <div class="cell">Excellent</div>
-            <div class="cell">Good</div>
-          </div>
-          <div class="comparison-row">
-            <div class="cell"><strong>Use Case</strong></div>
-            <div class="cell">Forms</div>
-            <div class="cell">Mobile Apps</div>
-            <div class="cell">Dashboards</div>
-          </div>
+        <div class="demo-table-scroll">
+          <table class="demo-table">
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="col">Popup</th>
+                <th scope="col">Dialog</th>
+                <th scope="col">Inline</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Shown</th>
+                <td>On open</td>
+                <td>On open</td>
+                <td>Always</td>
+              </tr>
+              <tr>
+                <th scope="row">Position</th>
+                <td>At the input</td>
+                <td>Middle of the screen</td>
+                <td>In the page</td>
+              </tr>
+              <tr>
+                <th scope="row">Backdrop</th>
+                <td>Transparent</td>
+                <td>Dark</td>
+                <td>None</td>
+              </tr>
+              <tr>
+                <th scope="row">Markup</th>
+                <td><code>ngx-date-time</code></td>
+                <td><code>ngx-date-time pickerMode="dialog"</code></td>
+                <td><code>ngx-date-time-inline</code></td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </section>
     </div>
   `,
-  styles: [`
-    .demo-container {
-      padding: 2rem;
-      max-width: 1000px;
-      margin: 0 auto;
+  styles: `
+    :host {
+      --demo-width: 1000px;
+      --demo-accent: #00bcd4;
+      --demo-tint: #e0f7fa;
+      --demo-ink: #006064;
     }
 
-    .demo-section {
-      margin-bottom: 2.5rem;
-      padding: 1.5rem;
-      background: #f8f9fa;
-      border-radius: 8px;
-      border-left: 4px solid #00bcd4;
-    }
-
-    h3 {
-      margin-top: 0;
-      color: #333;
-      font-size: 1.3rem;
-    }
-
-    .hint {
-      color: #666;
-      font-size: 0.9rem;
-      font-style: italic;
-      margin-bottom: 1rem;
-    }
-
-    .input-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-    }
-
-    label {
-      font-weight: 500;
-      color: #555;
-    }
-
-    input {
-      padding: 0.75rem;
-      border: 2px solid #ddd;
-      border-radius: 4px;
-      font-size: 1rem;
-      transition: border-color 0.2s;
-    }
-
-    input:focus {
-      outline: none;
-      border-color: #00bcd4;
-    }
-
-    .selected-value {
-      padding: 0.75rem;
-      background: #e0f7fa;
-      border-radius: 4px;
-      font-size: 0.9rem;
-      color: #006064;
-    }
-
-    .mode-info {
-      margin-top: 1rem;
-      padding: 1rem;
-      background: white;
-      border-radius: 4px;
-      border: 1px solid #ddd;
-    }
-
-    .info-title {
-      font-weight: 600;
-      color: #00bcd4;
-      margin-bottom: 0.5rem;
-    }
-
-    .mode-info ul {
-      margin: 0;
-      padding-left: 1.5rem;
-    }
-
-    .mode-info li {
-      color: #555;
-      margin-bottom: 0.25rem;
-    }
-
-    .inline-layout {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1.5rem;
-      margin-bottom: 1rem;
-    }
-
-    @media (max-width: 768px) {
-      .inline-layout {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .inline-picker {
-      background: white;
-      padding: 1rem;
-      border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-
-    .inline-result {
-      background: white;
-      padding: 1.5rem;
-      border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-
-    .inline-result h4 {
-      margin-top: 0;
-      color: #555;
-      font-size: 1.1rem;
-      padding-bottom: 0.5rem;
-      border-bottom: 2px solid #00bcd4;
-      margin-bottom: 1rem;
-    }
-
-    .result-content {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-    }
-
-    .result-item {
-      display: flex;
-      justify-content: space-between;
-      padding: 0.75rem;
-      background: #e0f7fa;
-      border-radius: 4px;
-    }
-
-    .result-item.full {
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    .result-item .label {
-      font-weight: 600;
+    h4 {
+      margin: 0 0 0.5rem;
       color: #00838f;
     }
 
-    .result-item .value {
-      color: #333;
-      word-break: break-all;
+    .mode-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+      gap: 1.5rem;
     }
 
-    .no-selection {
-      color: #999;
-      font-style: italic;
-      text-align: center;
-      padding: 2rem;
-    }
-
-    .code-snippet {
-      margin-top: 1rem;
-      background: #263238;
-      color: #aed581;
+    .mode-card {
       padding: 1rem;
-      border-radius: 4px;
-      font-family: 'Courier New', monospace;
-    }
-
-    .code-title {
-      color: #80cbc4;
-      margin-bottom: 0.5rem;
-      font-weight: 600;
-    }
-
-    .code-snippet pre {
-      margin: 0;
-    }
-
-    .code-snippet code {
-      font-size: 0.9rem;
-      line-height: 1.5;
-    }
-
-    .comparison-table {
       background: white;
       border-radius: 8px;
-      overflow: hidden;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
     }
 
-    .comparison-header,
-    .comparison-row {
-      display: grid;
-      grid-template-columns: 1.5fr 1fr 1fr 1fr;
-      border-bottom: 1px solid #e0e0e0;
+    .mode-card ul {
+      margin: 0 0 1rem;
+      padding-left: 1.25rem;
+      color: #555;
+      font-size: 0.9rem;
     }
-
-    .comparison-header {
-      background: #00bcd4;
-      color: white;
-      font-weight: 600;
-    }
-
-    .comparison-row:last-child {
-      border-bottom: none;
-    }
-
-    .comparison-row:nth-child(even) {
-      background: #f5f5f5;
-    }
-
-    .cell {
-      padding: 1rem;
-      border-right: 1px solid #e0e0e0;
-    }
-
-    .cell:last-child {
-      border-right: none;
-    }
-
-    .comparison-header .cell {
-      border-right-color: rgba(255,255,255,0.3);
-    }
-
-    /* Custom demo styles for this component */
-    ::ng-deep .custom-backdrop {
-      background-color: rgba(103, 58, 183, 0.85) !important;
-      backdrop-filter: blur(4px);
-      opacity: 0.5 !important;
-    }
-
-    ::ng-deep .custom-panel {
-      overflow: hidden;
-      border-radius: 12px !important;
-      box-shadow: 0 8px 32px rgba(103, 58, 183, 0.3) !important;
-      border: 2px solid #9575cd !important;
-    }
-
-    @media (max-width: 768px) {
-      .comparison-header,
-      .comparison-row {
-        grid-template-columns: 1fr;
-      }
-
-      .cell {
-        border-right: none;
-        border-bottom: 1px solid #e0e0e0;
-      }
-
-      .cell:last-child {
-        border-bottom: none;
-      }
-    }
-  `]
+  `
 })
 export class PickerModes {
-  readonly popupDateControl = new FormControl<Date | null>(null);
-  readonly popupDate = toSignal(this.popupDateControl.valueChanges, {
-    initialValue: this.popupDateControl.value
-  });
-  readonly dialogDateControl = new FormControl<Date | null>(null);
-  readonly dialogDate = toSignal(this.dialogDateControl.valueChanges, {
-    initialValue: this.dialogDateControl.value
-  });
-  readonly inlineDateControl = new FormControl<Date | null>(null);
-  readonly inlineDate = toSignal(this.inlineDateControl.valueChanges, {
-    initialValue: this.inlineDateControl.value
-  });
-  readonly styledDateControl = new FormControl<Date | null>(null);
-  readonly styledDate = toSignal(this.styledDateControl.valueChanges, {
-    initialValue: this.styledDateControl.value
-  });
+  protected readonly code = CODE;
+
+  /** The scroll strategy of one popup: the popup follows its input */
+  protected readonly reposition = inject(Overlay).scrollStrategies.reposition();
+
+  protected readonly popupDateControl = new FormControl<Date | null>(null);
+  protected readonly popupDate = controlValue(this.popupDateControl);
+  protected readonly dialogDateControl = new FormControl<Date | null>(null);
+  protected readonly dialogDate = controlValue(this.dialogDateControl);
+  protected readonly repositionDateControl = new FormControl<Date | null>(null);
+  protected readonly styledDateControl = new FormControl<Date | null>(null);
+  protected readonly styledDate = controlValue(this.styledDateControl);
 }

@@ -1,6 +1,6 @@
-<div class="owl-dt-calendar-control">
+<div class="ngx-dt-calendar-control">
     <button
-        class="owl-dt-control owl-dt-control-button owl-dt-control-arrow-button"
+        class="ngx-dt-control ngx-dt-control-button ngx-dt-control-arrow-button"
         type="button"
         tabindex="0"
         [style.visibility]="showControlArrows() ? 'visible' : 'hidden'"
@@ -9,12 +9,12 @@
         (click)="previousClicked()"
     >
         <span
-            class="owl-dt-control-content owl-dt-control-button-content"
+            class="ngx-dt-control-content ngx-dt-control-button-content"
             tabindex="-1"
         >
             <svg
                 xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 250.738 250.738"
+                viewBox="20 0 250.738 250.738"
                 width="100%"
                 height="100%"
             >
@@ -25,23 +25,27 @@
             </svg>
         </span>
     </button>
-    <div class="owl-dt-calendar-control-content">
+    <div class="ngx-dt-calendar-control-content">
+        <span class="ngx-hidden-accessible" aria-live="polite" [id]="periodLabelId">
+            {{ periodButtonText() }}
+        </span>
         <button
-            class="owl-dt-control owl-dt-control-button owl-dt-control-period-button"
+            class="ngx-dt-control ngx-dt-control-button ngx-dt-control-period-button"
             type="button"
             tabindex="0"
             [attr.aria-label]="periodButtonLabel()"
+            [attr.aria-describedby]="periodLabelId"
             [disabled]="disabled()"
             (click)="toggleViews()"
         >
             <span
-                class="owl-dt-control-content owl-dt-control-button-content"
+                class="ngx-dt-control-content ngx-dt-control-button-content"
                 tabindex="-1"
             >
-                {{ periodButtonText }}
+                {{ periodButtonText() }}
 
                 <span
-                    class="owl-dt-control-button-arrow"
+                    class="ngx-dt-control-button-arrow"
                     [style.transform]="
                         'rotate(' + (isMonthView() ? 0 : 180) + 'deg)'
                     "
@@ -65,7 +69,7 @@
         </button>
     </div>
     <button
-        class="owl-dt-control owl-dt-control-button owl-dt-control-arrow-button"
+        class="ngx-dt-control ngx-dt-control-button ngx-dt-control-arrow-button"
         type="button"
         tabindex="0"
         [style.visibility]="showControlArrows() ? 'visible' : 'hidden'"
@@ -74,12 +78,12 @@
         (click)="nextClicked()"
     >
         <span
-            class="owl-dt-control-content owl-dt-control-button-content"
+            class="ngx-dt-control-content ngx-dt-control-button-content"
             tabindex="-1"
         >
             <svg
                 xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 250.738 250.738"
+                viewBox="-20 0 250.738 250.738"
             >
                 <path
                     style="fill-rule: evenodd; clip-rule: evenodd"
@@ -92,10 +96,10 @@
         </span>
     </button>
 </div>
-<div class="owl-dt-calendar-main" cdkMonitorSubtreeFocus tabindex="-1">
+<div class="ngx-dt-calendar-main" cdkMonitorSubtreeFocus tabindex="-1">
     @switch (currentView()) {
-        @case (DateView.MONTH) {
-            <owl-date-time-month-view
+        @case (NgxCalendarView.MONTH) {
+            <ngx-date-time-month-view
                 [pickerMoment]="moment()"
                 [firstDayOfWeek]="firstDayOfWeek()"
                 [selected]="selected()"
@@ -107,11 +111,12 @@
                 [dateFilter]="dateFilter()"
                 [hideOtherMonths]="hideOtherMonths()"
                 [disabled]="disabled()"
+                [labelId]="periodLabelId"
                 (pickerMomentChange)="handlePickerMomentChange($event)"
                 (selectedChange)="dateSelected($event)" />
         }
-        @case (DateView.YEAR) {
-            <owl-date-time-year-view
+        @case (NgxCalendarView.YEAR) {
+            <ngx-date-time-year-view
                 [pickerMoment]="moment()"
                 [selected]="selected()"
                 [selecteds]="selecteds()"
@@ -121,12 +126,13 @@
                 [dateFilter]="dateFilter()"
                 [yearOnly]="yearOnly()"
                 [disabled]="disabled()"
+                [labelId]="periodLabelId"
                 (pickerMomentChange)="handlePickerMomentChange($event)"
                 (monthSelected)="monthSelected.emit($event)"
-                (selectedChange)="goToDateInView($event, DateView.MONTH)" />
+                (selectedChange)="goToDateInView($event, NgxCalendarView.MONTH)" />
         }
-        @case (DateView.MULTI_YEARS) {
-            <owl-date-time-multi-year-view
+        @case (NgxCalendarView.MULTI_YEAR) {
+            <ngx-date-time-multi-year-view
                 [pickerMoment]="moment()"
                 [selected]="selected()"
                 [selecteds]="selecteds()"
@@ -135,11 +141,12 @@
                 [maxDate]="maxDate()"
                 [dateFilter]="dateFilter()"
                 [yearOnly]="yearOnly()"
-                [multiyearOnly]="multiyearOnly()"
+                [multiYearOnly]="multiYearOnly()"
                 [disabled]="disabled()"
+                [labelId]="periodLabelId"
                 (pickerMomentChange)="handlePickerMomentChange($event)"
                 (yearSelected)="yearSelected.emit($event)"
-                (selectedChange)="goToDateInView($event, DateView.YEAR)" />
+                (selectedChange)="goToDateInView($event, NgxCalendarView.YEAR)" />
         }
     }
 </div>

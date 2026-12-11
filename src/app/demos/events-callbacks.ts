@@ -1,13 +1,14 @@
 import { Component, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import {
-  OwlDateTime,
-  OwlDateTimeTrigger,
-  OwlDateTimeInput,
-  DateView
+  NgxDateTime,
+  NgxDateTimeTrigger,
+  NgxDateTimeInput,
+  NgxDateTimeInputEvent
 } from '../../../projects/picker/src/public-api';
+import { Code, html, ts } from '../code';
+import { controlValue } from '../control-value';
 
 interface EventLog {
   timestamp: Date;
@@ -15,25 +16,50 @@ interface EventLog {
   data: unknown;
 }
 
-/**
- * Events & Callbacks Demo
- * Demonstrates all available events and how to handle them
- */
+const CODE = {
+  allEvents: [
+    html`<input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="date"
+  (dateTimeInput)="onDateTimeInput($event)" (dateTimeChange)="onDateTimeChange($event)">
+<ngx-date-time #picker
+  (pickerOpening)="onOpening()" (beforePickerOpen)="onBeforeOpen()" (afterPickerOpen)="onAfterOpen()"
+  (beforePickerClose)="onBeforeClose()" (afterPickerClosed)="onAfterClosed($event)"
+  (yearSelected)="onYearSelected($event)" (monthSelected)="onMonthSelected($event)"
+  (dateSelected)="onDateSelected($event)" />`,
+    ts`// dateTimeInput: the value changes, on typing or when it is confirmed in the picker
+// dateTimeChange: the value is committed, by the change event of the input or in the picker
+onDateTimeChange(event: NgxDateTimeInputEvent<Date>) {
+  // event.value: a date, or the 'from' and 'to' dates in the range modes
+}`
+  ],
+  yearSelectionEvent: [
+    html`<ngx-date-time #picker startView="multi-year" (yearSelected)="onYear($event)" />`,
+    ts`onYear(year: Date) {
+  // January 1 of the clicked year
+}`
+  ],
+  monthSelectionEvent: [
+    html`<ngx-date-time #picker startView="year" (monthSelected)="onMonth($event)" />`,
+    ts`onMonth(month: Date) {
+  // The first day of the clicked month
+}`
+  ]
+};
+
 @Component({
   selector: 'app-events-callbacks',
   imports: [
+    Code,
     ReactiveFormsModule,
     DatePipe,
-    OwlDateTime,
-    OwlDateTimeTrigger,
-    OwlDateTimeInput
+    NgxDateTime,
+    NgxDateTimeTrigger,
+    NgxDateTimeInput
   ],
   template: `
     <div class="demo-container">
       <h2 class="demo-title">📡 Events & Callbacks</h2>
       <p class="demo-description">Monitor and respond to picker events in real-time.</p>
 
-      <!-- Main Picker with All Events -->
       <section class="demo-section">
         <h3>📡 All Events</h3>
         <div class="input-group">
@@ -41,11 +67,14 @@ interface EventLog {
           <input
             id="events"
             [formControl]="eventDateControl"
-            [owlDateTime]="dt1"
-            [owlDateTimeTrigger]="dt1"
+            [ngxDateTime]="dt1"
+            [ngxDateTimeTrigger]="dt1"
+            (dateTimeInput)="onDateTimeInput($event)"
+            (dateTimeChange)="onDateTimeChange($event)"
             placeholder="Choose date">
-          <owl-date-time
+          <ngx-date-time
             #dt1
+            (pickerOpening)="onOpening()"
             (beforePickerOpen)="onBeforeOpen()"
             (afterPickerOpen)="onAfterOpen()"
             (beforePickerClose)="onBeforeClose()"
@@ -61,7 +90,6 @@ interface EventLog {
           }
         </div>
 
-        <!-- Event Log -->
         <div class="event-log">
           <div class="log-header">
             <h4>Event Log</h4>
@@ -71,7 +99,7 @@ interface EventLog {
             @if (eventLogs().length === 0) {
               <p class="no-events">No events yet. Interact with the picker above.</p>
             }
-            @for (log of eventLogs(); track log.timestamp) {
+            @for (log of eventLogs(); track log) {
               <div class="log-entry" [class]="'event-' + log.event">
                 <span class="log-time">{{ log.timestamp | date:'HH:mm:ss.SSS' }}</span>
                 <span class="log-event">{{ log.event }}</span>
@@ -80,14 +108,9 @@ interface EventLog {
             }
           </div>
         </div>
-        <pre class="demo-code"><code>&lt;owl-date-time #picker
-  (beforePickerOpen)="onBeforeOpen()" (afterPickerOpen)="onAfterOpen()"
-  (beforePickerClose)="onBeforeClose()" (afterPickerClosed)="onAfterClosed($event)"
-  (yearSelected)="onYearSelected($event)" (monthSelected)="onMonthSelected($event)"
-  (dateSelected)="onDateSelected($event)" /&gt;</code></pre>
+        <app-code [code]="code.allEvents" />
       </section>
 
-      <!-- Year Selection Event -->
       <section class="demo-section">
         <h3>📅 Year Selection Event</h3>
         <div class="input-group">
@@ -95,27 +118,19 @@ interface EventLog {
           <input
             id="year-select"
             [formControl]="yearDateControl"
-            [owlDateTime]="dt2"
-            [owlDateTimeTrigger]="dt2"
+            [ngxDateTime]="dt2"
+            [ngxDateTimeTrigger]="dt2"
             placeholder="Choose date">
-          <owl-date-time
-            #dt2
-            [startView]="DateView.MULTI_YEARS"
-            (yearSelected)="onYearOnly($event)" />
+          <ngx-date-time #dt2 startView="multi-year" (yearSelected)="onYear($event)" />
           @if (selectedYear()) {
             <div class="event-highlight">
               Year Selected: <strong>{{ selectedYear() | date:'yyyy' }}</strong>
             </div>
           }
         </div>
-        <pre class="demo-code"><code>&lt;owl-date-time #picker startView="multi-years" (yearSelected)="onYear($event)" /&gt;
-
-onYear(year: Date) &#123;
-  // January 1 of the clicked year
-&#125;</code></pre>
+        <app-code [code]="code.yearSelectionEvent" />
       </section>
 
-      <!-- Month Selection Event -->
       <section class="demo-section">
         <h3>📆 Month Selection Event</h3>
         <div class="input-group">
@@ -123,105 +138,26 @@ onYear(year: Date) &#123;
           <input
             id="month-select"
             [formControl]="monthDateControl"
-            [owlDateTime]="dt3"
-            [owlDateTimeTrigger]="dt3"
+            [ngxDateTime]="dt3"
+            [ngxDateTimeTrigger]="dt3"
             placeholder="Choose date">
-          <owl-date-time
-            #dt3
-            [startView]="DateView.YEAR"
-            (monthSelected)="onMonthOnly($event)" />
+          <ngx-date-time #dt3 startView="year" (monthSelected)="onMonth($event)" />
           @if (selectedMonth()) {
             <div class="event-highlight">
               Month Selected: <strong>{{ selectedMonth() | date:'MMMM yyyy' }}</strong>
             </div>
           }
         </div>
-        <pre class="demo-code"><code>&lt;owl-date-time #picker startView="year" (monthSelected)="onMonth($event)" /&gt;
-
-onMonth(month: Date) &#123;
-  // The first day of the clicked month
-&#125;</code></pre>
-      </section>
-
-      <!-- Picker Lifecycle -->
-      <section class="demo-section">
-        <h3>🔄 Picker Lifecycle</h3>
-        <div class="lifecycle-grid">
-          <div class="lifecycle-item" [class.active]="isOpening()">
-            <div class="lifecycle-icon">⏳</div>
-            <div class="lifecycle-label">beforePickerOpen</div>
-            <div class="lifecycle-status">{{ isOpening() ? 'Active' : 'Inactive' }}</div>
-          </div>
-          <div class="lifecycle-item" [class.active]="isOpen()">
-            <div class="lifecycle-icon">✅</div>
-            <div class="lifecycle-label">afterPickerOpen</div>
-            <div class="lifecycle-status">{{ isOpen() ? 'Active' : 'Inactive' }}</div>
-          </div>
-          <div class="lifecycle-item" [class.active]="isClosing()">
-            <div class="lifecycle-icon">⌛</div>
-            <div class="lifecycle-label">beforePickerClose</div>
-            <div class="lifecycle-status">{{ isClosing() ? 'Active' : 'Inactive' }}</div>
-          </div>
-          <div class="lifecycle-item" [class.active]="isClosed()">
-            <div class="lifecycle-icon">🔒</div>
-            <div class="lifecycle-label">afterPickerClosed</div>
-            <div class="lifecycle-status">{{ isClosed() ? 'Active' : 'Inactive' }}</div>
-          </div>
-        </div>
+        <app-code [code]="code.monthSelectionEvent" />
       </section>
     </div>
   `,
-  styles: [`
-    .demo-container {
-      padding: 2rem;
-      max-width: 900px;
-      margin: 0 auto;
-    }
-
-    .demo-section {
-      margin-bottom: 2.5rem;
-      padding: 1.5rem;
-      background: #f8f9fa;
-      border-radius: 8px;
-      border-left: 4px solid #e91e63;
-    }
-
-    h3 {
-      margin-top: 0;
-      color: #333;
-      font-size: 1.3rem;
-    }
-
-    .input-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-
-    label {
-      font-weight: 500;
-      color: #555;
-    }
-
-    input {
-      padding: 0.75rem;
-      border: 2px solid #ddd;
-      border-radius: 4px;
-      font-size: 1rem;
-      transition: border-color 0.2s;
-    }
-
-    input:focus {
-      outline: none;
-      border-color: #e91e63;
-    }
-
-    .selected-value {
-      padding: 0.75rem;
-      background: #fce4ec;
-      border-radius: 4px;
-      font-size: 0.9rem;
-      color: #880e4f;
+  styles: `
+    :host {
+      --demo-width: 900px;
+      --demo-accent: #e91e63;
+      --demo-tint: #fce4ec;
+      --demo-ink: #880e4f;
     }
 
     .event-log {
@@ -286,6 +222,13 @@ onMonth(month: Date) &#123;
       animation: slideIn 0.3s ease;
     }
 
+    @media (max-width: 768px) {
+      .log-entry {
+        grid-template-columns: 1fr;
+        gap: 0.25rem;
+      }
+    }
+
     @keyframes slideIn {
       from {
         opacity: 0;
@@ -297,6 +240,13 @@ onMonth(month: Date) &#123;
       }
     }
 
+    .log-entry.event-dateTimeInput,
+    .log-entry.event-dateTimeChange {
+      background: #fffde7;
+      border-color: #fbc02d;
+    }
+
+    .log-entry.event-pickerOpening,
     .log-entry.event-beforePickerOpen {
       background: #fff3e0;
       border-color: #ff9800;
@@ -364,138 +314,83 @@ onMonth(month: Date) &#123;
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.05); }
     }
-
-    .lifecycle-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-
-    .lifecycle-item {
-      background: white;
-      padding: 1.5rem;
-      border-radius: 8px;
-      text-align: center;
-      transition: all 0.3s;
-      border: 2px solid #ddd;
-    }
-
-    .lifecycle-item.active {
-      border-color: #e91e63;
-      background: #fce4ec;
-      transform: scale(1.05);
-    }
-
-    .lifecycle-icon {
-      font-size: 2rem;
-      margin-bottom: 0.5rem;
-    }
-
-    .lifecycle-label {
-      font-weight: 600;
-      color: #333;
-      margin-bottom: 0.25rem;
-      font-size: 0.9rem;
-    }
-
-    .lifecycle-status {
-      color: #666;
-      font-size: 0.8rem;
-    }
-
-    .lifecycle-item.active .lifecycle-status {
-      color: #e91e63;
-      font-weight: 600;
-    }
-  `]
+  `
 })
 export class EventsCallbacks {
-  DateView = DateView;
+  protected readonly code = CODE;
 
-  readonly eventDateControl = new FormControl<Date | null>(null);
-  readonly eventDate = toSignal(this.eventDateControl.valueChanges, {
-    initialValue: this.eventDateControl.value
-  });
-  readonly yearDateControl = new FormControl<Date | null>(null);
-  readonly yearDate = toSignal(this.yearDateControl.valueChanges, {
-    initialValue: this.yearDateControl.value
-  });
-  readonly monthDateControl = new FormControl<Date | null>(null);
-  readonly monthDate = toSignal(this.monthDateControl.valueChanges, {
-    initialValue: this.monthDateControl.value
-  });
+  protected readonly eventDateControl = new FormControl<Date | null>(null);
+  protected readonly eventDate = controlValue(this.eventDateControl);
+  protected readonly yearDateControl = new FormControl<Date | null>(null);
+  protected readonly monthDateControl = new FormControl<Date | null>(null);
 
-  eventLogs = signal<EventLog[]>([]);
+  protected readonly eventLogs = signal<EventLog[]>([]);
 
-  selectedYear = signal<Date | null>(null);
-  selectedMonth = signal<Date | null>(null);
+  protected readonly selectedYear = signal<Date | null>(null);
+  protected readonly selectedMonth = signal<Date | null>(null);
 
-  isOpening = signal(false);
-  isOpen = signal(false);
-  isClosing = signal(false);
-  isClosed = signal(false);
-
-  private addLog(event: string, data: unknown) {
+  private addLog(event: string, data: unknown): void {
     const newLog: EventLog = {
       timestamp: new Date(),
       event,
       data
     };
-    this.eventLogs.update(logs => [newLog, ...logs].slice(0, 50)); // Keep last 50 events
+    this.eventLogs.update(logs => [newLog, ...logs].slice(0, 50));
   }
 
-  onBeforeOpen() {
-    this.isOpening.set(true);
-    this.isOpen.set(false);
-    this.isClosed.set(false);
+  protected onDateTimeInput(event: NgxDateTimeInputEvent<Date>): void {
+    this.addLog('dateTimeInput', event.value);
+  }
+
+  protected onDateTimeChange(event: NgxDateTimeInputEvent<Date>): void {
+    this.addLog('dateTimeChange', event.value);
+  }
+
+  protected onOpening(): void {
+    this.addLog('pickerOpening', null);
+  }
+
+  protected onBeforeOpen(): void {
     this.addLog('beforePickerOpen', null);
-    setTimeout(() => this.isOpening.set(false), 1000);
   }
 
-  onAfterOpen() {
-    this.isOpen.set(true);
+  protected onAfterOpen(): void {
     this.addLog('afterPickerOpen', null);
   }
 
-  onBeforeClose() {
-    this.isClosing.set(true);
+  protected onBeforeClose(): void {
     this.addLog('beforePickerClose', null);
-    setTimeout(() => this.isClosing.set(false), 1000);
   }
 
-  onAfterClosed(data: unknown) {
-    this.isOpen.set(false);
-    this.isClosed.set(true);
+  protected onAfterClosed(data: unknown): void {
     this.addLog('afterPickerClosed', data);
-    setTimeout(() => this.isClosed.set(false), 2000);
   }
 
-  onYearSelected(date: Date) {
+  protected onYearSelected(date: Date): void {
     this.addLog('yearSelected', date);
   }
 
-  onMonthSelected(date: Date) {
+  protected onMonthSelected(date: Date): void {
     this.addLog('monthSelected', date);
   }
 
-  onDateSelected(date: Date) {
+  protected onDateSelected(date: Date): void {
     this.addLog('dateSelected', date);
   }
 
-  onYearOnly(date: Date) {
+  protected onYear(date: Date): void {
     this.selectedYear.set(date);
   }
 
-  onMonthOnly(date: Date) {
+  protected onMonth(date: Date): void {
     this.selectedMonth.set(date);
   }
 
-  clearLog() {
+  protected clearLog(): void {
     this.eventLogs.set([]);
   }
 
-  formatData(data: unknown): string {
+  protected formatData(data: unknown): string {
     if (!data) return '—';
     if (data instanceof Date) {
       return data.toLocaleString();

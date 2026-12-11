@@ -1,4 +1,6 @@
-import { Component, signal } from '@angular/core';
+import { ViewportScroller } from '@angular/common';
+import { Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Title } from '@angular/platform-browser';
 import { BasicUsage } from './demos/basic-usage';
 import { RangeSelection } from './demos/range-selection';
 import { InlinePicker } from './demos/inline-picker';
@@ -6,13 +8,15 @@ import { AdvancedConfig } from './demos/advanced-config';
 import { EventsCallbacks } from './demos/events-callbacks';
 import { PickerModes } from './demos/picker-modes';
 import { CustomOptions } from './demos/custom-options';
-import { DialogConfig } from './demos/dialog-config';
 import { Localization } from './demos/localization';
 import { Adapters } from './demos/adapters';
 import { LazyLocaleProviders } from './demos/lazy-locale-providers';
 import { AutoSelect } from './demos/auto-select';
 
-type DemoTab = 'basic' | 'range' | 'inline' | 'advanced' | 'events' | 'modes' | 'options' | 'dialog' | 'localization' | 'adapters' | 'lazy-providers' | 'auto-select';
+/** The name of the demo: the header and the title of the page show it */
+const APP_NAME = '@dintecom/ngx-datetime-picker';
+
+type DemoTab = 'basic' | 'range' | 'inline' | 'advanced' | 'events' | 'modes' | 'options' | 'localization' | 'adapters' | 'lazy-providers' | 'auto-select';
 
 interface Demo {
   id: DemoTab;
@@ -30,7 +34,6 @@ interface Demo {
     EventsCallbacks,
     PickerModes,
     CustomOptions,
-    DialogConfig,
     Localization,
     Adapters,
     LazyLocaleProviders,
@@ -38,12 +41,16 @@ interface Demo {
   ],
   template: `
     <div class="app-container">
-      <!-- Header -->
-      <header class="app-header">
+      <header class="app-header" #header>
         <div class="header-content">
           <div class="logo">
-            <span class="logo-icon">🦉</span>
-            <span class="logo-text">Owl DateTime Picker</span>
+            <span class="logo-icon" aria-hidden="true">📅</span>
+            <!-- A narrow screen breaks the name after the scope, not at a hyphen -->
+            <h1 class="logo-text">
+              @for (part of appNameParts; track $index) {
+                @if (!$first) {/<wbr />}<span class="logo-part">{{ part }}</span>
+              }
+            </h1>
           </div>
           <div class="header-subtitle">
             Comprehensive Examples & Documentation
@@ -51,15 +58,15 @@ interface Demo {
         </div>
       </header>
 
-      <!-- Navigation -->
-      <nav class="demo-nav">
+      <nav class="demo-nav" aria-label="Demos">
         <div class="nav-content">
           @for (demo of demos; track demo.id) {
             <button
               class="nav-item"
               [class.active]="currentDemo() === demo.id"
-              (click)="currentDemo.set(demo.id)">
-              <span class="nav-icon">{{ demo.icon }}</span>
+              [attr.aria-current]="currentDemo() === demo.id ? 'page' : null"
+              (click)="selectDemo(demo.id)">
+              <span class="nav-icon" aria-hidden="true">{{ demo.icon }}</span>
               <span class="nav-label">{{ demo.label }}</span>
               @if (currentDemo() === demo.id) {
                 <span class="nav-indicator"></span>
@@ -69,7 +76,6 @@ interface Demo {
         </div>
       </nav>
 
-      <!-- Main Content -->
       <main class="main-content">
         @switch (currentDemo()) {
           @case ('basic') {
@@ -93,9 +99,6 @@ interface Demo {
           @case ('options') {
             <app-custom-options />
           }
-          @case ('dialog') {
-            <app-dialog-config />
-          }
           @case ('localization') {
             <app-localization />
           }
@@ -111,7 +114,6 @@ interface Demo {
         }
       </main>
 
-      <!-- Footer -->
       <footer class="app-footer">
         <div class="footer-content">
           <div class="footer-links">
@@ -136,7 +138,6 @@ interface Demo {
     :host {
       display: block;
       min-height: 100vh;
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     }
 
     .app-container {
@@ -171,9 +172,14 @@ interface Demo {
     }
 
     .logo-text {
+      margin: 0;
       font-size: 2.5rem;
       font-weight: bold;
       text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .logo-part {
+      white-space: nowrap;
     }
 
     .header-subtitle {
@@ -263,7 +269,6 @@ interface Demo {
       background: #2c3e50;
       color: white;
       padding: 2rem 1rem;
-      margin-top: auto;
     }
 
     .footer-content {
@@ -325,69 +330,46 @@ interface Demo {
   `]
 })
 export class App {
-  currentDemo = signal<DemoTab>('basic');
+  private readonly viewportScroller = inject(ViewportScroller);
+  private readonly header = viewChild.required<ElementRef<HTMLElement>>('header');
+  private readonly title = inject(Title);
 
-  demos: Demo[] = [
-    {
-      id: 'basic',
-      label: 'Basic Usage',
-      icon: '📅'
-    },
-    {
-      id: 'range',
-      label: 'Range Selection',
-      icon: '📊'
-    },
-    {
-      id: 'inline',
-      label: 'Inline Picker',
-      icon: '📌'
-    },
-    {
-      id: 'advanced',
-      label: 'Advanced Config',
-      icon: '⚙️'
-    },
-    {
-      id: 'events',
-      label: 'Events',
-      icon: '📡'
-    },
-    {
-      id: 'modes',
-      label: 'Picker Modes',
-      icon: '🎈'
-    },
-    {
-      id: 'options',
-      label: 'Custom Options',
-      icon: '🎨'
-    },
-    {
-      id: 'dialog',
-      label: 'Dialog Config',
-      icon: '💬'
-    },
-    {
-      id: 'localization',
-      label: 'Localization',
-      icon: '🌍'
-    },
-    {
-      id: 'adapters',
-      label: 'Date Adapters',
-      icon: '🔄'
-    },
-    {
-      id: 'lazy-providers',
-      label: 'Lazy Providers',
-      icon: '⚡'
-    },
-    {
-      id: 'auto-select',
-      label: 'Auto-Select',
-      icon: '⚡'
-    }
+  protected readonly appNameParts = APP_NAME.split('/');
+
+  protected readonly currentDemo = signal<DemoTab>('basic');
+
+  protected readonly demos: Demo[] = [
+    { id: 'basic', label: 'Basic Usage', icon: '📅' },
+    { id: 'range', label: 'Range Selection', icon: '📊' },
+    { id: 'modes', label: 'Picker Modes', icon: '🎈' },
+    { id: 'inline', label: 'Inline Picker', icon: '📌' },
+    { id: 'auto-select', label: 'Auto-Select', icon: '⚡' },
+    { id: 'advanced', label: 'Advanced Config', icon: '⚙️' },
+    { id: 'options', label: 'Month & Year', icon: '🗓️' },
+    { id: 'events', label: 'Events', icon: '📡' },
+    { id: 'localization', label: 'Localization', icon: '🌍' },
+    { id: 'lazy-providers', label: 'Locale per Component', icon: '🗺️' },
+    { id: 'adapters', label: 'Date Adapters', icon: '🔄' }
   ];
 
+  /** The label of the open tab */
+  private readonly currentLabel = computed(() => this.demos.find(demo => demo.id === this.currentDemo())?.label);
+
+  constructor() {
+    // The title of the page names the open tab, as the page of a site would
+    effect(() => this.title.setTitle(`${this.currentLabel()} · ${APP_NAME}`));
+  }
+
+  /**
+   * Shows the demo of the tab from its start. When the header is scrolled away and the tabs stick to the top,
+   * the page stays so: the demo starts right under the tabs.
+   */
+  protected selectDemo(id: DemoTab): void {
+    this.currentDemo.set(id);
+    const headerHeight = this.header().nativeElement.offsetHeight;
+    const [x, y] = this.viewportScroller.getScrollPosition();
+    if (y > headerHeight) {
+      this.viewportScroller.scrollToPosition([x, headerHeight]);
+    }
+  }
 }

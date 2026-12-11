@@ -9,56 +9,64 @@ import {
     input,
     output
 } from '@angular/core';
-import { OwlDateTimeIntl } from './date-time-intl';
-import { injectDateTimeAdapter } from './adapter/date-time-adapter';
-import { OwlTimerBox } from './timer-box';
+import { NgxDateTimeIntl } from './date-time-intl';
+import { injectDateTimeAdapter } from './adapters/date-time-adapter';
+import { NgxTimerBox } from './timer-box';
 import {
     adapterLocale,
-    dateInput,
+    currentFields,
+    existingFields,
     hour12TimerInput,
+    hourInOtherDayPeriod,
     hourOf12Clock,
     hourOfDay,
+    isDateSelectable,
+    momentInput,
+    NGX_EDITED_DATE,
     numberInput
 } from './date-time-base';
+import { addSeconds, differenceInSeconds, NgxDateTimeFields } from '../utils/date-fields';
 import { getDayPeriodName, isHour12Locale } from '../utils/date-utils';
-import { OWL_DATE_TIME_OPTIONS } from './options';
+import { NGX_DATE_TIME_OPTIONS } from './options';
 
 /** The seconds in a step of a box of the timer */
-const SECONDS_IN = { Hours: 3600, Minutes: 60, Seconds: 1 } as const;
+const SECONDS_IN = { hours: 3600, minutes: 60, seconds: 1 } as const;
 
 /** A box of the timer */
 type TimerUnit = keyof typeof SECONDS_IN;
 
 /** The timer of a picker: the boxes of the hours, the minutes and the seconds, and the AM/PM button */
 @Component({
-    selector: 'owl-date-time-timer',
-    exportAs: 'owlDateTimeTimer',
+    selector: 'ngx-date-time-timer',
+    exportAs: 'ngxDateTimeTimer',
     templateUrl: './timer.html',
     host: {
-        class: 'owl-dt-timer',
+        class: 'ngx-dt-timer',
         tabindex: '-1'
     },
-    imports: [OwlTimerBox]
+    imports: [NgxTimerBox]
 })
-export class OwlTimer<T> {
+export class NgxTimer {
     private readonly injector = inject(Injector);
     private readonly elmRef = inject<ElementRef<HTMLElement>>(ElementRef);
-    protected readonly pickerIntl = inject(OwlDateTimeIntl);
+    protected readonly pickerIntl = inject(NgxDateTimeIntl);
 
-    private readonly options = inject(OWL_DATE_TIME_OPTIONS);
-    private readonly dateTimeAdapter = injectDateTimeAdapter<T>();
-    private readonly toDate = dateInput(this.dateTimeAdapter);
+    private readonly options = inject(NGX_DATE_TIME_OPTIONS);
+    /** The value that the picker of the timer changes: the steps keep its form */
+    private readonly editedDate = inject(NGX_EDITED_DATE, { optional: true });
+    private readonly dateTimeAdapter = injectDateTimeAdapter();
 
-    /** The current picker moment */
-    readonly pickerMoment = input<T, unknown>(this.dateTimeAdapter.now(), {
-        transform: value => this.toDate(value) ?? this.dateTimeAdapter.now()
-    });
+    /** The picker moment: the date and time the timer shows the time of, the current ones for no date */
+    readonly pickerMoment = input<NgxDateTimeFields, NgxDateTimeFields | null | undefined>(
+        currentFields(this.dateTimeAdapter),
+        { transform: momentInput(this.dateTimeAdapter) }
+    );
 
     /** The minimum selectable date time. */
-    readonly minDateTime = input<T | null, unknown>(null, { transform: this.toDate });
+    readonly minDateTime = input<NgxDateTimeFields | null>(null);
 
     /** The maximum selectable date time. */
-    readonly maxDateTime = input<T | null, unknown>(null, { transform: this.toDate });
+    readonly maxDateTime = input<NgxDateTimeFields | null>(null);
 
     /** Whether to show the second's timer. Global option. */
     readonly showSecondsTimer = input(this.options.showSecondsTimer, { transform: booleanAttribute });
@@ -69,7 +77,7 @@ export class OwlTimer<T> {
     private readonly locale = adapterLocale(this.dateTimeAdapter);
 
     /** Whether the 12-hour clock is in use: the hour12Timer input, or the clock of the locale */
-    readonly hour12Clock = computed(() => this.hour12Timer() ?? isHour12Locale(this.locale()));
+    protected readonly hour12Clock = computed(() => this.hour12Timer() ?? isHour12Locale(this.locale()));
 
     /** Hours to change per step. Global option. */
     readonly stepHour = input(this.options.stepHour, { transform: numberInput(this.options.stepHour) });
@@ -91,35 +99,39 @@ export class OwlTimer<T> {
     /** Whether the timer is disabled: it takes no clicks, keys or focus */
     readonly disabled = input(false, { transform: booleanAttribute });
 
-    readonly selectedChange = output<T>();
+    /** Emits the picker moment with the time the user set */
+    readonly selectedChange = output<NgxDateTimeFields>();
 
-    readonly hourValue = computed(() => this.dateTimeAdapter.getHours(this.pickerMoment()));
+    /** The step of each box */
+    private readonly steps = { hours: this.stepHour, minutes: this.stepMinute, seconds: this.stepSecond };
 
-    readonly minuteValue = computed(() => this.dateTimeAdapter.getMinutes(this.pickerMoment()));
+    protected readonly hourValue = computed(() => this.pickerMoment().hours);
 
-    readonly secondValue = computed(() => this.dateTimeAdapter.getSeconds(this.pickerMoment()));
+    protected readonly minuteValue = computed(() => this.pickerMoment().minutes);
+
+    protected readonly secondValue = computed(() => this.pickerMoment().seconds);
 
     /** Whether the current timer moment is in PM */
-    readonly isPM = computed(() => this.hourValue() >= 12);
+    protected readonly isPM = computed(() => this.hourValue() >= 12);
 
     /** The value the hour box shows: the hour of the 12-hour clock in the hour12Timer mode */
-    readonly hourBoxValue = computed(() => {
+    protected readonly hourBoxValue = computed(() => {
         const hours = this.hourValue();
         return this.hour12Clock() ? hourOf12Clock(hours) : hours;
     });
 
-    readonly hour12ButtonLabel = computed(() => {
+    protected readonly hour12ButtonLabel = computed(() => {
         const labels = this.pickerIntl.labels();
         const isPM = this.isPM();
         return (isPM ? labels.hour12PMLabel : labels.hour12AMLabel) ?? getDayPeriodName(this.locale(), isPM);
     });
 
-    protected readonly upHourEnabled = computed(() => this.isStepEnabled('Hours', this.stepHour()));
-    protected readonly downHourEnabled = computed(() => this.isStepEnabled('Hours', -this.stepHour()));
-    protected readonly upMinuteEnabled = computed(() => this.isStepEnabled('Minutes', this.stepMinute()));
-    protected readonly downMinuteEnabled = computed(() => this.isStepEnabled('Minutes', -this.stepMinute()));
-    protected readonly upSecondEnabled = computed(() => this.isStepEnabled('Seconds', this.stepSecond()));
-    protected readonly downSecondEnabled = computed(() => this.isStepEnabled('Seconds', -this.stepSecond()));
+    protected readonly upHourEnabled = computed(() => this.isStepEnabled('hours', this.stepHour()));
+    protected readonly downHourEnabled = computed(() => this.isStepEnabled('hours', -this.stepHour()));
+    protected readonly upMinuteEnabled = computed(() => this.isStepEnabled('minutes', this.stepMinute()));
+    protected readonly downMinuteEnabled = computed(() => this.isStepEnabled('minutes', -this.stepMinute()));
+    protected readonly upSecondEnabled = computed(() => this.isStepEnabled('seconds', this.stepSecond()));
+    protected readonly downSecondEnabled = computed(() => this.isStepEnabled('seconds', -this.stepSecond()));
 
     /** Moves the focus to the timer */
     focus(): void {
@@ -127,76 +139,80 @@ export class OwlTimer<T> {
     }
 
     /** Sets the hour typed into the box: in the hour12Timer mode it is an hour of the 12-hour clock */
-    setHourValueViaInput(hours: number): void {
-        this.setHourValue(this.hour12Clock() ? hourOfDay(hours, this.isPM()) : hours);
+    protected setHourValueViaInput(hours: number): void {
+        this.setField('hours', this.hour12Clock() ? hourOfDay(hours, this.isPM()) : hours);
     }
 
-    setHourValue(hours: number): void {
-        this.selectedChange.emit(this.dateTimeAdapter.setHours(this.pickerMoment(), hours));
-    }
-
-    setMinuteValue(minutes: number): void {
-        this.selectedChange.emit(this.dateTimeAdapter.setMinutes(this.pickerMoment(), minutes));
-    }
-
-    setSecondValue(seconds: number): void {
-        this.selectedChange.emit(this.dateTimeAdapter.setSeconds(this.pickerMoment(), seconds));
+    /** Sets the hours, the minutes or the seconds */
+    protected setField(unit: TimerUnit, value: number): void {
+        this.selectedChange.emit(this.withField(unit, value));
     }
 
     /**
      * Applies a step of the arrows, the arrow keys or the wheel of a box: the value it steps to.
-     * A step from the value of the timer moves the time by the step, over the hour that the clock skips
-     * or repeats when the summer time starts or ends. A wrap (59 → 0) or a step from a typed value sets the field.
+     * A step from the value of the timer moves the time by the step, over the time that the clock skips
+     * when the summer time starts. A wrap (59 → 0) or a step from a typed value sets the field.
      */
     protected stepTo(unit: TimerUnit, value: number): void {
-        const adapter = this.dateTimeAdapter;
-        const moment = this.pickerMoment();
-        const amount = value - adapter[`get${unit}`](moment);
+        const amount = value - this.pickerMoment()[unit];
         this.selectedChange.emit(
-            Math.abs(amount) === this.stepOf(unit)
-                ? adapter.addSeconds(moment, amount * SECONDS_IN[unit])
-                : adapter[`set${unit}`](moment, value)
+            Math.abs(amount) === this.steps[unit]()
+                ? this.stepped(amount * SECONDS_IN[unit])
+                : this.withField(unit, value)
         );
     }
 
-    /** Toggle AM and PM: the hour moves by 12 */
-    setMeridiem(event: Event): void {
-        const hours = this.hourValue() + (this.isPM() ? -12 : 12);
-        if (hours >= 0 && hours <= 23) {
-            this.setHourValue(hours);
-        }
+    /** Toggles AM and PM: the hour moves by 12 */
+    protected setMeridiem(event: Event): void {
+        this.setField('hours', hourInOtherDayPeriod(this.hourValue()));
         event.preventDefault();
     }
 
     /** Whether the hours, the minutes or the seconds can step by the amount: the result is between the min and the max */
     private isStepEnabled(unit: TimerUnit, amount: number): boolean {
-        const adapter = this.dateTimeAdapter;
-        const result = this.stepResult(unit, amount);
         const min = this.minDateTime();
         const max = this.maxDateTime();
-        return (min === null || adapter.compare(result, min) >= 0) && (max === null || adapter.compare(result, max) <= 0);
+        // Any step is enabled without a min and a max: its result, which the adapter gives, is not needed
+        return (min === null && max === null) || isDateSelectable(this.stepResult(unit, amount), null, min, max);
     }
 
     /** The time a step of the box gives, as stepTo() applies it: with wrapTimer past the end of the field it wraps */
-    private stepResult(unit: TimerUnit, amount: number): T {
-        const adapter = this.dateTimeAdapter;
-        const moment = this.pickerMoment();
-        const value = adapter[`get${unit}`](moment) + amount;
-        const max = unit === 'Hours' ? 23 : 59;
+    private stepResult(unit: TimerUnit, amount: number): NgxDateTimeFields {
+        const value = this.pickerMoment()[unit] + amount;
+        const max = unit === 'hours' ? 23 : 59;
         if (this.wrapTimer() && (value < 0 || value > max)) {
-            return adapter[`set${unit}`](moment, value < 0 ? max : 0);
+            return this.withField(unit, value < 0 ? max : 0);
         }
-        return adapter.addSeconds(moment, amount * SECONDS_IN[unit]);
+        return this.stepped(amount * SECONDS_IN[unit]);
     }
 
-    private stepOf(unit: TimerUnit): number {
-        switch (unit) {
-            case 'Hours':
-                return this.stepHour();
-            case 'Minutes':
-                return this.stepMinute();
-            default:
-                return this.stepSecond();
-        }
+    /**
+     * The picker moment with the hours, the minutes or the seconds set, at a time that the clock has.
+     * A value past the end of the field carries over, as a step from a typed 59 minutes to 60 does:
+     * the adapter gets no 10:60.
+     */
+    private withField(unit: TimerUnit, value: number): NgxDateTimeFields {
+        const start = { ...this.pickerMoment(), [unit]: 0 };
+        return this.existing(addSeconds(start, value * SECONDS_IN[unit]));
+    }
+
+    /**
+     * The picker moment after the seconds on the clock, back when they are negative.
+     * A step into the time that the clock skips when the summer time starts goes over it:
+     * an hour up from 01:30 is 03:30, and an hour down from 03:30 is 01:30.
+     */
+    private stepped(seconds: number): NgxDateTimeFields {
+        const target = addSeconds(this.pickerMoment(), seconds);
+        const existing = this.existing(target);
+        // The adapter moves a skipped time by what the clock skips, forward or back
+        const skipped = differenceInSeconds(existing, target);
+        return skipped === 0 || Math.sign(skipped) === Math.sign(seconds)
+            ? existing
+            : this.existing(addSeconds(target, -skipped));
+    }
+
+    /** The time as the adapter gives it back, in the form of the value that the picker changes */
+    private existing(fields: NgxDateTimeFields): NgxDateTimeFields {
+        return existingFields(this.dateTimeAdapter, fields, this.editedDate?.() ?? null);
     }
 }

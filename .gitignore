@@ -5,11 +5,13 @@
 /tmp
 /out-tsc
 /bazel-out
+*.tsbuildinfo
 
-# Node
-/node_modules
-npm-debug.log
+# Node: node_modules of any folder, vitest keeps its cache in the one of its root (projects/picker/schematics)
+node_modules/
+npm-debug.log*
 yarn-error.log
+.eslintcache
 
 # IDEs and editors
 .idea/
@@ -30,7 +32,7 @@ yarn-error.log
 .history/*
 
 # Miscellaneous
-/.angular/cache
+/.angular
 .sass-cache/
 /connect.lock
 /coverage

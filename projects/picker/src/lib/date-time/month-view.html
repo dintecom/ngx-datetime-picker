@@ -8,16 +8,18 @@
     </ul>
 }
 <table
-    class="owl-dt-calendar-table owl-dt-calendar-month-table"
-    [class.owl-calendar-weeks]="showCalendarWeeks()"
-    [class.owl-dt-calendar-only-current-month]="hideOtherMonths()"
+    class="ngx-dt-calendar-table ngx-dt-calendar-month-table"
+    role="grid"
+    [attr.aria-labelledby]="labelId()"
+    [class.ngx-calendar-weeks]="showCalendarWeeks()"
+    [class.ngx-dt-calendar-only-current-month]="hideOtherMonths()"
 >
-    <thead class="owl-dt-calendar-header">
-        <tr class="owl-dt-weekdays">
+    <thead class="ngx-dt-calendar-header">
+        <tr class="ngx-dt-weekdays">
             @for (weekday of weekdays(); track weekday.short) {
                 <th
                     [attr.aria-label]="weekday.long"
-                    class="owl-dt-weekday"
+                    class="ngx-dt-weekday"
                     scope="col"
                 >
                     <span>{{ weekday.short }}</span>
@@ -26,22 +28,21 @@
         </tr>
         <tr>
             <th
-                class="owl-dt-calendar-table-divider"
-                [class.owl-calendar-weeks]="showCalendarWeeks()"
+                class="ngx-dt-calendar-table-divider"
+                [class.ngx-calendar-weeks]="showCalendarWeeks()"
                 aria-hidden="true"
                 colspan="7"
             ></th>
         </tr>
     </thead>
     <tbody
-        owl-date-time-calendar-body
-        role="grid"
+        ngx-date-time-calendar-body
         tabindex="-1"
         [rows]="days()"
         [todayValue]="todayDate()"
         [selectedValues]="selectedDates()"
         [selectMode]="selectMode()"
-           [disabled]="disabled()"
+        [disabled]="disabled()"
         [activeCell]="activeCell()"
         (keydown)="handleCalendarKeydown($event)"
         (selectedValueChange)="selectCalendarCell($event)"

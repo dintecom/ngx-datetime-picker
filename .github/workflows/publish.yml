@@ -40,6 +40,7 @@ jobs:
       - run: npm run lint
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ci
+      - run: npm run test:schematics
       - run: npm run build:lib
       - run: npm run build:css
       - id: pages
