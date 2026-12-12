@@ -1,4 +1,5 @@
-# Releases a version when its tag is pushed: publishes the library to npm, then deploys the demo to GitHub Pages.
+# Releases a version when its tag is pushed: publishes the library to npm, then creates the GitHub release
+# from CHANGELOG.md and deploys the demo to GitHub Pages.
 # npm trusted publishing (OIDC): no npm token, provenance is added by npm.
 # The trusted publisher on npmjs.com names this file: keep its name.
 name: Release
@@ -11,8 +12,39 @@ permissions:
   contents: read
 
 jobs:
+  # The text of the GitHub release is the section of the version in CHANGELOG.md, from its heading
+  # "## [<version>](<compare link>) (<date>)" to the next one. Nothing is published without it
+  release-notes:
+    name: Take the release notes from CHANGELOG.md
+    runs-on: ubuntu-latest
+    outputs:
+      notes: ${{ steps.notes.outputs.notes }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+      - id: notes
+        run: |
+          set -eu
+          version="${GITHUB_REF_NAME#v}"
+          if ! awk -v head="## [$version]" '
+            index($0, "## ") == 1 { if (on) exit; on = index($0, head) == 1; found = found || on; next }
+            on
+            END { exit !found }' CHANGELOG.md > release-notes.md; then
+            echo "::error::CHANGELOG.md has no section for $version" >&2
+            exit 1
+          fi
+          # A release of builds and chores only has an empty section
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo 'No notable changes.' > release-notes.md
+          fi
+          cat release-notes.md
+          { echo 'notes<<END_OF_NOTES'; cat release-notes.md; echo 'END_OF_NOTES'; } >> "$GITHUB_OUTPUT"
+
   release:
     name: Test, build and publish to npm
+    needs: release-notes
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -56,6 +88,27 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist/date-time-picker-app/browser
+
+  github-release:
+    name: Create the GitHub release
+    needs: [release-notes, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # A version with a hyphen, as 22.4.0-rc.0, is a prerelease
+      - name: Create the release with the notes of CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NOTES: ${{ needs.release-notes.outputs.notes }}
+        run: |
+          prerelease=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            prerelease=(--prerelease)
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes "$NOTES" "${prerelease[@]}"
 
   deploy-pages:
     name: Deploy the demo to GitHub Pages

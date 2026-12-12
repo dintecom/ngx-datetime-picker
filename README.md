@@ -7,23 +7,27 @@ A date and time picker for Angular: popup, dialog and inline modes, ranges, loca
 
 **[Live demo](https://dintecom.github.io/ngx-datetime-picker/)**
 
-## Breaking Changes
+## Versions
 
-- 22.4.0: the prefix is `Ngx` instead of `Owl`: `NgxDateTime`, `provideNgxDateTime`, `<ngx-date-time>`, `[ngxDateTime]`, the classes `ngx-dt-*`, and the types `NgxCalendarView`, `NgxPickerType`, `NgxSelectMode` … The input `multiyearOnly` is `multiYearOnly`, the view `multi-years` is `multi-year`, `(pickerClosing)` is `(beforePickerClose)`, the `pickerType` values `both`, `calendar`, `timer` are `dateTime`, `date`, `time` and the format `fullPickerInput` is `dateTimePickerInput`. `ng update @dintecom/ngx-datetime-picker` renames them in the code, the templates and the styles, see [Update](#update).
-- The modules (`OwlDateTimeModule`, `OwlNativeDateTimeModule`) are removed, the inputs are signal inputs and the options are set with `provideNgxDateTime`. A date adapter of your own has four methods to write, see [Another date library](#another-date-library). See [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md).
-- 22.3.0 and later: Angular 22. The earlier 22.x.x: Angular 22 and 21.
-- 21.x.x: Angular 21 and 20.
-- 20.x.x: Angular 20 and 19.
-- 19.x.x: Angular 19, for Angular 18 use 18.x.x.
-- 18.x.x: Angular 18, for Angular 17 use 17.x.x.
-- 17.x.x: Angular 17, for Angular 16–13 use 16.x.x.
-- 14.x.x: Angular 13 and later, for View Engine use 13.x.x.
-- For Angular 8: https://github.com/DanielYKPan/date-time-picker
+| Version          | Angular                                                                         |
+| :--------------- | :------------------------------------------------------------------------------ |
+| 22.3.0 and later | 22                                                                              |
+| 22.0.0–22.2.x    | 22 and 21                                                                       |
+| 21.x.x           | 21 and 20                                                                       |
+| 20.x.x           | 20 and 19                                                                       |
+| 19.x.x, 18.x.x   | the same major                                                                  |
+| 17.x.x           | 17                                                                              |
+| 16.x.x           | 13–16                                                                           |
+| 13.x.x           | View Engine                                                                     |
+| for Angular 8    | [DanielYKPan/date-time-picker](https://github.com/DanielYKPan/date-time-picker) |
+
+22.3.0 and 22.4.0 change the API: no modules, signal inputs, the options of `provideNgxDateTime`, the `Ngx` prefix
+instead of `Owl`. `ng update` migrates the code, see [Update](#update).
 
 ## Installation
 
 The package needs Angular 22 with its forms, and the [Angular CDK](https://material.angular.dev/cdk/categories)
-of the same version:
+of the same version. It works with and without zone.js:
 
 ```bash
 npm install @dintecom/ngx-datetime-picker @angular/cdk
@@ -35,9 +39,9 @@ npm install @dintecom/ngx-datetime-picker @angular/cdk
 ng update @dintecom/ngx-datetime-picker
 ```
 
-The update to 22.4 renames the `Owl` names of this library to the `Ngx` ones in the TypeScript code, the templates
-and the stylesheets, and replaces the removed modules and provider functions. What it does and what is changed by hand
-is in [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md#automatic-migration).
+The update to 22.4 renames the `Owl` names to the `Ngx` ones in the code, the templates and the styles,
+and replaces the removed modules and provider functions. What is left to change by hand is in
+[MIGRATION_GUIDE.md](MIGRATION_GUIDE.md#automatic-migration).
 
 ### Styles
 
@@ -154,10 +158,6 @@ They are off for a user who asks for reduced motion (`prefers-reduced-motion`).
 
 Where the animations of Angular are disabled, as in a `TestBed` by default, the picker opens and closes at once,
 so `await fixture.whenStable()` waits for it.
-
-## Zoneless Support
-
-The library works without zone.js, the default of Angular, and with `provideZoneChangeDetection()`.
 
 ## Choose a date implementation
 
@@ -935,15 +935,12 @@ npm run test:schematics  # the tests of the ng update migration
 npm run lint
 npm run build:lib  # the package, in dist/picker
 npm run build:css  # its styles, after build:lib
-npm run release    # the next version, CHANGELOG.md, a commit and a tag, from the commits
 ```
 
-The commit messages follow the [Angular convention](https://github.com/angular/angular/blob/main/contributing-docs/commit-message-guidelines.md),
-commitlint checks them in the `commit-msg` hook.
+The demo is in `src`: a tab is a file in `src/app/demos` and a route in `src/app/app.routes.ts`.
 
-The demo is the application in `src`: a file in `src/app/demos` for each tab. The tabs are the routes
-of `src/app/app.routes.ts`, Basic Usage is the root. `npm run build` prerenders the page of each tab,
-a static site in `dist/date-time-picker-app/browser`.
+The commit messages follow the [Angular convention](https://github.com/angular/angular/blob/main/contributing-docs/commit-message-guidelines.md),
+a hook checks them on commit.
 
 ## License
 
