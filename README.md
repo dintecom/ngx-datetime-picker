@@ -935,7 +935,11 @@ npm run test:schematics  # the tests of the ng update migration
 npm run lint
 npm run build:lib  # the package, in dist/picker
 npm run build:css  # its styles, after build:lib
+npm run release    # the next version, CHANGELOG.md, a commit and a tag, from the commits
 ```
+
+The commit messages follow the [Angular convention](https://github.com/angular/angular/blob/main/contributing-docs/commit-message-guidelines.md),
+commitlint checks them in the `commit-msg` hook.
 
 The demo is the application in `src`: a file in `src/app/demos` for each tab. The tabs are the routes
 of `src/app/app.routes.ts`, Basic Usage is the root. `npm run build` prerenders the page of each tab,

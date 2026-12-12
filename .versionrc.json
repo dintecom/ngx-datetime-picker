@@ -1,0 +1,5 @@
+{
+  "noVerify": true,
+  "packageFiles": ["./projects/picker/package.json"],
+  "bumpFiles": ["./projects/picker/package.json"]
+}
