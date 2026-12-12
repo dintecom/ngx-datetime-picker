@@ -26,7 +26,7 @@ import {
     numberInput
 } from './date-time-base';
 import { addSeconds, differenceInSeconds, NgxDateTimeFields } from '../utils/date-fields';
-import { getDayPeriodName, isHour12Locale } from '../utils/date-utils';
+import { getDayPeriodName, isHour12Locale } from '../utils/locale-utils';
 import { NGX_DATE_TIME_OPTIONS } from './options';
 
 /** The seconds in a step of a box of the timer */

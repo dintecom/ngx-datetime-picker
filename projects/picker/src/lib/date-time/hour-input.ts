@@ -10,7 +10,7 @@ import {
     hourOfDay,
     numberInput
 } from './date-time-base';
-import { getDayPeriodName, isHour12Locale } from '../utils/date-utils';
+import { getDayPeriodName, isHour12Locale } from '../utils/locale-utils';
 import { NGX_DATE_TIME_OPTIONS } from './options';
 import { NgxTimerBox } from './timer-box';
 

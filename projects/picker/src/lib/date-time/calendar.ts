@@ -19,18 +19,11 @@ import {
     NgxCalendarView,
     firstDayOfWeekInput,
     isDateSelectable,
-    NgxSelectMode
+    NgxSelectMode,
+    warnOfUnsupportedCalendar
 } from './date-time-base';
-import {
-    addMonths,
-    addYears,
-    clampFields,
-    createFields,
-    isSameDay,
-    NgxDateTimeFields,
-    startOfDay,
-    withTimeOf
-} from '../utils/date-fields';
+import { injectDateTimeCalendar } from './calendars/provide-calendar';
+import { clampFields, isSameDay, NgxDateTimeFields, startOfDay, withTimeOf } from '../utils/date-fields';
 import { NGX_DATE_TIME_OPTIONS } from './options';
 import { CdkMonitorFocus } from '@angular/cdk/a11y';
 import { focusActiveCell } from './calendar-body';
@@ -57,6 +50,11 @@ export class NgxCalendar {
     private readonly dateTimeAdapter = injectDateTimeAdapter();
     private readonly dateTimeFormats = injectDateTimeFormats();
     private readonly locale = adapterLocale(this.dateTimeAdapter);
+    private readonly dateTimeCalendar = injectDateTimeCalendar();
+
+    constructor() {
+        warnOfUnsupportedCalendar(this.dateTimeAdapter, this.dateTimeCalendar);
+    }
 
     protected readonly NgxCalendarView = NgxCalendarView;
 
@@ -155,8 +153,11 @@ export class NgxCalendar {
         // The text follows the locale
         this.locale();
         return this.isMonthView()
-            ? this.dateTimeAdapter.format(this.moment(), this.dateTimeFormats.monthYearLabel)
-            : this.dateTimeAdapter.getYearName(this.moment().year);
+            ? this.dateTimeAdapter.format(this.moment(), this.dateTimeFormats.monthYearLabel, this.dateTimeCalendar)
+            : this.dateTimeAdapter.getYearName(
+                  this.dateTimeCalendar.toCalendarDate(this.moment()).year,
+                  this.dateTimeCalendar
+              );
     });
 
     protected readonly periodButtonLabel = computed(() =>
@@ -221,11 +222,11 @@ export class NgxCalendar {
     }
 
     protected previousClicked(): void {
-        this.pickerMoment.set(this.isMonthView() ? addMonths(this.moment(), -1) : addYears(this.moment(), -1));
+        this.pickerMoment.set(this.dateTimeCalendar[this.isMonthView() ? 'addMonths' : 'addYears'](this.moment(), -1));
     }
 
     protected nextClicked(): void {
-        this.pickerMoment.set(this.isMonthView() ? addMonths(this.moment(), 1) : addYears(this.moment(), 1));
+        this.pickerMoment.set(this.dateTimeCalendar[this.isMonthView() ? 'addMonths' : 'addYears'](this.moment(), 1));
     }
 
     protected dateSelected(date: NgxDateTimeFields): void {
@@ -241,8 +242,13 @@ export class NgxCalendar {
         if (this.hasView(view)) {
             this.setView(view);
         } else {
-            // There is no view of the smaller fields: the picked month is its first day, the picked year is January 1
-            this.dateSelected(createFields(date.year, this.multiYearOnly() ? 0 : date.month, 1));
+            // There is no view of the smaller fields: the picked month or year is its first day
+            const calendar = this.dateTimeCalendar;
+            this.dateSelected(
+                this.multiYearOnly()
+                    ? calendar.startOfYear(calendar.toCalendarDate(date).year)
+                    : calendar.startOfMonth(date)
+            );
         }
     }
 
@@ -271,11 +277,13 @@ export class NgxCalendar {
 
     /** Whether the two dates are in the same period of the current view: a month of the month view, a year of the year view */
     private isSameView(date1: NgxDateTimeFields, date2: NgxDateTimeFields): boolean {
+        const first = this.dateTimeCalendar.toCalendarDate(date1);
+        const second = this.dateTimeCalendar.toCalendarDate(date2);
         switch (this.currentView()) {
             case NgxCalendarView.MONTH:
-                return date1.year === date2.year && date1.month === date2.month;
+                return first.year === second.year && first.month === second.month;
             case NgxCalendarView.YEAR:
-                return date1.year === date2.year;
+                return first.year === second.year;
             default:
                 return false;
         }

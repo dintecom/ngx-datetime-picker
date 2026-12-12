@@ -16,10 +16,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { DateTimeAdapter, injectDateTimeAdapter, NGX_DATE_TIME_LOCALE } from './adapters/date-time-adapter';
 import { injectDateTimeFormats } from './adapters/date-time-format';
 import { NGX_DATE_TIME_OPTIONS } from './options';
+import { DateTimeCalendar } from './calendars/date-time-calendar';
+import { injectDateTimeCalendar } from './calendars/provide-calendar';
 import {
+    addDays,
     compareFields,
-    createFields,
-    getDaysInMonth,
     isSameFields,
     NgxDateTimeFields
 } from '../utils/date-fields';
@@ -44,6 +45,29 @@ const DATE_LOST =
     'NgxDateTimePicker: The date adapter makes a new value without the date, and the picker shows a calendar: ' +
     'the date picked in a picker without a value is lost. Show the timer only (pickerType="time"), ' +
     "or let the adapter make the values with the date (kind: 'dateTime' of the ISO 8601 strings adapter).";
+
+/**
+ * Warns in the development mode when the date adapter writes no texts in the calendar: once for each picker
+ * and calendar component, again for a calendar that changes. Runs in an injection context.
+ * @docs-private
+ */
+export function warnOfUnsupportedCalendar(adapter: DateTimeAdapter<unknown>, calendar: DateTimeCalendar): void {
+    if (!isDevMode()) {
+        return;
+    }
+    const warned = new Set<string>();
+    effect(() => {
+        const message =
+            `NgxDateTimePicker: The date adapter writes no texts in the calendar "${calendar.id}": the picker shows ` +
+            'its days, the input and the names are in the calendar of the adapter. Use an adapter that ' +
+            'extends IntlDateTimeAdapter for a calendar of Intl, or one that supports the calendar ' +
+            '(supportsCalendar()).';
+        if (!adapter.supportsCalendar(calendar) && !warned.has(message)) {
+            warned.add(message);
+            console.warn(message);
+        }
+    });
+}
 
 /**
  * The locale of the date adapter as a signal, or the NGX_DATE_TIME_LOCALE without an adapter.
@@ -116,11 +140,12 @@ export function isDateSelectable(
 }
 
 /**
- * Whether the month has a date that can be selected.
+ * Whether the month of the calendar has a date that can be selected.
  * With firstDayOnly its first day is the only one to select: a picker of months gives it.
  * @docs-private
  */
 export function isMonthSelectable(
+    calendar: DateTimeCalendar,
     year: number,
     month: number,
     firstDayOnly: boolean,
@@ -128,9 +153,10 @@ export function isMonthSelectable(
     min: NgxDateTimeFields | null,
     max: NgxDateTimeFields | null
 ): boolean {
-    const days = firstDayOnly ? 1 : getDaysInMonth(year, month);
-    for (let date = 1; date <= days; date++) {
-        if (isDateSelectable(createFields(year, month, date), filter, min, max)) {
+    const first = calendar.fromCalendarDate({ year, month, date: 1 });
+    const days = firstDayOnly ? 1 : calendar.getDaysInMonth(year, month);
+    for (let day = 0; day < days; day++) {
+        if (isDateSelectable(addDays(first, day), filter, min, max)) {
             return true;
         }
     }
@@ -281,6 +307,12 @@ export abstract class NgxDateTimeBase<T> {
 
     protected readonly dateTimeAdapter = injectDateTimeAdapter<T>();
 
+    /**
+     * The calendar provided on the element of the picker or above it, the Gregorian one by default
+     * @docs-private
+     */
+    readonly dateTimeCalendar = injectDateTimeCalendar();
+
     protected readonly dateTimeFormats = injectDateTimeFormats();
 
     /** Deserializes the value of a date input: a valid date or null */
@@ -364,6 +396,7 @@ export abstract class NgxDateTimeBase<T> {
                 }
             });
         }
+        warnOfUnsupportedCalendar(this.dateTimeAdapter, this.dateTimeCalendar);
     }
 
     abstract readonly pickerMode: Signal<NgxPickerMode>;

@@ -12,11 +12,12 @@ import { Localization } from './demos/localization';
 import { Adapters } from './demos/adapters';
 import { LazyLocaleProviders } from './demos/lazy-locale-providers';
 import { AutoSelect } from './demos/auto-select';
+import { Calendars } from './demos/calendars';
 
 /** The name of the demo: the header and the title of the page show it */
 const APP_NAME = '@dintecom/ngx-datetime-picker';
 
-type DemoTab = 'basic' | 'range' | 'inline' | 'advanced' | 'events' | 'modes' | 'options' | 'localization' | 'adapters' | 'lazy-providers' | 'auto-select';
+type DemoTab = 'basic' | 'range' | 'inline' | 'advanced' | 'events' | 'modes' | 'options' | 'localization' | 'adapters' | 'calendars' | 'lazy-providers' | 'auto-select';
 
 interface Demo {
   id: DemoTab;
@@ -37,7 +38,8 @@ interface Demo {
     Localization,
     Adapters,
     LazyLocaleProviders,
-    AutoSelect
+    AutoSelect,
+    Calendars
   ],
   template: `
     <div class="app-container">
@@ -104,6 +106,9 @@ interface Demo {
           }
           @case ('adapters') {
             <app-adapters />
+          }
+          @case ('calendars') {
+            <app-calendars />
           }
           @case ('lazy-providers') {
             <app-lazy-locale-providers />
@@ -349,7 +354,8 @@ export class App {
     { id: 'events', label: 'Events', icon: '📡' },
     { id: 'localization', label: 'Localization', icon: '🌍' },
     { id: 'lazy-providers', label: 'Locale per Component', icon: '🗺️' },
-    { id: 'adapters', label: 'Date Adapters', icon: '🔄' }
+    { id: 'adapters', label: 'Date Adapters', icon: '🔄' },
+    { id: 'calendars', label: 'Calendars', icon: '📆' }
   ];
 
   /** The label of the open tab */

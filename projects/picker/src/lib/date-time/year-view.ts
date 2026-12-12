@@ -15,9 +15,9 @@ import { Directionality } from '@angular/cdk/bidi';
 import { injectDateTimeAdapter } from './adapters/date-time-adapter';
 import { injectDateTimeFormats } from './adapters/date-time-format';
 import { adapterLocale, currentFields, isMonthSelectable, momentInput, NgxSelectMode } from './date-time-base';
-import { addMonths, addYears, createFields, NgxDateTimeFields } from '../utils/date-fields';
+import { injectDateTimeCalendar } from './calendars/provide-calendar';
+import { NgxDateTimeFields } from '../utils/date-fields';
 
-const MONTHS_PER_YEAR = 12;
 const MONTHS_PER_ROW = 3;
 
 @Component({
@@ -35,6 +35,7 @@ export class NgxYearView {
     private readonly dateTimeAdapter = injectDateTimeAdapter();
     private readonly dateTimeFormats = injectDateTimeFormats();
     private readonly locale = adapterLocale(this.dateTimeAdapter);
+    private readonly dateTimeCalendar = injectDateTimeCalendar();
 
     /** The select mode of the picker */
     readonly selectMode = input<NgxSelectMode>('single');
@@ -83,28 +84,33 @@ export class NgxYearView {
     /** The body of calendar table */
     private readonly calendarBodyElm = viewChild.required(NgxCalendarBody);
 
+    /** The day of the calendar of the picker moment */
+    private readonly calendarDate = computed(() => this.dateTimeCalendar.toCalendarDate(this.pickerMoment()));
+
     /** The year the view shows */
-    private readonly year = computed(() => this.pickerMoment().year);
+    private readonly year = computed(() => this.calendarDate().year);
+
+    private readonly monthsInYear = computed(() => this.dateTimeCalendar.getMonthsInYear(this.year()));
 
     protected readonly months = computed(() => {
         // The names and the labels of the cells follow the locale
         this.locale();
         const year = this.year();
-        const monthNames = this.dateTimeAdapter.getMonthNames('short');
+        const monthNames = this.dateTimeAdapter.getMonthNames('short', year, this.dateTimeCalendar);
 
+        // The last row of a year of 13 months has one month
         const months: NgxCalendarCell[][] = [];
-        for (let i = 0; i < MONTHS_PER_YEAR / MONTHS_PER_ROW; i++) {
+        for (let first = 0; first < this.monthsInYear(); first += MONTHS_PER_ROW) {
             const row: NgxCalendarCell[] = [];
-            for (let j = 0; j < MONTHS_PER_ROW; j++) {
-                const month = j + i * MONTHS_PER_ROW;
-                row.push(this.createMonthCell(year, month, monthNames[month]));
+            for (let month = first; month < Math.min(first + MONTHS_PER_ROW, this.monthsInYear()); month++) {
+                row.push(this.createMonthCell(year, month, monthNames[month] ?? String(month + 1)));
             }
             months.push(row);
         }
         return months;
     });
 
-    protected readonly activeCell = computed(() => this.pickerMoment().month);
+    protected readonly activeCell = computed(() => this.calendarDate().month);
 
     protected readonly todayMonth = computed(() =>
         this.getMonthInCurrentYear(currentFields(this.dateTimeAdapter), this.year())
@@ -128,10 +134,11 @@ export class NgxYearView {
     }
 
     private selectMonth(month: number): void {
-        const moment = this.pickerMoment();
-        this.monthSelected.emit(createFields(moment.year, month, 1));
+        this.monthSelected.emit(this.dateTimeCalendar.fromCalendarDate({ year: this.year(), month, date: 1 }));
         // The day and the time of the picker moment, the last day of a shorter month
-        this.selectedChange.emit(addMonths(moment, month - moment.month));
+        this.selectedChange.emit(
+            this.dateTimeCalendar.addMonths(this.pickerMoment(), month - this.calendarDate().month)
+        );
     }
 
     protected handleCalendarKeydown(event: KeyboardEvent): void {
@@ -139,34 +146,36 @@ export class NgxYearView {
             return;
         }
         const moment = this.pickerMoment();
+        const { month } = this.calendarDate();
+        const addMonths = (amount: number) => this.dateTimeCalendar.addMonths(moment, amount);
         // The step of the left arrow: back in time, forward from right to left
         const left = this.dir?.value === 'rtl' ? 1 : -1;
         let next: NgxDateTimeFields;
         switch (event.key) {
             case 'ArrowLeft':
-                next = addMonths(moment, left);
+                next = addMonths(left);
                 break;
             case 'ArrowRight':
-                next = addMonths(moment, -left);
+                next = addMonths(-left);
                 break;
             case 'ArrowUp':
-                next = addMonths(moment, -3);
+                next = addMonths(-MONTHS_PER_ROW);
                 break;
             case 'ArrowDown':
-                next = addMonths(moment, 3);
+                next = addMonths(MONTHS_PER_ROW);
                 break;
             case 'Home':
-                next = addMonths(moment, -moment.month);
+                next = addMonths(-month);
                 break;
             case 'End':
-                next = addMonths(moment, 11 - moment.month);
+                next = addMonths(this.monthsInYear() - 1 - month);
                 break;
             // A year, with Alt 10 years
             case 'PageUp':
-                next = addYears(moment, event.altKey ? -10 : -1);
+                next = this.dateTimeCalendar.addYears(moment, event.altKey ? -10 : -1);
                 break;
             case 'PageDown':
-                next = addYears(moment, event.altKey ? 10 : 1);
+                next = this.dateTimeCalendar.addYears(moment, event.altKey ? 10 : 1);
                 break;
             case 'Enter':
             case ' ':
@@ -187,7 +196,11 @@ export class NgxYearView {
         return new NgxCalendarCell(
             month,
             monthName,
-            this.dateTimeAdapter.format(createFields(year, month, 1), this.dateTimeFormats.monthYearA11yLabel),
+            this.dateTimeAdapter.format(
+                this.dateTimeCalendar.fromCalendarDate({ year, month, date: 1 }),
+                this.dateTimeFormats.monthYearA11yLabel,
+                this.dateTimeCalendar
+            ),
             this.isMonthEnabled(year, month),
             false,
             'ngx-dt-month-' + month
@@ -196,18 +209,30 @@ export class NgxYearView {
 
     private isMonthEnabled(year: number, month: number): boolean {
         // In yearOnly the picked month is its first day
-        return isMonthSelectable(year, month, this.yearOnly(), this.dateFilter(), this.minDate(), this.maxDate());
+        return isMonthSelectable(
+            this.dateTimeCalendar,
+            year,
+            month,
+            this.yearOnly(),
+            this.dateFilter(),
+            this.minDate(),
+            this.maxDate()
+        );
     }
 
-    /** The month of the date in the given year: -1 for a year before it, 12 for a year after it, null for no date */
+    /**
+     * The month of the date in the given year: -1 for a year before it, the number of its months for a year after it,
+     * null for no date
+     */
     private getMonthInCurrentYear(date: NgxDateTimeFields | null, year: number): number | null {
         if (date === null) {
             return null;
         }
-        if (date.year < year) {
+        const day = this.dateTimeCalendar.toCalendarDate(date);
+        if (day.year < year) {
             return -1;
         }
-        return date.year > year ? 12 : date.month;
+        return day.year > year ? this.monthsInYear() : day.month;
     }
 
     private focusActiveCell() {

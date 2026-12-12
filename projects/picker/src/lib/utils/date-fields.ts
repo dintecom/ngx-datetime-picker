@@ -13,10 +13,10 @@ export interface NgxDateTimeFields {
     readonly seconds: number;
 }
 
-const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-
 /** The fields in their order, from the largest */
 const FIELDS = ['year', 'month', 'date', 'hours', 'minutes', 'seconds'] as const;
+
+export const MILLISECONDS_IN_DAY = 86_400_000;
 
 export function createFields(
     year: number,
@@ -29,23 +29,23 @@ export function createFields(
     return { year, month, date, hours, minutes, seconds };
 }
 
-/** The number of the days in the month, the month is 0-based */
-export function getDaysInMonth(year: number, month: number): number {
-    return month === 1 && year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : DAYS_IN_MONTH[month];
-}
-
-const MILLISECONDS_IN_DAY = 86_400_000;
-
 /**
- * The time in milliseconds of the date and time on the clock of UTC, where no summer time skips or repeats an hour.
- * A field past its end carries over: 24:00 is 00:00 of the next day.
+ * The time in milliseconds of the date and time on the clock of UTC, where no summer time skips or repeats an hour:
+ * a formatter of Intl in UTC writes the date and time of it. A field past its end carries over: 24:00 is 00:00
+ * of the next day.
  */
-function toTime({ year, month, date, hours, minutes, seconds }: NgxDateTimeFields): number {
+export function toUtcTime({ year, month, date, hours, minutes, seconds }: NgxDateTimeFields): number {
     // Not Date.UTC(): it reads a year from 0 to 99 as one of the 1900s
     const time = new Date(0);
     time.setUTCFullYear(year, month, date);
     time.setUTCHours(hours, minutes, seconds, 0);
     return time.getTime();
+}
+
+/** The number of the days in the month, the month is 0-based */
+export function getDaysInMonth(year: number, month: number): number {
+    // The day 0 of the next month is the last day of the month
+    return new Date(toUtcTime(createFields(year, month + 1, 0))).getUTCDate();
 }
 
 function fromTime(milliseconds: number): NgxDateTimeFields {
@@ -58,14 +58,6 @@ function fromTime(milliseconds: number): NgxDateTimeFields {
         time.getUTCMinutes(),
         time.getUTCSeconds()
     );
-}
-
-/**
- * The time in milliseconds that has the date and time on the clock of UTC:
- * a formatter of Intl in UTC writes the date and time of it.
- */
-export function toUtcTime(fields: NgxDateTimeFields): number {
-    return toTime(fields);
 }
 
 /** 1 if the first date and time is after the second, -1 if it is before, 0 if they are the same */
@@ -106,26 +98,26 @@ export function withTimeOf(day: NgxDateTimeFields, time: NgxDateTimeFields): Ngx
 
 /** The day of the week: 0 is Sunday, 6 is Saturday */
 export function getDayOfWeek(fields: NgxDateTimeFields): number {
-    return new Date(toTime(startOfDay(fields))).getUTCDay();
+    return new Date(toUtcTime(startOfDay(fields))).getUTCDay();
 }
 
 /** The days from the second date to the first one, by the calendar: the times of the dates do not count */
 export function differenceInDays(first: NgxDateTimeFields, second: NgxDateTimeFields): number {
-    return Math.round((toTime(startOfDay(first)) - toTime(startOfDay(second))) / MILLISECONDS_IN_DAY);
+    return Math.round((toUtcTime(startOfDay(first)) - toUtcTime(startOfDay(second))) / MILLISECONDS_IN_DAY);
 }
 
 /** The seconds on the clock from the second date and time to the first one */
 export function differenceInSeconds(first: NgxDateTimeFields, second: NgxDateTimeFields): number {
-    return (toTime(first) - toTime(second)) / 1000;
+    return (toUtcTime(first) - toUtcTime(second)) / 1000;
 }
 
 export function addDays(fields: NgxDateTimeFields, amount: number): NgxDateTimeFields {
-    return fromTime(toTime(fields) + amount * MILLISECONDS_IN_DAY);
+    return fromTime(toUtcTime(fields) + amount * MILLISECONDS_IN_DAY);
 }
 
 /** The date and time after the seconds on the clock: 23:59:59 and a second is 00:00:00 of the next day */
 export function addSeconds(fields: NgxDateTimeFields, amount: number): NgxDateTimeFields {
-    return fromTime(toTime(fields) + amount * 1000);
+    return fromTime(toUtcTime(fields) + amount * 1000);
 }
 
 /** The same day of another month, the last day of the month when it is shorter: January 31 and a month is February 28 */
@@ -173,8 +165,7 @@ export function isRealDate({ year, month, date, hours, minutes, seconds }: NgxDa
 }
 
 /**
- * The date and time of the fields that are known: typed in a format, or picked in a view of the calendar.
- * The one rule for the other fields:
+ * The date and time of the fields that are known, typed in a format. The rule for the other fields:
  * - a field smaller than the known ones starts its period: the month is January, the day is 1,
  *   the time is 00:00:00. A month, typed as 9/2026 or picked with yearOnly, is September 1, 00:00;
  * - a field larger than the known ones comes from the base date: the date of a typed time,

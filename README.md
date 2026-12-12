@@ -1,6 +1,6 @@
 # @dintecom/ngx-datetime-picker
 
-A date and time picker for Angular: popup, dialog and inline modes, ranges, locales and date adapters.
+A date and time picker for Angular: popup, dialog and inline modes, ranges, locales, calendars and date adapters.
 
 [![npm](https://img.shields.io/npm/v/@dintecom/ngx-datetime-picker.svg?maxAge=2592000&style=flat-square)](https://www.npmjs.com/package/@dintecom/ngx-datetime-picker)
 [![npm](https://img.shields.io/npm/dm/@dintecom/ngx-datetime-picker.svg)](https://www.npmjs.com/package/@dintecom/ngx-datetime-picker)
@@ -382,14 +382,15 @@ An adapter is created by the injector: it takes the locale from `NGX_DATE_TIME_L
 an ISO 8601 string.
 
 For the formats and the names of the date library itself, extend `DateTimeAdapter<T>`: it has no `Intl`,
-all its methods but `getLocale()` and `setLocale()` are to write. Besides the four above:
+all its methods but `getLocale()` and `setLocale()` are to write. Besides the four above, where `calendar`
+is the [calendar](#calendars) of the picker, the Gregorian one when not given:
 
 | Method                                   | Returns                                                         |
 | :--------------------------------------- | :-------------------------------------------------------------- |
-| `format(fields, displayFormat)`          | the text of the date and time in the format                     |
-| `parse(text, displayFormat, base)`       | the date and time of a typed text, `null` for a text that is not in the format. A field that the format lacks comes from `base` when it is larger than the typed ones, and starts its period when it is smaller: `9/2026` is September 1, 00:00 |
-| `getYearRange(displayFormat)`            | the first and the last year that the format shows and reads back, `null` for any year. `min` and `max` only narrow them |
-| `getYearName(year)`, `getMonthNames(style)`, `getDayOfWeekNames(style)`, `getDateNames()` | the names in the calendar: the year, the 12 months, the 7 days from Sunday, the 31 days of a month |
+| `format(fields, displayFormat, calendar?)` | the text of the date and time in the format                   |
+| `parse(text, displayFormat, base, calendar?)` | the date and time of a typed text, `null` for a text that is not in the format. A field that the format lacks comes from `base` when it is larger than the typed ones, and starts its period when it is smaller: `9/2026` is September 1, 00:00 |
+| `getYearRange(displayFormat, calendar?)` | the first and the last year of the calendar that the format shows and reads back, `null` for any year. `min` and `max` only narrow them |
+| `getYearName(year, calendar?)`, `getMonthNames(style, year?, calendar?)`, `getDayOfWeekNames(style)`, `getDateNames()` | the names in the calendar: the year, the months of the year from its first one (13 in a leap year of the Hebrew calendar), the 7 days from Sunday, the 31 days of a month |
 
 Two methods are optional, they have defaults:
 
@@ -397,6 +398,7 @@ Two methods are optional, they have defaults:
 | :--------------------------------------- | :-------------------------------------------------------------- |
 | `getTimerFormat(displayFormat, timer)`   | the format of the input of a picker with a timer: with the seconds when `timer.seconds`, with the clock of `timer.hour12` (the `hour12Timer` input, `null` when not set) unless the format has its own one. The format as it is by default |
 | `getFormatHour12(displayFormat)`         | the clock of the format: `true` for the 12-hour one, `false` for the 24-hour one, `null` for none. The timer follows it when `hour12Timer` is not set. `null` by default |
+| `supportsCalendar(calendar)`             | whether the adapter writes the texts in the calendar. The Gregorian one only by default, the calendars of `Intl` for an adapter that extends `IntlDateTimeAdapter` |
 
 The formats are typed with `NgxDateTimeFormats<TDisplay>`, e.g. `NgxDateTimeFormats<string>` for `'DD.MM.YYYY'`.
 `provideNgxAdapter()` takes them as its second argument, required for such an adapter. The pickers of a directive
@@ -560,7 +562,7 @@ The default of an input marked **global** comes from the [global options](#globa
 | `pickerMode`         | `popup`, `dialog`             | `popup`, **global** | How the picker opens.                                                                                                                                                                   |
 | `startView`          | `month`, `year`, `multi-year` | `month`             | The view the calendar starts in.                                                                                                                                                        |
 | `yearOnly`           | boolean                       | `false`             | The calendar shows the year and multi-year views only, to select a month: the value is its first day. With `pickerType="date"` the input shows `monthPickerInput`.                  |
-| `multiYearOnly`      | boolean                       | `false`             | The calendar shows the multi-year view only, to select a year: the value is January 1. With `pickerType="date"` the input shows `yearPickerInput`.                                  |
+| `multiYearOnly`      | boolean                       | `false`             | The calendar shows the multi-year view only, to select a year: the value is its first day. With `pickerType="date"` the input shows `yearPickerInput`.                                  |
 | `showCalendarWeeks`  | boolean                       | `false`, **global** | Whether the calendar shows the week numbers, by the rule of the region of the locale: the week 1 has January 1 for `en-US`, the first Thursday (ISO 8601) for `de` and `ru-RU`.         |
 | `startAt`            | T/null                        | `null`              | The date the calendar opens at and the time the timer opens at. Without it, they are the ones of the value of the input.                                                                |
 | `endAt`              | T/null                        | `null`              | The default time of the end of a range.                                                                                                                                                 |
@@ -753,14 +755,74 @@ in the portrait one, between 250px and 750px.
 
 The locale is `NGX_DATE_TIME_LOCALE`, the `LOCALE_ID` of the application by default.
 `setLocale()` of the injected `DateTimeAdapter` changes it while the application runs.
+The calendar is a provider or a directive, see [Calendars](#calendars).
 The formats are `NGX_DATE_TIME_FORMATS`, see [Choose a date implementation](#choose-a-date-implementation).
 
-### Calendar and digits
+### Calendars
 
-The picker shows the Gregorian calendar with the names and the digits of the locale: `۲۰۲۶/۲/۱۳` and `فوریه`
-in `fa`, `١٣‏/٢‏/٢٠٢٦` in `ar-EG`. The days, the years, the week numbers and the timer are in these digits.
-The input and the timer take them typed, as the Latin ones. A locale such as
-`ar-EG-u-nu-latn` gives the Latin digits.
+The picker shows the Gregorian calendar by default, with the names and the digits of the locale: `۲۰۲۶/۲/۱۳` and
+`فوریه` in `fa`, `١٣‏/٢‏/٢٠٢٦` in `ar-EG`. The days, the years, the week numbers and the timer are in these digits.
+The input and the timer take them typed, as the Latin ones. A locale such as `ar-EG-u-nu-latn` gives the Latin digits.
+
+Any calendar of `Intl` is given as the adapters are: by a provider on any level, or by a directive to the pickers
+of an element, their popups and dialogs too. The locale and the calendar are independent: the Persian calendar
+in `fa` or in `en-US`. The locale gives no calendar: `fa`, `th` and a locale with `-u-ca-` show the Gregorian one
+without a provider or a directive.
+
+| Directive                     | Class to import         | Provider                            | Calendar                              |
+| :---------------------------- | :---------------------- | :---------------------------------- | :------------------------------------ |
+| `[ngxIntlCalendar]="id"`      | `NgxIntlCalendar`       | `provideNgxIntlCalendar(id)`        | a calendar of `Intl`, by its id       |
+| `ngxGregorianCalendar`        | `NgxGregorianCalendar`  | `provideNgxGregorianCalendar()`     | the Gregorian one, the default one    |
+
+```html
+<div ngxIntlCalendar="persian">
+  <input [ngxDateTime]="picker" formControlName="birthday" />
+  <ngx-date-time #picker pickerType="date" />
+</div>
+```
+
+The ids are the ones of CLDR: `persian`, `islamic-umalqura`, `islamic-civil`, `hebrew`, `chinese`, `dangi`,
+`japanese`, `buddhist`, `roc`, `coptic`, `ethiopic`, `indian`. An id that `Intl` has not gives the Gregorian calendar,
+with a warning in the development mode. The calendar of the directive may change.
+
+The value stays the one of the adapter, a `Date` of the native adapter, an ISO 8601 string of the strings one.
+The calendar changes what the picker shows:
+
+-   the input writes and reads the dates of the calendar, `1/1/1405 AP` for March 21, 2026 in `en-US`;
+-   the views show its months and years: 13 months in a leap year of the Hebrew calendar, a leap month of the Chinese one,
+    the eras of the Japanese one, `令和8年`;
+-   `yearOnly` picks the first day of a month of the calendar, `multiYearOnly` the first day of its year;
+-   a year of all its digits is any year of the calendar, a 2-digit one is in the hundred around the current one,
+    in the era of the text in the Japanese calendar;
+-   the week numbers are the ones of the Gregorian year: the calendars whose year is the Gregorian one, from January 1,
+    show them, `buddhist`, `japanese`, `roc`, the other ones show none.
+
+An input takes the calendar of its picker, as the formats: a directive around the input alone changes nothing.
+The adapters that extend `IntlDateTimeAdapter` write the texts in the calendars of `Intl`. An adapter with its own
+formats writes them in the calendars of `supportsCalendar()`, see [Another date library](#another-date-library).
+The pickers warn in the development mode about a calendar that their adapter does not support.
+
+A calendar that `Intl` has not is a class that extends `DateTimeCalendar`, provided with `provideNgxCalendar()`:
+
+```typescript
+@Injectable()
+export class MyCalendar extends DateTimeCalendar {
+  readonly id = 'my-calendar';
+  // The day of the calendar of a Gregorian date, and back: the year, the month from 0, the date from 1
+  toCalendarDate(fields: NgxDateTimeFields): NgxCalendarDate { /* ... */ }
+  fromCalendarDate(date: NgxCalendarDate): NgxDateTimeFields { /* ... */ }
+  getMonthsInYear(year: number): number { /* ... */ }
+  getDaysInMonth(year: number, month: number): number { /* ... */ }
+  // Whether the month view shows the week numbers, the ones of the Gregorian year:
+  // true for a calendar whose year is the Gregorian one, from January 1
+  supportsWeekNumbers(): boolean { /* ... */ }
+}
+
+// providers: provideNgxCalendar(MyCalendar), in a directive too
+```
+
+The adapter writes its texts by the `id`. The adapters that extend `IntlDateTimeAdapter` write the calendars of `Intl`:
+a calendar with another id needs an adapter that supports it, its texts are Gregorian otherwise.
 
 ### First day of the week
 

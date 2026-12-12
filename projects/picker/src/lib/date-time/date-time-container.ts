@@ -353,9 +353,11 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     }
 
     private formatValue(value: NgxDateTimeFields | null): string {
-        // The text follows the locale of the adapter
+        // The text follows the locale and the calendar
         this.locale();
-        return value === null ? '' : this.dateTimeAdapter.format(value, this.picker.formatString());
+        return value === null
+            ? ''
+            : this.dateTimeAdapter.format(value, this.picker.formatString(), this.picker.dateTimeCalendar);
     }
 
     private setActiveSelectedIndex(index: number): void {

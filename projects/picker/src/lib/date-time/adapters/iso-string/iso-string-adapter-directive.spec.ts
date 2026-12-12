@@ -89,6 +89,29 @@ class KindPicker {
     readonly picker = viewChild.required<NgxDateTime<string>>('picker');
 }
 
+@Component({
+    selector: 'app-tokyo-picker',
+    imports: [NGX_DATE_TIME_IMPORTS, ReactiveFormsModule],
+    providers: provideNgxIsoStringAdapter(undefined, { timeZone: 'Asia/Tokyo' }),
+    template: `
+        <input [ngxDateTime]="picker" [formControl]="string" />
+        <ngx-date-time #picker />
+    `
+})
+class TokyoPicker {
+    readonly string = new FormControl<string | null>('2026-12-09T09:36:33-05:00');
+}
+
+@Component({
+    imports: [NgxIsoStringAdapter, TokyoPicker],
+    template: `
+        <div [ngxIsoStringAdapter]="{ timeZone: 'America/New_York' }">
+            <app-tokyo-picker />
+        </div>
+    `
+})
+class ProviderInsideTheDirective {}
+
 describe('the kind of the new values of the adapter of the ISO 8601 strings', () => {
     let fixture: ComponentFixture<KindPicker>;
     let component: KindPicker;
@@ -303,6 +326,12 @@ describe('the adapter directives', () => {
 
     it('should tell that the input and its picker are not in the same element', async () => {
         await expect(create(PickerOutside)).rejects.toThrow(/different date adapters/);
+    });
+
+    it('should take the options of a provider inside the element over the ones of the directive', async () => {
+        const fixture = await create(ProviderInsideTheDirective);
+
+        expect(text(fixture, 'input')).toBe('12/9/2026, 11:36 PM');
     });
 
     it('should give the native and the Unix timestamp adapters as well', async () => {

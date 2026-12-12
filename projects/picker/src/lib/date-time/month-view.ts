@@ -23,18 +23,16 @@ import {
     NgxSelectMode
 } from './date-time-base';
 import { NGX_DATE_TIME_OPTIONS } from './options';
+import { injectDateTimeCalendar } from './calendars/provide-calendar';
 import {
     addDays,
-    addMonths,
-    addYears,
-    createFields,
     differenceInDays,
     getDayOfWeek,
-    getDaysInMonth,
     isSameDay,
-    NgxDateTimeFields
+    NgxDateTimeFields,
+    withTimeOf
 } from '../utils/date-fields';
-import { getFirstDayOfWeek, getMinimalDaysInFirstWeek, getWeekNumber, localeDigits } from '../utils/date-utils';
+import { getFirstDayOfWeek, getMinimalDaysInFirstWeek, getWeekNumber, localeDigits } from '../utils/locale-utils';
 
 const DAYS_PER_WEEK = 7;
 const WEEKS_PER_VIEW = 6;
@@ -51,6 +49,7 @@ const WEEKS_PER_VIEW = 6;
 })
 export class NgxMonthView {
     private readonly options = inject(NGX_DATE_TIME_OPTIONS);
+    private readonly dateTimeCalendar = injectDateTimeCalendar();
     /** The direction of the page: right to left, the left and right arrows swap */
     private readonly dir = inject(Directionality, { optional: true });
     private readonly dateTimeAdapter = injectDateTimeAdapter();
@@ -62,6 +61,11 @@ export class NgxMonthView {
 
     /** Whether to show calendar weeks in the calendar. Global option. */
     readonly showCalendarWeeks = input(this.options.showCalendarWeeks, { transform: booleanAttribute });
+
+    /** Whether the view shows the week numbers: the calendar may have none, see supportsWeekNumbers() */
+    protected readonly showsWeekNumbers = computed(
+        () => this.showCalendarWeeks() && this.dateTimeCalendar.supportsWeekNumbers()
+    );
 
     /** The first day of a week: Sunday 0 - Saturday 6, null takes it from the locale. Global option. */
     readonly firstDayOfWeek = input<number | null, unknown>(this.options.firstDayOfWeek, {
@@ -136,27 +140,25 @@ export class NgxMonthView {
     private readonly minimalDaysInFirstWeek = computed(() => getMinimalDaysInFirstWeek(this.locale()));
 
     /** The first date of the month the view shows, it changes with the month only */
-    private readonly firstDateOfMonth = computed(
-        () => {
-            const moment = this.pickerMoment();
-            return createFields(moment.year, moment.month, 1);
-        },
-        { equal: isSameDay }
-    );
+    private readonly firstDateOfMonth = computed(() => this.dateTimeCalendar.startOfMonth(this.pickerMoment()), {
+        equal: isSameDay
+    });
 
     /** The cells of the month and what goes with them */
     private readonly calendar = computed(() => {
         // The labels of the cells follow the locale
         this.locale();
         const firstDateOfMonth = this.firstDateOfMonth();
-        const daysInMonth = getDaysInMonth(firstDateOfMonth.year, firstDateOfMonth.month);
+        const { year, month } = this.dateTimeCalendar.toCalendarDate(firstDateOfMonth);
+        const daysInMonth = this.dateTimeCalendar.getDaysInMonth(year, month);
         const weekStart = this.weekStart();
-        const minimalDays = this.showCalendarWeeks() ? this.minimalDaysInFirstWeek() : null;
+        const minimalDays = this.showsWeekNumbers() ? this.minimalDaysInFirstWeek() : null;
         const dateNames = this.dateNames();
         const now = currentFields(this.dateTimeAdapter);
 
         // The days of the previous month that the first row starts with
         const firstRowOffset = (getDayOfWeek(firstDateOfMonth) - weekStart + DAYS_PER_WEEK) % DAYS_PER_WEEK;
+        const daysInPreviousMonth = this.dateTimeCalendar.toCalendarDate(addDays(firstDateOfMonth, -1)).date;
         let todayDate: number | null = null;
         const weekNumbers: number[] = [];
         const days: NgxCalendarCell[][] = [];
@@ -171,11 +173,12 @@ export class NgxMonthView {
                     // The row is the week of its first day, numbered by the rule of the locale
                     weekNumbers.push(getWeekNumber(date.year, date.month, date.date, weekStart, minimalDays));
                 }
+                const dayOfMonth = day < 1 ? daysInPreviousMonth + day : day > daysInMonth ? day - daysInMonth : day;
                 week.push(this.createDateCell(
                     date,
                     day,
                     day < 1 || day > daysInMonth,
-                    dateNames,
+                    dateNames[dayOfMonth - 1],
                     (weekStart + j) % DAYS_PER_WEEK
                 ));
                 if (isSameDay(now, date)) {
@@ -185,7 +188,7 @@ export class NgxMonthView {
             days.push(week);
         }
 
-        return { days, todayDate, weekNumbers, firstRowOffset };
+        return { days, todayDate, weekNumbers, firstRowOffset, daysInMonth };
     });
 
     protected readonly days = computed(() => this.calendar().days);
@@ -202,7 +205,9 @@ export class NgxMonthView {
         return this.weekNumbers().map(week => digits.format(week));
     });
 
-    protected readonly activeCell = computed(() => this.pickerMoment().date + this.calendar().firstRowOffset - 1);
+    protected readonly activeCell = computed(
+        () => differenceInDays(this.pickerMoment(), this.firstDateOfMonth()) + this.calendar().firstRowOffset
+    );
 
     /** The days of the month of the selected dates: one in the single mode, 'from' and 'to' in the range modes */
     protected readonly selectedDates = computed<(number | null)[]>(() => {
@@ -250,17 +255,17 @@ export class NgxMonthView {
                 next = addDays(moment, 7);
                 break;
             case 'Home':
-                next = { ...moment, date: 1 };
+                next = withTimeOf(this.firstDateOfMonth(), moment);
                 break;
             case 'End':
-                next = { ...moment, date: getDaysInMonth(moment.year, moment.month) };
+                next = withTimeOf(addDays(this.firstDateOfMonth(), this.calendar().daysInMonth - 1), moment);
                 break;
             // A month, with Alt a year
             case 'PageUp':
-                next = event.altKey ? addYears(moment, -1) : addMonths(moment, -1);
+                next = this.dateTimeCalendar[event.altKey ? 'addYears' : 'addMonths'](moment, -1);
                 break;
             case 'PageDown':
-                next = event.altKey ? addYears(moment, 1) : addMonths(moment, 1);
+                next = this.dateTimeCalendar[event.altKey ? 'addYears' : 'addMonths'](moment, 1);
                 break;
             case 'Enter':
             case ' ':
@@ -280,20 +285,20 @@ export class NgxMonthView {
     /**
      * @param day the day of the month of the date: below 1 or above the days of the month for another month
      * @param out whether the date is of another month
-     * @param dateNames the names of the days of the month, in the digits of the locale
+     * @param dateName the day of its month that the date is, in the digits of the locale
      * @param dayOfWeek the day of the week of the date: 0 is Sunday
      */
     private createDateCell(
         date: NgxDateTimeFields,
         day: number,
         out: boolean,
-        dateNames: string[],
+        dateName: string,
         dayOfWeek: number
     ): NgxCalendarCell {
         return new NgxCalendarCell(
             day,
-            dateNames[date.date - 1],
-            this.dateTimeAdapter.format(date, this.dateTimeFormats.dateA11yLabel),
+            dateName,
+            this.dateTimeAdapter.format(date, this.dateTimeFormats.dateA11yLabel, this.dateTimeCalendar),
             isDateSelectable(date, this.dateFilter(), this.minDate(), this.maxDate()),
             out,
             'ngx-dt-day-' + dayOfWeek

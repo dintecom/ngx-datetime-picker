@@ -1,6 +1,7 @@
 import { inject, InjectionToken, LOCALE_ID } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
 import { NgxDateTimeFields } from '../../utils/date-fields';
+import type { DateTimeCalendar } from '../calendars/date-time-calendar';
 
 /** The locale of the dates of the picker, the LOCALE_ID of the application by default. */
 export const NGX_DATE_TIME_LOCALE = new InjectionToken<string>('NGX_DATE_TIME_LOCALE', {
@@ -67,8 +68,11 @@ export abstract class DateTimeAdapter<T> {
         return this.locale;
     }
 
-    /** The date and time as text in the display format */
-    abstract format(date: NgxDateTimeFields, displayFormat: unknown): string;
+    /**
+     * The date and time as text in the display format
+     * @param calendar The calendar of the picker, see supportsCalendar(). The Gregorian one when not given.
+     */
+    abstract format(date: NgxDateTimeFields, displayFormat: unknown, calendar?: DateTimeCalendar): string;
 
     /**
      * Reads the text typed into an input. The text must be in the display format, the one the picker shows
@@ -76,27 +80,51 @@ export abstract class DateTimeAdapter<T> {
      * A field that the format lacks and that is smaller than the typed ones starts its period:
      * 9/2026 is September 1, 00:00. A larger one comes from the base: a typed time keeps the date of the base.
      * @param base The date and time the text replaces, or the current ones
+     * @param calendar The calendar of the picker, the text is in it. The Gregorian one when not given.
      */
-    abstract parse(text: string, displayFormat: unknown, base: NgxDateTimeFields): NgxDateTimeFields | null;
+    abstract parse(
+        text: string,
+        displayFormat: unknown,
+        base: NgxDateTimeFields,
+        calendar?: DateTimeCalendar
+    ): NgxDateTimeFields | null;
 
     /**
      * The first and the last year that the display format writes and parse() reads back, null when it takes
      * any year. The picker gives no date out of them, min and max only narrow them: a date that the input
      * cannot show and read is no value of it.
+     * @param calendar The calendar of the picker: the years are the ones of the calendar
      */
-    abstract getYearRange(displayFormat: unknown): [number, number] | null;
+    abstract getYearRange(displayFormat: unknown, calendar?: DateTimeCalendar): [number, number] | null;
 
-    /** The name of the year: 2026, 2026年 in ja */
-    abstract getYearName(year: number): string;
+    /**
+     * The name of the year: 2026, 2026年 in ja
+     * @param calendar The calendar of the picker: the year is one of the calendar
+     */
+    abstract getYearName(year: number, calendar?: DateTimeCalendar): string;
 
-    /** The names of the months, from January */
-    abstract getMonthNames(style: 'long' | 'short' | 'narrow'): string[];
+    /**
+     * The names of the months of the year, from the first one: calendar.getMonthsInYear(year) of them,
+     * the 12 Gregorian ones without a calendar
+     * @param year The year of the calendar: a year of the Hebrew calendar has 12 or 13 months
+     * @param calendar The calendar of the picker
+     */
+    abstract getMonthNames(style: 'long' | 'short' | 'narrow', year?: number, calendar?: DateTimeCalendar): string[];
 
     /** The names of the days of the week, from Sunday */
     abstract getDayOfWeekNames(style: 'long' | 'short' | 'narrow'): string[];
 
     /** The names of the days of the month, from 1 to 31: the month view shows the days by them */
     abstract getDateNames(): string[];
+
+    /**
+     * Whether the adapter writes and reads the texts in the calendar: the Gregorian one by default;
+     * in another one, the Gregorian texts. The pickers warn in the development mode about a calendar
+     * that their adapter does not support.
+     */
+    supportsCalendar(calendar: DateTimeCalendar): boolean {
+        return calendar.id === 'gregory';
+    }
 
     /**
      * The display format of an input whose picker has a timer: with the seconds when the timer shows them,

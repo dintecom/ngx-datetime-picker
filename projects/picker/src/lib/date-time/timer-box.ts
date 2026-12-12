@@ -15,7 +15,7 @@ import { of, Subject, timer } from 'rxjs';
 import { debounce } from 'rxjs/operators';
 import { DateTimeAdapter } from './adapters/date-time-adapter';
 import { adapterLocale, hourOfDay, numberInput } from './date-time-base';
-import { localeDigits } from '../utils/date-utils';
+import { localeDigits } from '../utils/locale-utils';
 import { NGX_DATE_TIME_OPTIONS } from './options';
 
 /** A box of the timer: the hours, the minutes or the seconds with the arrows to step them */

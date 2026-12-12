@@ -36,6 +36,17 @@ export {
 export type { NgxIsoStringAdapterOptions } from './lib/date-time/adapters/iso-string/iso-string-adapter';
 export { NgxIsoStringAdapter } from './lib/date-time/adapters/iso-string/iso-string-adapter-directive';
 
+// Calendars
+export { DateTimeCalendar } from './lib/date-time/calendars/date-time-calendar';
+export type { NgxCalendarDate } from './lib/date-time/calendars/date-time-calendar';
+export { provideNgxCalendar } from './lib/date-time/calendars/provide-calendar';
+export { GregorianCalendar } from './lib/date-time/calendars/gregorian/gregorian-calendar';
+export { NgxGregorianCalendar } from './lib/date-time/calendars/gregorian/gregorian-calendar-directive';
+export { provideNgxGregorianCalendar } from './lib/date-time/calendars/gregorian/provide-gregorian-calendar';
+export { IntlCalendar } from './lib/date-time/calendars/intl/intl-calendar';
+export { NgxIntlCalendar } from './lib/date-time/calendars/intl/intl-calendar-directive';
+export { provideNgxIntlCalendar } from './lib/date-time/calendars/intl/provide-intl-calendar';
+
 // Labels
 export { NgxDateTimeIntl, NGX_DATE_TIME_DEFAULT_LABELS } from './lib/date-time/date-time-intl';
 export type { NgxDateTimeLabels } from './lib/date-time/date-time-intl';

@@ -258,8 +258,10 @@ and the timer follows it when `hour12Timer` is not set.
 A disabled `ngx-date-time-inline` disables its buttons, the inputs of its timer and its days: it takes no clicks,
 keys or focus. Before, its calendar and timer still moved, only the value stayed.
 
-The native adapters write the dates in the Gregorian calendar, the one of the calendar of the picker: `۲۰۲۶/۲/۱۳`
+The native adapters write the dates in the calendar of the picker, the Gregorian one by default: `۲۰۲۶/۲/۱۳`
 in `fa`. Before, `fa` and `th` showed the Persian and the Buddhist calendars over a Gregorian one.
+Another calendar is given by the `ngxIntlCalendar` directive or `provideNgxIntlCalendar()`, see
+[Calendars](README.md#calendars).
 
 The days and the years of the calendar, the week numbers and the timer are written in the digits of the locale,
 as the input: `١٣` in `ar-EG`. The timer takes them typed, as the Latin ones. Before, they were Latin.
@@ -324,6 +326,9 @@ and writes `format()`, `parse()`, `getYearRange()` and the names as well.
 `getYearRange(displayFormat)` is new: the years that a format shows and reads back, see [Typed text](#typed-text).
 `getTimerFormat()` and `getFormatHour12()` are new and optional: the seconds and the clock of the timer in a format
 of the adapter, see [Another date library](README.md#another-date-library).
+The methods of the texts take the calendar of the picker as their last, optional parameter: `format()`, `parse()`,
+`getYearRange()`, `getYearName()` and `getMonthNames()`, which takes the year too. `supportsCalendar()` is new
+and optional: an adapter of your own supports the Gregorian calendar only, as before. See [Calendars](README.md#calendars).
 
 `NativeDateAdapter` and `UnixTimestampAdapter` have the same methods: an application that calls them,
 as `adapter.addCalendarDays()`, counts with its date library instead.

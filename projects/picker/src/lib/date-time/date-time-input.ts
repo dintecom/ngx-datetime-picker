@@ -37,7 +37,7 @@ import {
     selectModeInput
 } from './date-time-base';
 import { NGX_DATE_TIME_OPTIONS } from './options';
-import { compareFields, createFields, isSameFields, NgxDateTimeFields, toIsoString } from '../utils/date-fields';
+import { addSeconds, compareFields, isSameFields, NgxDateTimeFields, toIsoString } from '../utils/date-fields';
 
 /** The event of the dateTimeChange and dateTimeInput outputs of input[ngxDateTime] */
 export interface NgxDateTimeInputEvent<T> {
@@ -143,9 +143,11 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
      */
     private readonly formatRange = computed<[NgxDateTimeFields | null, NgxDateTimeFields | null]>(() => {
         this.locale();
-        const years = this.dateTimeAdapter.getYearRange(this.ngxDateTime().formatString());
+        const picker = this.ngxDateTime();
+        const calendar = picker.dateTimeCalendar;
+        const years = this.dateTimeAdapter.getYearRange(picker.formatString(), calendar);
         return years
-            ? [createFields(years[0], 0, 1), createFields(years[1], 11, 31, 23, 59, 59)]
+            ? [calendar.startOfYear(years[0]), addSeconds(calendar.startOfYear(years[1] + 1), -1)]
             : [null, null];
     });
 
@@ -288,9 +290,11 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
             }
         });
 
-        // The text follows the format: the type of the picker, its seconds and the locale
+        // The text follows the format and the calendar of the picker: its type, its seconds, the locale
         effect(() => {
-            this.ngxDateTime().formatString();
+            const picker = this.ngxDateTime();
+            picker.formatString();
+            void picker.dateTimeCalendar.id;
             this.locale();
             untracked(() => this.formatNativeInputValue());
         });
@@ -412,9 +416,10 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     /** Writes the value as text into the input element */
     private formatNativeInputValue(): void {
         const adapter = this.dateTimeAdapter;
-        const formatString = this.ngxDateTime().formatString();
+        const picker = this.ngxDateTime();
+        const formatString = picker.formatString();
         const format = (date: T | null) =>
-            date === null ? '' : adapter.format(adapter.toFields(date), formatString);
+            date === null ? '' : adapter.format(adapter.toFields(date), formatString, picker.dateTimeCalendar);
         const [from, to] = this.rangeEnds().map(format);
         const text = {
             single: format(this._value()),
@@ -467,7 +472,8 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
         const adapter = this.dateTimeAdapter;
         const base = current === null ? currentFields(adapter) : adapter.toFields(current);
-        const fields = adapter.parse(text, this.ngxDateTime().formatString(), base);
+        const picker = this.ngxDateTime();
+        const fields = adapter.parse(text, picker.formatString(), base, picker.dateTimeCalendar);
         return fields ? { date: dateOfFields(adapter, fields, current), valid: true } : { date: null, valid: false };
     }
 

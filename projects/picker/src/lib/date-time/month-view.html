@@ -1,4 +1,4 @@
-@if (showCalendarWeeks()) {
+@if (showsWeekNumbers()) {
     <ul class="week-number">
         @for (week of weekNumberNames(); track $index) {
             <li>
@@ -11,7 +11,7 @@
     class="ngx-dt-calendar-table ngx-dt-calendar-month-table"
     role="grid"
     [attr.aria-labelledby]="labelId()"
-    [class.ngx-calendar-weeks]="showCalendarWeeks()"
+    [class.ngx-calendar-weeks]="showsWeekNumbers()"
     [class.ngx-dt-calendar-only-current-month]="hideOtherMonths()"
 >
     <thead class="ngx-dt-calendar-header">
@@ -29,7 +29,7 @@
         <tr>
             <th
                 class="ngx-dt-calendar-table-divider"
-                [class.ngx-calendar-weeks]="showCalendarWeeks()"
+                [class.ngx-calendar-weeks]="showsWeekNumbers()"
                 aria-hidden="true"
                 colspan="7"
             ></th>

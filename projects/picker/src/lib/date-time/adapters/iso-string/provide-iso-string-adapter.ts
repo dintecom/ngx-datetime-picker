@@ -1,7 +1,8 @@
-import { Provider } from '@angular/core';
+import { inject, Provider } from '@angular/core';
 import {
     IsoStringAdapter,
     NGX_ISO_STRING_ADAPTER_OPTIONS,
+    NGX_ISO_STRING_ADAPTER_OPTIONS_SOURCE,
     NgxIsoStringAdapterOptions
 } from './iso-string-adapter';
 import { NgxIntlFormats } from '../intl-format';
@@ -31,5 +32,13 @@ export function provideNgxIsoStringAdapter(
     if (options) {
         providers.push({ provide: NGX_ISO_STRING_ADAPTER_OPTIONS, useValue: options });
     }
+    // The options of this level, not the ones of an ngxIsoStringAdapter directive around it
+    providers.push({
+        provide: NGX_ISO_STRING_ADAPTER_OPTIONS_SOURCE,
+        useFactory: () => {
+            const current = inject(NGX_ISO_STRING_ADAPTER_OPTIONS, { optional: true }) ?? {};
+            return () => current;
+        }
+    });
     return providers;
 }

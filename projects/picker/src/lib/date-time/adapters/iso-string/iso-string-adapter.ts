@@ -4,6 +4,7 @@ import {
     createFields,
     isRealDate,
     isSameFields,
+    MILLISECONDS_IN_DAY,
     NgxDateTimeFields,
     toIsoString,
     toUtcTime,
@@ -36,7 +37,8 @@ export const NGX_ISO_STRING_ADAPTER_OPTIONS = new InjectionToken<NgxIsoStringAda
 );
 
 /**
- * The current options of the adapter: the ngxIsoStringAdapter directive gives the ones of its input.
+ * The current options of the adapter: the ngxIsoStringAdapter directive gives the ones of its input,
+ * provideNgxIsoStringAdapter() the ones of its level.
  * @docs-private
  */
 export const NGX_ISO_STRING_ADAPTER_OPTIONS_SOURCE = new InjectionToken<() => NgxIsoStringAdapterOptions>(
@@ -66,7 +68,6 @@ const TIME_REGEX = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/;
 const DATE_TIME_REGEX = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/;
 
 const MILLISECONDS_IN_MINUTE = 60_000;
-const MILLISECONDS_IN_DAY = 86_400_000;
 
 /** The form of the strings of each kind of a new value */
 const KIND_FORMS: Record<NonNullable<NgxIsoStringAdapterOptions['kind']>, IsoStringForm> = {
@@ -133,7 +134,7 @@ function formatOffset(offset: number): string {
  */
 @Injectable()
 export class IsoStringAdapter extends IntlDateTimeAdapter<string> {
-    /** The current options: the ngxIsoStringAdapter directive gives the ones of its input */
+    /** The current options: the ones of the ngxIsoStringAdapter directive or of provideNgxIsoStringAdapter() */
     private readonly options: () => NgxIsoStringAdapterOptions =
         inject(NGX_ISO_STRING_ADAPTER_OPTIONS_SOURCE, { optional: true }) ??
         (options => () => options)(inject(NGX_ISO_STRING_ADAPTER_OPTIONS, { optional: true }) ?? {});
