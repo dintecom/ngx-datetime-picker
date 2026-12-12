@@ -61,13 +61,19 @@ export class NgxHourInput implements ControlValueAccessor {
 
     protected readonly isPM = computed(() => (this.value() ?? 0) >= 12);
 
-    protected readonly hour12ButtonLabel = computed(() => {
+    /** The names of AM and PM: the labels, or the day periods of the locale. The button is as wide as the longer one */
+    protected readonly hour12Labels = computed(() => {
         const labels = this.pickerIntl.labels();
-        const isPM = this.isPM();
-        return (
-            (isPM ? labels.hour12PMLabel : labels.hour12AMLabel) ??
-            getDayPeriodName(this.locale(), isPM)
-        );
+        const locale = this.locale();
+        return {
+            am: labels.hour12AMLabel ?? getDayPeriodName(locale, false),
+            pm: labels.hour12PMLabel ?? getDayPeriodName(locale, true),
+        };
+    });
+
+    protected readonly hour12ButtonLabel = computed(() => {
+        const { am, pm } = this.hour12Labels();
+        return this.isPM() ? pm : am;
     });
 
     /** The value the box shows: the hour of the 12-hour clock in the hour12Timer mode */

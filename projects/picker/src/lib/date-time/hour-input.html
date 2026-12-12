@@ -22,8 +22,13 @@
             (click)="setMeridiem()"
             [disabled]="disabled()"
         >
-            <span class="ngx-dt-control-button-content" tabindex="-1">
-                {{ hour12ButtonLabel() }}
+            <span
+                class="ngx-dt-control-button-content"
+                tabindex="-1"
+                [attr.data-am]="hour12Labels().am"
+                [attr.data-pm]="hour12Labels().pm"
+            >
+                <span class="ngx-dt-control-button-label">{{ hour12ButtonLabel() }}</span>
             </span>
         </button>
     </div>

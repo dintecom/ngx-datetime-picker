@@ -1,5 +1,10 @@
 @for (row of rows(); track $index; let rowIndex = $index) {
     <tr role="row">
+        @if (rowHeaders(); as headers) {
+            <th class="ngx-dt-calendar-row-header" scope="row">
+                <span class="ngx-dt-calendar-row-header-content">{{ headers[rowIndex] }}</span>
+            </th>
+        }
         @for (item of row; track $index; let colIndex = $index) {
             @let active = isActiveCell(rowIndex, colIndex);
             @let selected = isSelected(item.value);

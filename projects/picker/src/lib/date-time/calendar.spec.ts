@@ -360,8 +360,9 @@ describe('NgxCalendar', () => {
         it('should show calendar weeks classes only when attribute showCalendarWeeks in true', () => {
             expect(calendarInstance.showCalendarWeeks()).toBe(false);
 
-            let weekNumberElement =
-                fixture.debugElement.nativeElement.querySelector('.week-number');
+            let weekNumberElement = fixture.debugElement.nativeElement.querySelector(
+                '.ngx-dt-calendar-row-header',
+            );
             let ngxCalendarWeeksElement =
                 fixture.debugElement.nativeElement.querySelector('.ngx-calendar-weeks');
             expect(weekNumberElement).toBeNull();
@@ -372,7 +373,9 @@ describe('NgxCalendar', () => {
 
             expect(calendarInstance.showCalendarWeeks()).toBe(true);
 
-            weekNumberElement = fixture.debugElement.nativeElement.querySelector('.week-number');
+            weekNumberElement = fixture.debugElement.nativeElement.querySelector(
+                '.ngx-dt-calendar-row-header',
+            );
             ngxCalendarWeeksElement =
                 fixture.debugElement.nativeElement.querySelector('.ngx-calendar-weeks');
             expect(weekNumberElement).toBeTruthy();

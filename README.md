@@ -634,18 +634,18 @@ The default of an input marked **global** comes from the [global options](#globa
 
 ## Properties for `input[ngxDateTime]`
 
-| Name                | Type                                      | Default         | Description                                                                                                                                                       |
-| :------------------ | :---------------------------------------- | :-------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ngxDateTime`       | `NgxDateTime<T>`                          | required        | The picker of the input.                                                                                                                                          |
-| `ngxDateTimeFilter` | `(date: T \| null) => boolean`            | `null`          | Whether a date can be selected.                                                                                                                                   |
-| `disabled`          | boolean                                   | `false`         | Whether the input is disabled. A form control disables it too, `isDisabled()` gives the state.                                                                    |
-| `min`               | `<T>`                                     | `null`          | The minimum valid date time. It only narrows the years that the format takes, `minDate()` gives the one in use.                                                   |
-| `max`               | `<T>`                                     | `null`          | The maximum valid date time. It only narrows the years that the format takes, `maxDate()` gives the one in use.                                                   |
-| `selectMode`        | `single`, `range`, `rangeFrom`, `rangeTo` | `single`        | `single`: one value; `range`: a range of dates; `rangeFrom`: the input shows and the picker selects the 'from' of a range only; `rangeTo`: the same for the 'to'. |
-| `rangeSeparator`    | string                                    | `-`, **global** | The text between the 'from' and the 'to' in the input, in the range modes.                                                                                        |
-| `required`          | boolean                                   | `false`         | Range modes: both ends are required.                                                                                                                              |
-| `value`             | T/null                                    | not set         | The value of the single mode, without a form. `currentValue()` gives the value in use.                                                                            |
-| `values`            | (T/null)[]                                | not set         | The 'from' and the 'to' of the range modes, without a form. `currentValues()` gives the values in use.                                                            |
+| Name                | Type                                      | Default         | Description                                                                                                                                                                                                                                              |
+| :------------------ | :---------------------------------------- | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ngxDateTime`       | `NgxDateTime<T>`                          | required        | The picker of the input.                                                                                                                                                                                                                                 |
+| `ngxDateTimeFilter` | `(date: T \| null) => boolean`            | `null`          | Whether a date can be selected.                                                                                                                                                                                                                          |
+| `disabled`          | boolean                                   | `false`         | Whether the input is disabled. A form control disables it too, `isDisabled()` gives the state.                                                                                                                                                           |
+| `min`               | `<T>`                                     | `null`          | The minimum valid date time. It only narrows the years that the format takes, `minDate()` gives the one in use.                                                                                                                                          |
+| `max`               | `<T>`                                     | `null`          | The maximum valid date time. It only narrows the years that the format takes, `maxDate()` gives the one in use.                                                                                                                                          |
+| `selectMode`        | `single`, `range`, `rangeFrom`, `rangeTo` | `single`        | `single`: one value; `range`: a range of dates; `rangeFrom`: the input shows and the picker selects the 'from' of a range only; `rangeTo`: the same for the 'to'. A `rangeFrom` and a `rangeTo` input on one form control are the two ends of one range. |
+| `rangeSeparator`    | string                                    | `-`, **global** | The text between the 'from' and the 'to' in the input, in the range modes.                                                                                                                                                                               |
+| `required`          | boolean                                   | `false`         | Range modes: both ends are required.                                                                                                                                                                                                                     |
+| `value`             | T/null                                    | not set         | The value of the single mode, without a form. `currentValue()` gives the value in use.                                                                                                                                                                   |
+| `values`            | (T/null)[]                                | not set         | The 'from' and the 'to' of the range modes, without a form. `currentValues()` gives the values in use.                                                                                                                                                   |
 
 ## Events for `input[ngxDateTime]`
 
@@ -785,8 +785,10 @@ The picker does not read `MAT_DIALOG_DEFAULT_OPTIONS`, the defaults of the dialo
 Escape and a backdrop click play the leave animation of the picker before the dialog closes, navigation closes it at once.
 A `closePredicate` of the config is kept: the picker asks it before it closes the dialog on Escape and a backdrop click.
 
-The calendar of the dialog is `--ngx-dt-dialog-width` wide, `58vh` in the landscape orientation and `80vw`
-in the portrait one, between 250px and 750px.
+The dialog is as large as the popup: its calendar is `--ngx-dt-dialog-width` wide, `18.5em`. On a phone,
+the `Handset` breakpoints of the CDK (below 600px in the portrait orientation, below 960px in the landscape one),
+it takes the whole screen, its calendar is up to `25em` wide in the middle. What does not fit in the height of
+the screen scrolls inside the dialog, the Cancel and Set buttons stay at its bottom.
 
 ## Localization and DateTime Format
 
@@ -935,7 +937,9 @@ npm run build:lib  # the package, in dist/picker
 npm run build:css  # its styles, after build:lib
 ```
 
-The demo is the application in `src`: a file in `src/app/demos` for each tab.
+The demo is the application in `src`: a file in `src/app/demos` for each tab. The tabs are the routes
+of `src/app/app.routes.ts`, Basic Usage is the root. `npm run build` prerenders the page of each tab,
+a static site in `dist/date-time-picker-app/browser`.
 
 ## License
 

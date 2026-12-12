@@ -515,6 +515,25 @@ describe('NgxTimer', () => {
             expect(meridiem()).toBe('p.m.');
         });
 
+        it('should give the AM/PM button both names, so that it is as wide as the longer one', () => {
+            testComponent.hour12Timer.set(true);
+            fixture.detectChanges();
+            const content = () =>
+                timerElement.querySelector<HTMLElement>(
+                    'button.ngx-dt-timer-hour12-box .ngx-dt-control-button-content',
+                )!;
+            expect(content().dataset).toEqual(expect.objectContaining({ am: 'AM', pm: 'PM' }));
+
+            TestBed.inject(NgxDateTimeIntl).labels.update(labels => ({
+                ...labels,
+                hour12AMLabel: 'a.m.',
+            }));
+            fixture.detectChanges();
+            expect(content().dataset).toEqual(expect.objectContaining({ am: 'a.m.', pm: 'PM' }));
+            // The names are in the styles only: the button reads the one of the time
+            expect(content().textContent.trim()).toBe('PM');
+        });
+
         it('should take the clock of the locale when hour12Timer is null', () => {
             testComponent.hour12Timer.set(null);
             fixture.detectChanges();

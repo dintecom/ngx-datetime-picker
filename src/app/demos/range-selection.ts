@@ -34,26 +34,28 @@ const CODE = {
         <!-- 'dateTime' is the default -->
         <ngx-date-time #picker pickerType="dateTime" />
     `,
-    rangeFrom: html`
-        <!-- The picker sets the 'from' of the range, the 'to' stays -->
-        <input
-            [ngxDateTime]="picker"
-            [ngxDateTimeTrigger]="picker"
-            selectMode="rangeFrom"
-            [formControl]="range"
-        />
-        <ngx-date-time #picker pickerType="date" />
-    `,
-    rangeTo: html`
-        <!-- The picker sets the 'to' of the range, the 'from' stays -->
-        <input
-            [ngxDateTime]="picker"
-            [ngxDateTimeTrigger]="picker"
-            selectMode="rangeTo"
-            [formControl]="range"
-        />
-        <ngx-date-time #picker pickerType="date" />
-    `,
+    rangeFromTo: [
+        html`
+            <!-- Two inputs of one range. The first picker sets the 'from', the 'to' stays -->
+            <input
+                [ngxDateTime]="fromPicker"
+                [ngxDateTimeTrigger]="fromPicker"
+                selectMode="rangeFrom"
+                [formControl]="range"
+            />
+            <ngx-date-time #fromPicker pickerType="date" />
+
+            <!-- The second picker sets the 'to', the 'from' stays -->
+            <input
+                [ngxDateTime]="toPicker"
+                [ngxDateTimeTrigger]="toPicker"
+                selectMode="rangeTo"
+                [formControl]="range"
+            />
+            <ngx-date-time #toPicker pickerType="date" />
+        `,
+        ts`readonly range = new FormControl<(Date | null)[]>([], { nonNullable: true }); // [from, to]`,
+    ],
     prefilledRange: [
         html`
             <input
@@ -164,49 +166,58 @@ readonly range = new FormControl<(Date | null)[]>(
             </section>
 
             <section class="demo-section">
-                <h3>➡️ Range From (Start Date Only)</h3>
-                <div class="input-group">
-                    <label for="range-from">Select start date:</label>
-                    <input
-                        id="range-from"
-                        [formControl]="rangeFromControl"
-                        selectMode="rangeFrom"
-                        [ngxDateTime]="dt3"
-                        [ngxDateTimeTrigger]="dt3"
-                        placeholder="Choose start date"
-                    />
-                    <ngx-date-time #dt3 pickerType="date" />
-                    @if (rangeFrom()[0]) {
-                        <div class="selected-value">
-                            <strong>Start Date:</strong>
-                            {{ rangeFrom()[0] | date: 'fullDate' }}
-                        </div>
-                    }
+                <h3>↔️ Range From and To (Two Inputs)</h3>
+                <p class="hint">
+                    The start and the end of one range in two inputs: each picker shows the whole
+                    range and sets its own end
+                </p>
+                <div class="range-inputs">
+                    <div class="input-group">
+                        <label for="range-from">Start date:</label>
+                        <input
+                            id="range-from"
+                            [formControl]="rangeFromToControl"
+                            selectMode="rangeFrom"
+                            [ngxDateTime]="dt3"
+                            [ngxDateTimeTrigger]="dt3"
+                            placeholder="Choose start date"
+                        />
+                        <ngx-date-time #dt3 pickerType="date" />
+                    </div>
+                    <div class="input-group">
+                        <label for="range-to">End date:</label>
+                        <input
+                            id="range-to"
+                            [formControl]="rangeFromToControl"
+                            selectMode="rangeTo"
+                            [ngxDateTime]="dt4"
+                            [ngxDateTimeTrigger]="dt4"
+                            placeholder="Choose end date"
+                        />
+                        <ngx-date-time #dt4 pickerType="date" />
+                    </div>
                 </div>
-                <app-code [code]="code.rangeFrom" />
-            </section>
-
-            <section class="demo-section">
-                <h3>⬅️ Range To (End Date Only)</h3>
-                <div class="input-group">
-                    <label for="range-to">Select end date:</label>
-                    <input
-                        id="range-to"
-                        [formControl]="rangeToControl"
-                        selectMode="rangeTo"
-                        [ngxDateTime]="dt4"
-                        [ngxDateTimeTrigger]="dt4"
-                        placeholder="Choose end date"
-                    />
-                    <ngx-date-time #dt4 pickerType="date" />
-                    @if (rangeTo()[1]) {
-                        <div class="selected-value">
-                            <strong>End Date:</strong>
-                            {{ rangeTo()[1] | date: 'fullDate' }}
+                @let start = rangeFromTo()[0];
+                @let end = rangeFromTo()[1];
+                @if (start || end) {
+                    <div class="selected-value">
+                        <div>
+                            <strong>From:</strong>
+                            {{ start ? (start | date: 'fullDate') : '—' }}
                         </div>
-                    }
-                </div>
-                <app-code [code]="code.rangeTo" />
+                        <div>
+                            <strong>To:</strong>
+                            {{ end ? (end | date: 'fullDate') : '—' }}
+                        </div>
+                        @if (start && end) {
+                            <div class="range-info">
+                                Duration:
+                                <strong>{{ calculateDays(start, end) }} days</strong>
+                            </div>
+                        }
+                    </div>
+                }
+                <app-code [code]="code.rangeFromTo" />
             </section>
 
             <section class="demo-section">
@@ -307,6 +318,13 @@ readonly range = new FormControl<(Date | null)[]>(
             color: #2e7d32;
         }
 
+        /* The start and the end side by side, one under the other on a narrow screen */
+        .range-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+            gap: 1rem;
+        }
+
         .range-info {
             margin-top: 0.5rem;
             padding-top: 0.5rem;
@@ -325,12 +343,11 @@ export class RangeSelection {
         nonNullable: true,
     });
     protected readonly dateTimeRange = controlValue(this.dateTimeRangeControl);
-    protected readonly rangeFromControl = new FormControl<(Date | null)[]>([], {
+    /** One range of the two inputs: the first sets its 'from', the second its 'to' */
+    protected readonly rangeFromToControl = new FormControl<(Date | null)[]>([], {
         nonNullable: true,
     });
-    protected readonly rangeFrom = controlValue(this.rangeFromControl);
-    protected readonly rangeToControl = new FormControl<(Date | null)[]>([], { nonNullable: true });
-    protected readonly rangeTo = controlValue(this.rangeToControl);
+    protected readonly rangeFromTo = controlValue(this.rangeFromToControl);
     protected readonly startOnlyRangeControl = new FormControl<(Date | null)[]>([], {
         nonNullable: true,
     });

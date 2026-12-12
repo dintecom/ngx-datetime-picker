@@ -43,9 +43,9 @@ const WEEKS_PER_VIEW = 6;
     selector: 'ngx-date-time-month-view',
     exportAs: 'ngxMonthView',
     templateUrl: './month-view.html',
-    styleUrl: './month-view.scss',
     host: {
         class: 'ngx-dt-calendar-view',
+        '[class.ngx-calendar-weeks]': 'showsWeekNumbers()',
     },
     imports: [NgxCalendarBody],
 })

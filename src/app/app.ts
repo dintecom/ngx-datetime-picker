@@ -1,58 +1,13 @@
 import { ViewportScroller } from '@angular/common';
-import { Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { Title } from '@angular/platform-browser';
-import { Adapters } from './demos/adapters';
-import { AdvancedConfig } from './demos/advanced-config';
-import { AutoSelect } from './demos/auto-select';
-import { BasicUsage } from './demos/basic-usage';
-import { Calendars } from './demos/calendars';
-import { CustomOptions } from './demos/custom-options';
-import { EventsCallbacks } from './demos/events-callbacks';
-import { InlinePicker } from './demos/inline-picker';
-import { LazyLocaleProviders } from './demos/lazy-locale-providers';
-import { Localization } from './demos/localization';
-import { PickerModes } from './demos/picker-modes';
-import { RangeSelection } from './demos/range-selection';
-
-/** The name of the demo: the header and the title of the page show it */
-const APP_NAME = '@dintecom/ngx-datetime-picker';
-
-type DemoTab =
-    | 'basic'
-    | 'range'
-    | 'inline'
-    | 'advanced'
-    | 'events'
-    | 'modes'
-    | 'options'
-    | 'localization'
-    | 'adapters'
-    | 'calendars'
-    | 'lazy-providers'
-    | 'auto-select';
-
-interface Demo {
-    id: DemoTab;
-    label: string;
-    icon: string;
-}
+import { Component, ElementRef, inject, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
+import { APP_NAME, DEMOS } from './app.routes';
 
 @Component({
     selector: 'app-root',
-    imports: [
-        BasicUsage,
-        RangeSelection,
-        InlinePicker,
-        AdvancedConfig,
-        EventsCallbacks,
-        PickerModes,
-        CustomOptions,
-        Localization,
-        Adapters,
-        LazyLocaleProviders,
-        AutoSelect,
-        Calendars,
-    ],
+    imports: [RouterLink, RouterLinkActive, RouterOutlet],
     template: `
         <div class="app-container">
             <header class="app-header" #header>
@@ -76,62 +31,27 @@ interface Demo {
 
             <nav class="demo-nav" aria-label="Demos">
                 <div class="nav-content">
-                    @for (demo of demos; track demo.id) {
-                        <button
+                    @for (demo of demos; track demo.path) {
+                        <a
                             class="nav-item"
-                            [class.active]="currentDemo() === demo.id"
-                            [attr.aria-current]="currentDemo() === demo.id ? 'page' : null"
-                            (click)="selectDemo(demo.id)"
+                            [routerLink]="demo.path ? '/' + demo.path : '/'"
+                            routerLinkActive="active"
+                            [routerLinkActiveOptions]="{ exact: true }"
+                            ariaCurrentWhenActive="page"
+                            #link="routerLinkActive"
                         >
                             <span class="nav-icon" aria-hidden="true">{{ demo.icon }}</span>
                             <span class="nav-label">{{ demo.label }}</span>
-                            @if (currentDemo() === demo.id) {
+                            @if (link.isActive) {
                                 <span class="nav-indicator"></span>
                             }
-                        </button>
+                        </a>
                     }
                 </div>
             </nav>
 
             <main class="main-content">
-                @switch (currentDemo()) {
-                    @case ('basic') {
-                        <app-basic-usage />
-                    }
-                    @case ('range') {
-                        <app-range-selection />
-                    }
-                    @case ('inline') {
-                        <app-inline-picker />
-                    }
-                    @case ('advanced') {
-                        <app-advanced-config />
-                    }
-                    @case ('events') {
-                        <app-events-callbacks />
-                    }
-                    @case ('modes') {
-                        <app-picker-modes />
-                    }
-                    @case ('options') {
-                        <app-custom-options />
-                    }
-                    @case ('localization') {
-                        <app-localization />
-                    }
-                    @case ('adapters') {
-                        <app-adapters />
-                    }
-                    @case ('calendars') {
-                        <app-calendars />
-                    }
-                    @case ('lazy-providers') {
-                        <app-lazy-locale-providers />
-                    }
-                    @case ('auto-select') {
-                        <app-auto-select />
-                    }
-                }
+                <router-outlet />
             </main>
 
             <footer class="app-footer">
@@ -255,6 +175,7 @@ interface Demo {
                 cursor: pointer;
                 transition: all 0.3s ease;
                 color: #666;
+                text-decoration: none;
                 white-space: nowrap;
             }
 
@@ -360,43 +281,26 @@ interface Demo {
 export class App {
     private readonly viewportScroller = inject(ViewportScroller);
     private readonly header = viewChild.required<ElementRef<HTMLElement>>('header');
-    private readonly title = inject(Title);
 
     protected readonly appNameParts = APP_NAME.split('/');
 
-    protected readonly currentDemo = signal<DemoTab>('basic');
-
-    protected readonly demos: Demo[] = [
-        { id: 'basic', label: 'Basic Usage', icon: '📅' },
-        { id: 'range', label: 'Range Selection', icon: '📊' },
-        { id: 'modes', label: 'Picker Modes', icon: '🎈' },
-        { id: 'inline', label: 'Inline Picker', icon: '📌' },
-        { id: 'auto-select', label: 'Auto-Select', icon: '⚡' },
-        { id: 'advanced', label: 'Advanced Config', icon: '⚙️' },
-        { id: 'options', label: 'Month & Year', icon: '🗓️' },
-        { id: 'events', label: 'Events', icon: '📡' },
-        { id: 'localization', label: 'Localization', icon: '🌍' },
-        { id: 'lazy-providers', label: 'Locale per Component', icon: '🗺️' },
-        { id: 'adapters', label: 'Date Adapters', icon: '🔄' },
-        { id: 'calendars', label: 'Calendars', icon: '📆' },
-    ];
-
-    /** The label of the open tab */
-    private readonly currentLabel = computed(
-        () => this.demos.find(demo => demo.id === this.currentDemo())?.label,
-    );
+    protected readonly demos = DEMOS;
 
     constructor() {
-        // The title of the page names the open tab, as the page of a site would
-        effect(() => this.title.setTitle(`${this.currentLabel()} · ${APP_NAME}`));
+        // Another tab shows its demo from its start
+        inject(Router)
+            .events.pipe(
+                filter(event => event instanceof NavigationEnd),
+                takeUntilDestroyed(),
+            )
+            .subscribe(() => this.scrollToDemo());
     }
 
     /**
-     * Shows the demo of the tab from its start. When the header is scrolled away and the tabs stick to the top,
-     * the page stays so: the demo starts right under the tabs.
+     * When the header is scrolled away and the tabs stick to the top, the page stays so:
+     * the demo starts right under the tabs.
      */
-    protected selectDemo(id: DemoTab): void {
-        this.currentDemo.set(id);
+    private scrollToDemo(): void {
         const headerHeight = this.header().nativeElement.offsetHeight;
         const [x, y] = this.viewportScroller.getScrollPosition();
         if (y > headerHeight) {

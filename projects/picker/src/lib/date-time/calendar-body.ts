@@ -57,6 +57,9 @@ export class NgxCalendarBody {
     /** The ratio (width / height) to use for the cells in the table. */
     readonly cellRatio = input(1);
 
+    /** The headers of the rows, before their cells: the week numbers of the month view. null for none */
+    readonly rowHeaders = input<readonly string[] | null>(null);
+
     /** The value in the table that corresponds to today. */
     readonly todayValue = input<number | null>(null);
 

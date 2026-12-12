@@ -2,6 +2,7 @@ import { Overlay } from '@angular/cdk/overlay';
 import { DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
     NgxDateTime,
     NgxDateTimeInput,
@@ -90,13 +91,16 @@ provideNgxDateTime({
         NgxDateTime,
         NgxDateTimeTrigger,
         NgxDateTimeInput,
+        RouterLink,
     ],
     template: `
         <div class="demo-container">
             <h2 class="demo-title">🎈 Picker Modes</h2>
             <p class="demo-description">
                 The picker opens as a popup at the input or as a dialog in the middle of the screen.
-                A picker that is always on the page is on the Inline Picker tab.
+                A picker that is always on the page is on the
+                <a routerLink="/inline-picker">Inline Picker</a>
+                tab.
             </p>
 
             <section class="demo-section">

@@ -2,6 +2,7 @@ import { Dir } from '@angular/cdk/bidi';
 import { DatePipe } from '@angular/common';
 import { Component, Directive, Injectable, input, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
     NGX_DATE_TIME_LOCALE,
     NgxDateTime,
@@ -213,6 +214,7 @@ export class FrenchPicker {
         GermanPicker,
         SpanishPicker,
         ArabicPicker,
+        RouterLink,
     ],
     template: `
         <div class="demo-container boxed-hints">
@@ -393,7 +395,11 @@ export class FrenchPicker {
             <section class="demo-section">
                 <h3>📝 Implementation Examples</h3>
 
-                <p class="hint">FrenchIntl is a class of the labels, as on the Localization tab</p>
+                <p class="hint">
+                    FrenchIntl is a class of the labels, as on the
+                    <a routerLink="/localization">Localization</a>
+                    tab
+                </p>
 
                 <div class="config-card">
                     <h4>Step 1: Create Wrapper Component with Providers</h4>

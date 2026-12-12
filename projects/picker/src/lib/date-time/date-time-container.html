@@ -89,7 +89,9 @@
                 (click)="onCancelClicked()"
             >
                 <span class="ngx-dt-control-content ngx-dt-control-button-content" tabindex="-1">
-                    {{ pickerIntl.labels().cancelBtnLabel }}
+                    <span class="ngx-dt-control-button-label">{{
+                        pickerIntl.labels().cancelBtnLabel
+                    }}</span>
                 </span>
             </button>
             <button
@@ -100,7 +102,9 @@
                 (click)="onSetClicked()"
             >
                 <span class="ngx-dt-control-content ngx-dt-control-button-content" tabindex="-1">
-                    {{ pickerIntl.labels().setBtnLabel }}
+                    <span class="ngx-dt-control-button-label">{{
+                        pickerIntl.labels().setBtnLabel
+                    }}</span>
                 </span>
             </button>
         </div>

@@ -165,6 +165,8 @@ provideNgxDateTime({
 `pickerMode="dialog"` opens a CDK dialog. It follows the `DEFAULT_DIALOG_CONFIG` of the project, its container
 is `cdk-dialog-container` instead of `owl-dialog-container`. It plays the leave animation of the picker
 before it closes.
+The dialog is as large as the popup, `--ngx-dt-dialog-width` is `18.5em` instead of `58vh` or `80vw`;
+on a phone it takes the whole screen.
 See [Dialog mode](README.md#dialog-mode).
 
 ## Signal inputs

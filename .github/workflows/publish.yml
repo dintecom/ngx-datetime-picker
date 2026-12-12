@@ -47,6 +47,9 @@ jobs:
         uses: actions/configure-pages@v6
       # The site is served under the path of the repository, or at the root with a custom domain
       - run: npm run build -- --base-href "${{ steps.pages.outputs.base_path }}/"
+      # The build prerenders the page of each tab. A path that is not a tab gets 404.html, the shell of the application:
+      # it shows that there is no such page
+      - run: cp dist/date-time-picker-app/browser/index.csr.html dist/date-time-picker-app/browser/404.html
       - run: npm publish --ignore-scripts
         working-directory: dist/picker
       # The demo of the published version, deployed by the next job

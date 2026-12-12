@@ -117,13 +117,17 @@ describe('DateTimeCalendar of an application', () => {
 
     it('should show the week numbers of a calendar that supports them', () => {
         create(component => component.showCalendarWeeks.set(true));
-        expect(fixture.nativeElement.querySelectorAll('.week-number li').length).toBeGreaterThan(0);
+        expect(
+            fixture.nativeElement.querySelectorAll('.ngx-dt-calendar-row-header').length,
+        ).toBeGreaterThan(0);
     });
 
     it('should show no week numbers in a calendar that does not support them', () => {
         vi.spyOn(FourWeekCalendar.prototype, 'supportsWeekNumbers').mockReturnValue(false);
         create(component => component.showCalendarWeeks.set(true));
-        expect(fixture.nativeElement.querySelectorAll('.week-number li').length).toBe(0);
+        expect(fixture.nativeElement.querySelectorAll('.ngx-dt-calendar-row-header').length).toBe(
+            0,
+        );
     });
 
     it('should move by a month of the calendar', () => {
@@ -238,7 +242,7 @@ describe('an inline picker in a calendar that changes', () => {
     const todayCell = () => element().querySelector('.ngx-dt-calendar-cell[aria-current="date"]');
 
     it('should show the week numbers in a calendar whose year starts on January 1', async () => {
-        const weekNumbers = () => element().querySelectorAll('.week-number li').length;
+        const weekNumbers = () => element().querySelectorAll('.ngx-dt-calendar-row-header').length;
         await create();
         expect(weekNumbers()).toBeGreaterThan(0);
 

@@ -78,56 +78,61 @@ onDateTimeChange(event: NgxDateTimeInputEvent<Date>) {
             <p class="demo-description">Monitor and respond to picker events in real-time.</p>
 
             <section class="demo-section">
-                <h3>📡 All Events</h3>
-                <div class="input-group">
-                    <label for="events">Interact with this picker:</label>
-                    <input
-                        id="events"
-                        [formControl]="eventDateControl"
-                        [ngxDateTime]="dt1"
-                        [ngxDateTimeTrigger]="dt1"
-                        (dateTimeInput)="onDateTimeInput($event)"
-                        (dateTimeChange)="onDateTimeChange($event)"
-                        placeholder="Choose date"
-                    />
-                    <ngx-date-time
-                        #dt1
-                        (pickerOpening)="onOpening()"
-                        (beforePickerOpen)="onBeforeOpen()"
-                        (afterPickerOpen)="onAfterOpen()"
-                        (beforePickerClose)="onBeforeClose()"
-                        (afterPickerClosed)="onAfterClosed($event)"
-                        (yearSelected)="onYearSelected($event)"
-                        (monthSelected)="onMonthSelected($event)"
-                        (dateSelected)="onDateSelected($event)"
-                    />
+                <!-- The popup opens under the input, the log beside it stays in sight -->
+                <div class="events-layout">
+                    <div>
+                        <h3>📡 All Events</h3>
+                        <div class="input-group">
+                            <label for="events">Interact with this picker:</label>
+                            <input
+                                id="events"
+                                [formControl]="eventDateControl"
+                                [ngxDateTime]="dt1"
+                                [ngxDateTimeTrigger]="dt1"
+                                (dateTimeInput)="onDateTimeInput($event)"
+                                (dateTimeChange)="onDateTimeChange($event)"
+                                placeholder="Choose date"
+                            />
+                            <ngx-date-time
+                                #dt1
+                                (pickerOpening)="onOpening()"
+                                (beforePickerOpen)="onBeforeOpen()"
+                                (afterPickerOpen)="onAfterOpen()"
+                                (beforePickerClose)="onBeforeClose()"
+                                (afterPickerClosed)="onAfterClosed($event)"
+                                (yearSelected)="onYearSelected($event)"
+                                (monthSelected)="onMonthSelected($event)"
+                                (dateSelected)="onDateSelected($event)"
+                            />
 
-                    @if (eventDate()) {
-                        <div class="selected-value">
-                            Current Value:
-                            <strong>{{ eventDate() | date: 'full' }}</strong>
+                            @if (eventDate()) {
+                                <div class="selected-value">
+                                    Current Value:
+                                    <strong>{{ eventDate() | date: 'full' }}</strong>
+                                </div>
+                            }
                         </div>
-                    }
-                </div>
-
-                <div class="event-log">
-                    <div class="log-header">
-                        <h4>Event Log</h4>
-                        <button (click)="clearLog()" class="btn-clear">Clear Log</button>
                     </div>
-                    <div class="log-content">
-                        @if (eventLogs().length === 0) {
-                            <p class="no-events">No events yet. Interact with the picker above.</p>
-                        }
-                        @for (log of eventLogs(); track log) {
-                            <div class="log-entry" [class]="'event-' + log.event">
-                                <span class="log-time">
-                                    {{ log.timestamp | date: 'HH:mm:ss.SSS' }}
-                                </span>
-                                <span class="log-event">{{ log.event }}</span>
-                                <span class="log-data">{{ formatData(log.data) }}</span>
-                            </div>
-                        }
+
+                    <div class="event-log">
+                        <div class="log-header">
+                            <h4>Event Log</h4>
+                            <button (click)="clearLog()" class="btn-clear">Clear Log</button>
+                        </div>
+                        <div class="log-content">
+                            @if (eventLogs().length === 0) {
+                                <p class="no-events">No events yet. Interact with the picker.</p>
+                            }
+                            @for (log of eventLogs(); track log) {
+                                <div class="log-entry" [class]="'event-' + log.event">
+                                    <span class="log-time">
+                                        {{ log.timestamp | date: 'HH:mm:ss.SSS' }}
+                                    </span>
+                                    <span class="log-event">{{ log.event }}</span>
+                                    <span class="log-data">{{ formatData(log.data) }}</span>
+                                </div>
+                            }
+                        </div>
                     </div>
                 </div>
                 <app-code [code]="code.allEvents" />
@@ -186,8 +191,21 @@ onDateTimeChange(event: NgxDateTimeInputEvent<Date>) {
             --demo-ink: #880e4f;
         }
 
+        /* The input with its popup of 18.5em on the left, the log on the right */
+        .events-layout {
+            display: grid;
+            grid-template-columns: 20rem minmax(0, 1fr);
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        @media (max-width: 768px) {
+            .events-layout {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
         .event-log {
-            margin-top: 1rem;
             background: white;
             border-radius: 8px;
             overflow: hidden;
@@ -236,23 +254,18 @@ onDateTimeChange(event: NgxDateTimeInputEvent<Date>) {
             font-style: italic;
         }
 
+        /* The time, the event and the data in columns; the data goes under them when it does not fit beside */
         .log-entry {
-            display: grid;
-            grid-template-columns: 120px 180px 1fr;
-            gap: 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 0.25rem 1rem;
             padding: 0.75rem;
             margin-bottom: 0.5rem;
             border-radius: 4px;
             font-size: 0.9rem;
             border-left: 3px solid;
             animation: slideIn 0.3s ease;
-        }
-
-        @media (max-width: 768px) {
-            .log-entry {
-                grid-template-columns: 1fr;
-                gap: 0.25rem;
-            }
         }
 
         @keyframes slideIn {
@@ -309,16 +322,21 @@ onDateTimeChange(event: NgxDateTimeInputEvent<Date>) {
         }
 
         .log-time {
+            flex: 0 0 12ch;
             color: #666;
             font-family: monospace;
         }
 
+        /* As wide as the longest event, beforePickerClose, so the data of the entries start in one column */
         .log-event {
+            flex: 0 0 9.5rem;
             font-weight: 600;
             color: #333;
         }
 
         .log-data {
+            flex: 1 0 auto;
+            max-width: 100%;
             color: #555;
             overflow: hidden;
             text-overflow: ellipsis;

@@ -355,7 +355,7 @@ describe('NgxMonthView', () => {
         let fixture: ComponentFixture<MonthViewWithWeekNumbers>;
 
         const weekNumbers = () =>
-            [...fixture.nativeElement.querySelectorAll('.week-number li')].map(
+            [...fixture.nativeElement.querySelectorAll('.ngx-dt-calendar-row-header')].map(
                 (item: HTMLElement) => item.textContent.trim(),
             );
 
@@ -367,6 +367,22 @@ describe('NgxMonthView', () => {
         it('should number the rows by the weeks of the locale: Sunday and the week of January 1 for en-US', () => {
             // The first row of January 2026 starts on Sunday, December 28, 2025: the week of January 1
             expect(weekNumbers()).toEqual(['1', '2', '3', '4', '5', '6']);
+        });
+
+        it('should head each row of days with its week number', () => {
+            const rows: HTMLElement[] = [...fixture.nativeElement.querySelectorAll('tbody tr')];
+            const headers = rows.map(row => row.firstElementChild);
+            expect(headers.map(header => header?.getAttribute('scope'))).toEqual(
+                Array(6).fill('row'),
+            );
+            expect(headers.map(header => header?.textContent.trim())).toEqual(weekNumbers());
+
+            // The column of the week numbers has a header of its own over it, the divider spans it
+            const head: HTMLElement = fixture.nativeElement.querySelector('thead');
+            expect(head.querySelectorAll('.ngx-dt-weekdays th').length).toBe(8);
+            expect(
+                head.querySelector('.ngx-dt-calendar-table-divider')?.getAttribute('colspan'),
+            ).toBe('8');
         });
 
         it('should number the rows by the ISO 8601 weeks for de', () => {

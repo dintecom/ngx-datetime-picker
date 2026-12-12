@@ -18,7 +18,7 @@ import { provideNgxUnixTimestampAdapter } from './adapters/unix-timestamp/provid
 import { NgxDateTime } from './date-time';
 import { NgxPickerType } from './date-time-base';
 import { NgxDateTimeContainer } from './date-time-container';
-import { NgxDateTimeInputEvent } from './date-time-input';
+import { NgxDateTimeInput, NgxDateTimeInputEvent } from './date-time-input';
 import { provideNgxDateTime } from './options';
 
 describe('NgxDateTimeInput', () => {
@@ -642,6 +642,40 @@ describe('NgxDateTimeInput', () => {
             expect(control.hasError('ngxDateTimeFilter')).toBe(false);
             expect(filter).not.toHaveBeenCalled();
         });
+
+        it('should keep the other end of a range of two inputs on one form control', () => {
+            const fixture = createComponent(FromToInputs);
+            const control = fixture.componentInstance.range;
+            const [fromInput, toInput] = fixture.debugElement
+                .queryAll(By.directive(NgxDateTimeInput))
+                .map(element => element.injector.get(NgxDateTimeInput));
+            const [fromElement, toElement] = fixture.nativeElement.querySelectorAll('input');
+            const type = (element: HTMLInputElement, text: string) => {
+                element.value = text;
+                dispatchFakeEvent(element, 'input');
+                fixture.detectChanges();
+            };
+            const times = (values: (Date | null)[]) => values.map(date => date?.getTime() ?? null);
+            const jan9 = new Date(2026, 0, 9).getTime();
+            const jan18 = new Date(2026, 0, 18).getTime();
+
+            // The control does not write the value of one input to the other one: the input takes it
+            type(fromElement, '1/9/2026');
+            expect(times(control.value)).toEqual([jan9, null]);
+            expect(times(toInput.currentValues())).toEqual([jan9, null]);
+
+            // So the 'to' keeps the 'from'
+            type(toElement, '1/18/2026');
+            expect(times(control.value)).toEqual([jan9, jan18]);
+            expect(times(fromInput.currentValues())).toEqual([jan9, jan18]);
+            expect(fromElement.value).toBe('1/9/2026');
+
+            // A value of the code goes to both inputs, as before
+            control.setValue([new Date(2026, 1, 2), null]);
+            fixture.detectChanges();
+            expect(fromElement.value).toBe('2/2/2026');
+            expect(toElement.value).toBe('');
+        });
     });
 
     describe('valueChanges', () => {
@@ -1072,6 +1106,20 @@ class RangeInput {
     readonly pickerType = signal<NgxPickerType>('date');
     readonly max = signal<Date | null>(null);
     readonly filter = signal<((date: Date | null) => boolean) | null>(null);
+}
+
+/** The 'from' and the 'to' of one range in two inputs on one form control */
+@Component({
+    template: `
+        <input [formControl]="range" [ngxDateTime]="from" selectMode="rangeFrom" />
+        <ngx-date-time pickerType="date" #from />
+        <input [formControl]="range" [ngxDateTime]="to" selectMode="rangeTo" />
+        <ngx-date-time pickerType="date" #to />
+    `,
+    imports: [ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
+})
+class FromToInputs {
+    readonly range = new FormControl<(Date | null)[]>([], { nonNullable: true });
 }
 
 @Component({

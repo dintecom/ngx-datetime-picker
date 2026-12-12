@@ -6,6 +6,7 @@ import {
     ElementRef,
     forwardRef,
     inject,
+    Injector,
     input,
     OnDestroy,
     OnInit,
@@ -19,6 +20,7 @@ import {
     ControlValueAccessor,
     NG_VALIDATORS,
     NG_VALUE_ACCESSOR,
+    NgControl,
     ValidationErrors,
     Validator,
     ValidatorFn,
@@ -231,6 +233,15 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     private lastValueValid = true;
 
     private onModelChange?: (value: T | (T | null)[] | null) => void;
+
+    private readonly injector = inject(Injector);
+
+    /** The form control the input follows, see followControl */
+    private followedControl: AbstractControl | null = null;
+    private controlSub: Subscription = Subscription.EMPTY;
+
+    /** The last value of the control the input knows: the one the control wrote or the input sent */
+    private lastModelValue: unknown;
     private onModelTouched?: () => void;
     private validatorOnChange?: () => void;
 
@@ -371,7 +382,7 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
                 this.setValue(selecteds);
             }
 
-            this.onModelChange?.(selecteds);
+            this.sendModelValue(selecteds);
             this.onModelTouched?.();
             this.dateTimeChange.emit(this.createEvent(selecteds));
             this.dateTimeInput.emit(this.createEvent(selecteds));
@@ -380,16 +391,46 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
     ngOnDestroy(): void {
         this.dtPickerSub.unsubscribe();
+        this.controlSub.unsubscribe();
         this.registeredPicker?.unregisterInput(this);
         this.valueChange.complete();
     }
 
     writeValue(value: unknown): void {
+        this.lastModelValue = value;
+        this.followControl();
         if (this.selectMode() === 'single') {
             this.setValue(value);
         } else {
             this.setValues(value);
         }
+    }
+
+    /** Sends the value of the input to its form control */
+    private sendModelValue(value: T | (T | null)[] | null): void {
+        this.lastModelValue = value;
+        this.onModelChange?.(value);
+    }
+
+    /**
+     * The 'from' and the 'to' of one range are two inputs on one form control, in the rangeFrom and the
+     * rangeTo modes. The control does not write the value one of them sends to the other one: the input
+     * takes it from the values of the control, so its picker keeps the other end.
+     * The control writes its first value to the input, and again when the input gets another control.
+     */
+    private followControl(): void {
+        const control = this.injector.get(NgControl, null, { self: true, optional: true })?.control;
+        if (!control || control === this.followedControl) {
+            return;
+        }
+        this.followedControl = control;
+        this.controlSub.unsubscribe();
+        this.controlSub = control.valueChanges.subscribe(value => {
+            const mode = this.selectMode();
+            if (value !== this.lastModelValue && (mode === 'rangeFrom' || mode === 'rangeTo')) {
+                this.writeValue(value);
+            }
+        });
     }
 
     registerOnChange(fn: (value: T | (T | null)[] | null) => void): void {
@@ -604,7 +645,7 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
             this._value.set(value);
         }
         this.valueChange.next(value);
-        this.onModelChange?.(value);
+        this.sendModelValue(value);
         this.dateTimeInput.emit(this.createEvent(value));
         return true;
     }

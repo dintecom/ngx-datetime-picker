@@ -67,6 +67,12 @@ $theme-color: #3f51b5;
 .ngx-dt-calendar-view {
     display: flex;
     flex: 1 1 auto;
+
+    // The column of the week numbers. A padding, not a margin of the table: the days are as high as
+    // they are wide, their padding is a percentage of the width of the view
+    &.ngx-calendar-weeks {
+        padding-inline-start: 1.6em;
+    }
 }
 
 .ngx-dt-calendar-multi-year-view {
@@ -108,17 +114,47 @@ $theme-color: #3f51b5;
                 content: '';
                 position: absolute;
                 top: 0;
-                left: -0.5em;
-                right: -0.5em;
+                inset-inline: -0.5em;
                 height: 1px;
                 background: rgba(0, 0, 0, 0.12);
             }
-            &.ngx-calendar-weeks {
-                &:after {
-                    left: -1.8em;
-                }
+
+            // Over the column of the week numbers too
+            &.ngx-calendar-weeks:after {
+                inset-inline-start: -2.1em;
             }
         }
+    }
+
+    // The week numbers: each in the middle of its row, in the padding of the view before the days.
+    // The header of a row is a cell of no width, so the days keep their width; its number goes out
+    // of the table into the padding
+    .ngx-dt-calendar-row-header,
+    .ngx-dt-calendar-row-header-space {
+        width: 0;
+        padding-inline: 0;
+    }
+
+    .ngx-dt-calendar-row-header {
+        position: relative;
+        padding-block: 0;
+    }
+
+    .ngx-dt-calendar-row-header-content {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        inset-inline-end: 0;
+        display: block;
+        align-content: center;
+        // 1.6em at the font size of the table
+        width: 2em;
+        font-size: 0.8em;
+        font-weight: bold;
+        line-height: 1;
+        text-align: center;
+        text-box: trim-both cap alphabetic;
+        border-inline-end: 1px solid rgba(0, 0, 0, 0.12);
     }
 
     .ngx-dt-calendar-cell {
@@ -131,18 +167,24 @@ $theme-color: #3f51b5;
         -webkit-tap-highlight-color: transparent;
     }
 
+    // The text is in the middle whatever the font: the line is trimmed to the capitals over the baseline.
+    // A day is round in a row higher than the cell is wide, as with the week numbers; a wider month or year
+    // is 90% high
     .ngx-dt-calendar-cell-content {
         position: absolute;
-        top: 5%;
+        inset-block: 0;
         left: 5%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        display: block;
+        align-content: center;
+        text-align: center;
         box-sizing: border-box;
         width: 90%;
-        height: 90%;
+        max-height: 90%;
+        aspect-ratio: 1;
+        margin-block: auto;
         font-size: 0.8em;
         line-height: 1;
+        text-box: trim-both cap alphabetic;
         border: 1px solid transparent;
         border-radius: 999px;
         color: inherit;
@@ -202,11 +244,6 @@ $theme-color: #3f51b5;
             border-bottom-right-radius: 999px;
         }
     }
-    &.ngx-calendar-weeks {
-        .ngx-dt-calendar-cell-content {
-            height: 86%; // adjust for the additional space taked for calendar weeks
-        }
-    }
 }
 
 .ngx-dt-timer {
@@ -248,15 +285,20 @@ $theme-color: #3f51b5;
     width: 100%;
     margin: 0.2em 0;
 
+    // As high as the AM/PM button whatever the font, the digits in the middle
     .ngx-dt-timer-input {
         display: block;
         width: 2em;
+        height: 1.8em;
         text-align: center;
         border: 1px solid rgba(0, 0, 0, 0.5);
         border-radius: 3px;
         outline: medium none;
+        // The font of the page: a browser gives the inputs a font of its own
+        font-family: inherit;
         font-size: 1.2em;
-        padding: 0.2em;
+        padding: 0 0.2em;
+        text-box: trim-both cap alphabetic;
     }
 }
 
@@ -303,6 +345,8 @@ $theme-color: #3f51b5;
     margin: 0;
     padding: 0;
     background-color: transparent;
+    // The font of the page: a browser gives the buttons a font of its own
+    font-family: inherit;
     font-size: 1em;
     color: inherit;
 
@@ -313,6 +357,11 @@ $theme-color: #3f51b5;
         justify-content: center;
         align-items: center;
         outline: none;
+    }
+
+    // The text of a button is in the middle whatever the font: it is trimmed to the capitals over the baseline
+    .ngx-dt-control-button-label {
+        text-box: trim-both cap alphabetic;
     }
 }
 
@@ -380,34 +429,86 @@ $theme-color: #3f51b5;
     }
 }
 
+// The dialog: as large as the popup. What does not fit in the height of the screen scrolls inside it,
+// the Cancel and Set buttons stay at its bottom
 .ngx-dt-dialog-container {
-    // The width of the calendar and the timer in the dialog, it is kept between 250px and 750px
-    --ngx-dt-dialog-width: 58vh;
+    // The width of the calendar and the timer, the one of the popup
+    --ngx-dt-dialog-width: 18.5em;
+    display: flex;
+    flex-direction: column;
     max-height: 95vh;
+    max-height: 95dvh;
     border-radius: 2px;
-    overflow: auto;
+    overflow: hidden;
     color: rgba(0, 0, 0, 0.87);
     box-shadow:
         0 11px 15px -7px rgba(0, 0, 0, 0.2),
         0px 24px 38px 3px rgba(0, 0, 0, 0.14),
         0px 9px 46px 8px rgba(0, 0, 0, 0.12);
 
+    .ngx-dt-container-inner {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+
+        // The rows keep their height, the inner scrolls
+        > * {
+            flex: none;
+        }
+    }
+
     .ngx-dt-calendar,
-    .ngx-dt-timer {
-        width: clamp(250px, var(--ngx-dt-dialog-width), 750px);
+    .ngx-dt-timer,
+    .ngx-dt-container-info {
+        width: var(--ngx-dt-dialog-width);
     }
 
     // The height follows the width, so that the days are round as in the popup:
     // the six rows of the month view are as high as the seven columns are wide.
-    // 1em is the padding at the sides of the view, 5.1em the controls and the weekdays above the rows.
+    // 1em is the padding at the sides of the view, 5.25em the controls and the weekdays above the rows.
     .ngx-dt-calendar {
-        height: calc((clamp(250px, var(--ngx-dt-dialog-width), 750px) - 1em) * 6 / 7 + 5.1em);
+        height: calc((var(--ngx-dt-dialog-width) - 1em) * 6 / 7 + 5.25em);
+    }
+
+    // At the bottom of the dialog, over the rows that scroll under them
+    .ngx-dt-container-buttons {
+        position: sticky;
+        bottom: 0;
+        margin-top: auto;
+        background: #ffffff;
+        box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.12);
     }
 }
 
-@media all and (orientation: portrait) {
+// A phone, the Handset breakpoints of the CDK: the dialog takes the whole screen,
+// the calendar and the timer are in the middle of it
+@media (max-width: 599.98px) and (orientation: portrait),
+    (max-width: 959.98px) and (orientation: landscape) {
+    // The pane of the CDK dialog has a max-width of its config, 80vw by default
+    .ngx-dt-dialog {
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        max-width: none !important;
+        max-height: none !important;
+    }
+
     .ngx-dt-dialog-container {
-        --ngx-dt-dialog-width: 80vw;
+        --ngx-dt-dialog-width: min(100vw, 25em);
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        border-radius: 0;
+
+        .ngx-dt-container-inner {
+            align-items: center;
+        }
+
+        .ngx-dt-container-buttons {
+            align-self: stretch;
+        }
     }
 }
 
@@ -475,18 +576,44 @@ $theme-color: #3f51b5;
     align-items: center;
     color: $theme-color;
 
-    // As large as the input of the timer: the same font, padding, border and width
+    // As large as the input of the timer: the same font, height, padding, border and width
     .ngx-dt-timer-hour12-box {
         min-width: 2em;
+        height: 1.8em;
         font-size: 1.2em;
         border: 1px solid currentColor;
         border-radius: 3px;
         transition: background 200ms ease;
 
+        // The names of AM and PM, hidden, in the cell of the label: the button is as wide as the longer one,
+        // its width does not change when AM turns into PM, whatever the font and the locale
         .ngx-dt-control-button-content {
+            display: grid;
+            place-items: center;
             width: 100%;
             height: 100%;
-            padding: 0.2em;
+            padding: 0 0.2em;
+
+            &::before,
+            &::after,
+            .ngx-dt-control-button-label {
+                grid-area: 1 / 1;
+            }
+
+            &::before,
+            &::after {
+                height: 0;
+                overflow: hidden;
+                visibility: hidden;
+            }
+
+            &::before {
+                content: attr(data-am);
+            }
+
+            &::after {
+                content: attr(data-pm);
+            }
         }
 
         &:focus,

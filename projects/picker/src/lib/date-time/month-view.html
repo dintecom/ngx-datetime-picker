@@ -1,12 +1,3 @@
-@if (showsWeekNumbers()) {
-    <ul class="week-number">
-        @for (week of weekNumberNames(); track $index) {
-            <li>
-                <span>{{ week }}</span>
-            </li>
-        }
-    </ul>
-}
 <table
     class="ngx-dt-calendar-table ngx-dt-calendar-month-table"
     role="grid"
@@ -16,6 +7,9 @@
 >
     <thead class="ngx-dt-calendar-header">
         <tr class="ngx-dt-weekdays">
+            @if (showsWeekNumbers()) {
+                <th class="ngx-dt-calendar-row-header-space" aria-hidden="true"></th>
+            }
             @for (weekday of weekdays(); track weekday.short) {
                 <th [attr.aria-label]="weekday.long" class="ngx-dt-weekday" scope="col">
                     <span>{{ weekday.short }}</span>
@@ -27,7 +21,7 @@
                 class="ngx-dt-calendar-table-divider"
                 [class.ngx-calendar-weeks]="showsWeekNumbers()"
                 aria-hidden="true"
-                colspan="7"
+                [attr.colspan]="showsWeekNumbers() ? 8 : 7"
             ></th>
         </tr>
     </thead>
@@ -35,6 +29,7 @@
         ngx-date-time-calendar-body
         tabindex="-1"
         [rows]="days()"
+        [rowHeaders]="showsWeekNumbers() ? weekNumberNames() : null"
         [todayValue]="todayDate()"
         [selectedValues]="selectedDates()"
         [selectMode]="selectMode()"

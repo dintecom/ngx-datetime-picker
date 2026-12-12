@@ -5,6 +5,26 @@ body {
     margin: 0;
 }
 
+// The font of the system, as the sites of today use, instead of the serif one of the browser
+body {
+    font-family:
+        system-ui,
+        -apple-system,
+        'Segoe UI',
+        Roboto,
+        'Helvetica Neue',
+        Arial,
+        sans-serif;
+}
+
+// A browser gives the form controls a font of its own: they take the one of the page
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+
 // The title of a demo page: the icon of its tab, its name, and what it shows
 .demo-title {
     font-size: 2rem;
