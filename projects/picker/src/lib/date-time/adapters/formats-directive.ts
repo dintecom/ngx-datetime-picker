@@ -1,6 +1,10 @@
 import { computed, Directive, inject, InjectionToken, input } from '@angular/core';
 import { DateTimeAdapter } from './date-time-adapter';
-import { mergeNgxDateTimeFormats, NGX_DATE_TIME_FORMATS, NgxDateTimeFormats } from './date-time-format';
+import {
+    mergeNgxDateTimeFormats,
+    NGX_DATE_TIME_FORMATS,
+    NgxDateTimeFormats,
+} from './date-time-format';
 import { IntlDateTimeAdapter } from './intl-date-time-adapter';
 import { NGX_INTL_FORMATS } from './intl-format';
 
@@ -13,17 +17,22 @@ const FORMAT_KEYS: (keyof NgxDateTimeFormats)[] = [
     'yearPickerInput',
     'monthYearLabel',
     'dateA11yLabel',
-    'monthYearA11yLabel'
+    'monthYearA11yLabel',
 ];
 
 /**
  * The default formats of the adapter that provideNgxAdapter() provides, on its level.
  * @docs-private
  */
-export const NGX_ADAPTER_DEFAULT_FORMATS = new InjectionToken<NgxDateTimeFormats>('NGX_ADAPTER_DEFAULT_FORMATS');
+export const NGX_ADAPTER_DEFAULT_FORMATS = new InjectionToken<NgxDateTimeFormats>(
+    'NGX_ADAPTER_DEFAULT_FORMATS',
+);
 
 /** Whether two adapters take the same formats: both write the texts with Intl, or they are of one class */
-function takeSameFormats(adapter: DateTimeAdapter<unknown>, other: DateTimeAdapter<unknown> | null): boolean {
+function takeSameFormats(
+    adapter: DateTimeAdapter<unknown>,
+    other: DateTimeAdapter<unknown> | null,
+): boolean {
     return (
         other !== null &&
         ((adapter instanceof IntlDateTimeAdapter && other instanceof IntlDateTimeAdapter) ||
@@ -50,7 +59,9 @@ export function formatsOfLevel(): NgxDateTimeFormats | null {
     const placeAdapter = inject(DateTimeAdapter, { skipSelf: true, optional: true });
 
     const base =
-        adapter && defaults && !(placeFormats && takeSameFormats(adapter, placeAdapter)) ? defaults : placeFormats;
+        adapter && defaults && !(placeFormats && takeSameFormats(adapter, placeAdapter))
+            ? defaults
+            : placeFormats;
     if (!own || !base) {
         // Without formats, the picker tells how to provide them
         return base;
@@ -81,12 +92,12 @@ export function formatsOfLevel(): NgxDateTimeFormats | null {
  */
 @Directive({
     selector: '[ngxFormats]',
-    providers: [{ provide: NGX_DATE_TIME_FORMATS, useFactory: formatsOfLevel }]
+    providers: [{ provide: NGX_DATE_TIME_FORMATS, useFactory: formatsOfLevel }],
 })
 export class NgxFormats {
     /** The formats to change */
-    readonly ngxFormats = input<Partial<NgxDateTimeFormats>, Partial<NgxDateTimeFormats> | '' | null | undefined>(
-        {},
-        { transform: value => value || {} }
-    );
+    readonly ngxFormats = input<
+        Partial<NgxDateTimeFormats>,
+        Partial<NgxDateTimeFormats> | '' | null | undefined
+    >({}, { transform: value => value || {} });
 }

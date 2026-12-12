@@ -77,7 +77,7 @@ export const NGX_DATE_TIME_DEFAULT_LABELS: NgxDateTimeLabels = {
     rangeFromLabel: 'From',
     rangeToLabel: 'To',
     hour12AMLabel: null,
-    hour12PMLabel: null
+    hour12PMLabel: null,
 };
 
 /**

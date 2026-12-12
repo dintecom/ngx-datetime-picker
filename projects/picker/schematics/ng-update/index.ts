@@ -5,7 +5,17 @@ import { AngularCompiler, loadCompiler, migrateTemplate } from './migrate-templa
 import { migrateTypeScript } from './migrate-typescript';
 
 /** The folders that have no code of the application */
-const SKIPPED_FOLDERS = new Set(['node_modules', 'dist', 'out-tsc', 'coverage', 'tmp', '.angular', '.git', '.nx', '.cache']);
+const SKIPPED_FOLDERS = new Set([
+    'node_modules',
+    'dist',
+    'out-tsc',
+    'coverage',
+    'tmp',
+    '.angular',
+    '.git',
+    '.nx',
+    '.cache',
+]);
 
 const STYLES = /\.(css|scss|sass|less)$/;
 
@@ -53,12 +63,12 @@ export function migrateTree(tree: Tree, logger: logging.LoggerApi, ng: AngularCo
     if (dialogContainers.length) {
         logger.warn(
             `The dialog of the picker is a CDK dialog, its container is cdk-dialog-container: ` +
-                `${DIALOG_CONTAINER} is in ${dialogContainers.join(', ')}.`
+                `${DIALOG_CONTAINER} is in ${dialogContainers.join(', ')}.`,
         );
     }
     logger.info(
         'The inputs of the components are signals and the date adapters have another contract: ' +
-            'see https://github.com/dintecom/ngx-datetime-picker/blob/master/MIGRATION_GUIDE.md'
+            'see https://github.com/dintecom/ngx-datetime-picker/blob/master/MIGRATION_GUIDE.md',
     );
 }
 

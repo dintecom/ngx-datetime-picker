@@ -46,21 +46,27 @@ const RENAMED_SYMBOLS: Readonly<Record<string, string>> = {
     PickerType: 'NgxPickerType',
     PickerMode: 'NgxPickerMode',
     SelectMode: 'NgxSelectMode',
-    CalendarCell: 'NgxCalendarCell'
+    CalendarCell: 'NgxCalendarCell',
 };
 
 /** The renamed members of the exports: `DateView.MULTI_YEARS` is `NgxCalendarView.MULTI_YEAR` */
 export const RENAMED_MEMBERS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-    DateView: { MULTI_YEARS: 'MULTI_YEAR' }
+    DateView: { MULTI_YEARS: 'MULTI_YEAR' },
 };
 
 /** The values of `pickerType` of 22.3, the ones of `kind` and of the formats take their place */
-export const PICKER_TYPES: Readonly<Record<string, string>> = { both: 'dateTime', calendar: 'date', timer: 'time' };
+export const PICKER_TYPES: Readonly<Record<string, string>> = {
+    both: 'dateTime',
+    calendar: 'date',
+    timer: 'time',
+};
 export const PICKER_TYPE = 'pickerType';
 export const PICKER_TYPE_OWNERS = ['owl-date-time', 'owl-date-time-inline'];
 
 /** The renamed properties: the format of the picker with the calendar and the timer */
-export const RENAMED_PROPERTIES: Readonly<Record<string, string>> = { fullPickerInput: 'dateTimePickerInput' };
+export const RENAMED_PROPERTIES: Readonly<Record<string, string>> = {
+    fullPickerInput: 'dateTimePickerInput',
+};
 
 /** The multi-year view of `startView`: `'multi-years'` is `'multi-year'` */
 export const MULTI_YEAR_VIEW = ['multi-years', 'multi-year'] as const;
@@ -68,14 +74,19 @@ export const START_VIEW = 'startView';
 
 /** The exports of 22.2 that are not needed any more: the migration takes them out of the arrays */
 export const REMOVED_SYMBOLS: Readonly<Record<string, string>> = {
-    owlDateTimeProviders: 'owlDateTimeProviders() is removed, the picker needs a date adapter only.',
+    owlDateTimeProviders:
+        'owlDateTimeProviders() is removed, the picker needs a date adapter only.',
     provideOwlDialog: 'provideOwlDialog() is removed, the dialog needs no providers.',
-    OWL_DATE_TIME_LOCALE_PROVIDER: 'OWL_DATE_TIME_LOCALE_PROVIDER is removed, NGX_DATE_TIME_LOCALE defaults to LOCALE_ID.',
+    OWL_DATE_TIME_LOCALE_PROVIDER:
+        'OWL_DATE_TIME_LOCALE_PROVIDER is removed, NGX_DATE_TIME_LOCALE defaults to LOCALE_ID.',
     OWL_DATETIME_VALUE_ACCESSOR: 'OWL_DATETIME_VALUE_ACCESSOR is removed.',
     OWL_DATETIME_VALIDATORS: 'OWL_DATETIME_VALIDATORS is removed.',
-    optionsProviders: 'optionsProviders is removed, set the options with provideNgxDateTime(options).',
-    defaultOptionsFactory: 'defaultOptionsFactory is removed, set the options with provideNgxDateTime(options).',
-    multiYearOptionsFactory: 'multiYearOptionsFactory is removed, set the options with provideNgxDateTime(options).'
+    optionsProviders:
+        'optionsProviders is removed, set the options with provideNgxDateTime(options).',
+    defaultOptionsFactory:
+        'defaultOptionsFactory is removed, set the options with provideNgxDateTime(options).',
+    multiYearOptionsFactory:
+        'multiYearOptionsFactory is removed, set the options with provideNgxDateTime(options).',
 };
 
 /** `provideOwlDateTime()` without options is removed, with options it is `provideNgxDateTime(options)` */
@@ -87,11 +98,16 @@ export const OPTIONS_TOKEN = 'NGX_DATE_TIME_OPTIONS';
 
 /** The standalone components and directives that replace `OwlDateTimeModule` */
 export const DATE_TIME_MODULE = 'OwlDateTimeModule';
-export const DATE_TIME_MODULE_EXPORTS = ['NgxDateTime', 'NgxDateTimeTrigger', 'NgxDateTimeInput', 'NgxDateTimeInline'];
+export const DATE_TIME_MODULE_EXPORTS = [
+    'NgxDateTime',
+    'NgxDateTimeTrigger',
+    'NgxDateTimeInput',
+    'NgxDateTimeInline',
+];
 
 /** The module of the adapter and the provider function that replaces it */
 export const ADAPTER_MODULES: Readonly<Record<string, string>> = {
-    OwlNativeDateTimeModule: 'provideNgxNativeDateAdapter'
+    OwlNativeDateTimeModule: 'provideNgxNativeDateAdapter',
 };
 
 /** The provider functions of the options: their `strictFormat` option is removed */
@@ -121,7 +137,7 @@ export const ELEMENTS = [
     'owl-date-time-multi-year-view',
     'owl-date-time-timer',
     'owl-date-time-timer-box',
-    'owl-hour-input'
+    'owl-hour-input',
 ];
 
 /** The attributes of the library: the selectors of its directives and their inputs */
@@ -129,7 +145,7 @@ export const ATTRIBUTES = [
     'owlDateTime',
     'owlDateTimeTrigger',
     'owlDateTimeFilter',
-    'owl-date-time-calendar-body'
+    'owl-date-time-calendar-body',
 ];
 
 /** The `exportAs` names */
@@ -143,7 +159,7 @@ export const EXPORT_AS = [
     'owlDateTimeTimerBox',
     'owlHourInput',
     'owlMonthView',
-    'owlYearView'
+    'owlYearView',
 ];
 
 /** The outputs renamed on one element: `[element or attribute, old output, new output]` */
@@ -152,22 +168,27 @@ export const RENAMED_OUTPUTS: readonly (readonly [string, string, string])[] = [
     ['owl-date-time-multi-year-view', 'change', 'selectedChange'],
     ['owl-date-time-calendar-body', 'select', 'selectedValueChange'],
     // Emitted at the same moment as beforePickerClose
-    ['owl-date-time', 'pickerClosing', 'beforePickerClose']
+    ['owl-date-time', 'pickerClosing', 'beforePickerClose'],
 ];
 
 /** The inputs renamed on the elements: `[elements, old input, new input]` */
 export const RENAMED_INPUTS: readonly (readonly [readonly string[], string, string])[] = [
     [
-        ['owl-date-time', 'owl-date-time-inline', 'owl-date-time-calendar', 'owl-date-time-multi-year-view'],
+        [
+            'owl-date-time',
+            'owl-date-time-inline',
+            'owl-date-time-calendar',
+            'owl-date-time-multi-year-view',
+        ],
         'multiyearOnly',
-        'multiYearOnly'
-    ]
+        'multiYearOnly',
+    ],
 ];
 
 /** The `exportAs` names of 22.2 that were swapped: `[element, old name, new name]` */
 export const SWAPPED_EXPORT_AS: readonly (readonly [string, string, string])[] = [
     ['owl-date-time-month-view', 'owlYearView', 'ngxMonthView'],
-    ['owl-date-time-year-view', 'owlMonthView', 'ngxYearView']
+    ['owl-date-time-year-view', 'owlMonthView', 'ngxYearView'],
 ];
 
 /** The classes of the library, other than the ones that start with `owl-dt-` */
@@ -180,7 +201,7 @@ const ERROR_KEYS = [
     'owlDateTimeMax',
     'owlDateTimeFilter',
     'owlDateTimeRange',
-    'owlRequiredDateTimeRange'
+    'owlRequiredDateTimeRange',
 ];
 
 /** An error key, the identifiers that are such keys are renamed anywhere */
@@ -189,12 +210,13 @@ export function isErrorKey(name: string): boolean {
 }
 
 /** The names as the alternatives of a pattern, the longest first: a name may start with another one */
-const anyOf = (names: readonly string[]) => [...names].sort((a, b) => b.length - a.length).join('|');
+const anyOf = (names: readonly string[]) =>
+    [...names].sort((a, b) => b.length - a.length).join('|');
 
 /** The CSS variables of the animations, they had no prefix */
 const CSS_VARIABLES: Readonly<Record<string, string>> = {
     '--container-enter-animation-duration': '--ngx-dt-enter-animation-duration',
-    '--container-leave-animation-duration': '--ngx-dt-leave-animation-duration'
+    '--container-leave-animation-duration': '--ngx-dt-leave-animation-duration',
 };
 
 /** The classes, the CSS variables, the elements as selectors and the error keys, in any text */
@@ -204,9 +226,9 @@ const TOKENS = new RegExp(
         `(?<![\\w-])(?:${anyOf(Object.keys(CSS_VARIABLES))})(?![\\w-])`,
         `(?<![\\w-])(?:${anyOf([...ELEMENTS, 'owl-date-time-calendar-body', ...CLASSES])})(?![\\w-])`,
         `(?<![\\w$])(?:${anyOf(ERROR_KEYS)})(?![\\w$])`,
-        `(?<=\\[)(?:${anyOf(ATTRIBUTES)})(?=[\\]=~|^$*\\s])`
+        `(?<=\\[)(?:${anyOf(ATTRIBUTES)})(?=[\\]=~|^$*\\s])`,
     ].join('|'),
-    'g'
+    'g',
 );
 
 /** The name of an element, an attribute, a class or an error key with `ngx` for `owl` */

@@ -3,14 +3,7 @@ import { isHour12Cycle, latinDigitsOf, stripDirectionality } from '../../utils/l
 import type { DateTimeCalendar } from '../calendars/date-time-calendar';
 
 /** The parts of an Intl format that parseIntlFormat reads from the text. */
-type IntlField =
-    | 'year'
-    | 'month'
-    | 'day'
-    | 'hour'
-    | 'minute'
-    | 'second'
-    | 'dayPeriod';
+type IntlField = 'year' | 'month' | 'day' | 'hour' | 'minute' | 'second' | 'dayPeriod';
 
 /** How the texts of a formatter are read: its digits, its names and its literals */
 interface IntlTexts {
@@ -47,7 +40,10 @@ const intlFormatReaders = new WeakMap<Intl.DateTimeFormat, IntlFormatReader | nu
  * A formatter of Intl for the texts of the dates. One of the 12-hour clock that writes no AM or PM
  * has the hour of the day instead: es-AR writes 13:05:09 as 01:05:09, a text that does not tell the time.
  */
-export function createIntlFormatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+export function createIntlFormatter(
+    locale: string,
+    options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
     const formatter = new Intl.DateTimeFormat(locale, options);
     return isHour12Cycle(formatter.resolvedOptions().hourCycle) &&
         !formatter.formatToParts(0).some(part => part.type === 'dayPeriod')
@@ -78,7 +74,7 @@ function intlTextsOf(dtf: Intl.DateTimeFormat): IntlTexts {
         toPattern: text =>
             clean(text)
                 .replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
-                .replace(/\s+/g, '\\s+')
+                .replace(/\s+/g, '\\s+'),
     };
 }
 
@@ -86,7 +82,9 @@ function intlTextsOf(dtf: Intl.DateTimeFormat): IntlTexts {
 function hourOfDay(hours: number, dayPeriod: string | undefined, reader: IntlHourReader): number {
     if (dayPeriod !== undefined && isHour12Cycle(reader.hourCycle)) {
         const period = reader.toKey(dayPeriod);
-        const isPm = period === reader.dayPeriods[1] || (period !== reader.dayPeriods[0] && period.startsWith('p'));
+        const isPm =
+            period === reader.dayPeriods[1] ||
+            (period !== reader.dayPeriods[0] && period.startsWith('p'));
         return (hours % 12) + (isPm ? 12 : 0);
     }
     return reader.hourCycle === 'h24' ? hours % 24 : hours;
@@ -138,7 +136,9 @@ function createIntlFormatReader(dtf: Intl.DateTimeFormat): IntlFormatReader | nu
                 if (/^[0-9]+$/.test(clean(part.value))) {
                     field = '0?[1-9]|1[0-2]';
                 } else {
-                    const names = Array.from({ length: 12 }, (_, month) => nameAt('month', month, 0));
+                    const names = Array.from({ length: 12 }, (_, month) =>
+                        nameAt('month', month, 0),
+                    );
                     monthNames = names.map(toKey);
                     field = toAlternatives(names);
                 }
@@ -151,10 +151,10 @@ function createIntlFormatReader(dtf: Intl.DateTimeFormat): IntlFormatReader | nu
                     hourCycle === 'h12'
                         ? '0?[1-9]|1[0-2]'
                         : hourCycle === 'h11'
-                            ? '0?[0-9]|1[01]'
-                            : hourCycle === 'h24'
-                                ? '0?[1-9]|1[0-9]|2[0-4]'
-                                : '[01]?[0-9]|2[0-3]';
+                          ? '0?[0-9]|1[01]'
+                          : hourCycle === 'h24'
+                            ? '0?[1-9]|1[0-9]|2[0-4]'
+                            : '[01]?[0-9]|2[0-3]';
                 break;
             case 'minute':
             case 'second':
@@ -187,7 +187,7 @@ function createIntlFormatReader(dtf: Intl.DateTimeFormat): IntlFormatReader | nu
         twoDigitYear,
         monthNames,
         dayPeriods,
-        hourCycle
+        hourCycle,
     };
 }
 
@@ -209,7 +209,7 @@ function createIntlFormatReader(dtf: Intl.DateTimeFormat): IntlFormatReader | nu
 export function parseIntlFormat(
     value: string,
     dtf: Intl.DateTimeFormat,
-    baseYear: number
+    baseYear: number,
 ): Partial<NgxDateTimeFields> | null {
     const reader = getIntlFormatReader(dtf);
     if (!reader) {
@@ -238,8 +238,8 @@ export function parseIntlFormat(
         monthText === undefined
             ? undefined
             : monthNames
-                ? monthNames.indexOf(toKey(monthText))
-                : Number(monthText) - 1;
+              ? monthNames.indexOf(toKey(monthText))
+              : Number(monthText) - 1;
 
     const hours = numberOf('hour');
 
@@ -249,7 +249,7 @@ export function parseIntlFormat(
         date: numberOf('day'),
         hours: hours === undefined ? undefined : hourOfDay(hours, textOf('dayPeriod'), reader),
         minutes: numberOf('minute'),
-        seconds: numberOf('second')
+        seconds: numberOf('second'),
     };
 }
 
@@ -320,7 +320,9 @@ function getIntlCalendarReader(dtf: Intl.DateTimeFormat): IntlCalendarReader {
                   : '(.+?)';
         }
         const periodAt = (hour: number) =>
-            dtf.formatToParts(toUtcTime(createFields(2017, 0, 1, hour))).find(part => part.type === 'dayPeriod')?.value ?? '';
+            dtf
+                .formatToParts(toUtcTime(createFields(2017, 0, 1, hour)))
+                .find(part => part.type === 'dayPeriod')?.value ?? '';
         reader = {
             ...texts,
             regex: new RegExp(`^${pattern}$`, 'i'),
@@ -329,7 +331,7 @@ function getIntlCalendarReader(dtf: Intl.DateTimeFormat): IntlCalendarReader {
             // A Japanese year is one of its era, japaneseYears() finds the century by the era.
             twoDigitYear: year === '2-digit' && calendar !== 'japanese',
             dayPeriods: [texts.toKey(periodAt(1)), texts.toKey(periodAt(13))],
-            hourCycle
+            hourCycle,
         };
         intlCalendarReaders.set(dtf, reader);
     }
@@ -350,7 +352,7 @@ export function parseIntlCalendarText(
     value: string,
     dtf: Intl.DateTimeFormat,
     calendar: DateTimeCalendar,
-    base: NgxDateTimeFields
+    base: NgxDateTimeFields,
 ): NgxDateTimeFields | null {
     const reader = getIntlCalendarReader(dtf);
     const match = reader.regex.exec(reader.clean(value).trim());
@@ -368,11 +370,15 @@ export function parseIntlCalendarText(
         day: textOf('day') !== undefined,
         hour: textOf('hour') !== undefined,
         minute: textOf('minute') !== undefined,
-        second: textOf('second') !== undefined
+        second: textOf('second') !== undefined,
     };
     // A field before the smallest typed one comes from the base, a field after it starts its period
-    const smallest = CALENDAR_FIELDS.reduce((last, field, index) => (typed[field] ? index : last), -1);
-    const fromBase = (field: (typeof CALENDAR_FIELDS)[number]) => CALENDAR_FIELDS.indexOf(field) < smallest;
+    const smallest = CALENDAR_FIELDS.reduce(
+        (last, field, index) => (typed[field] ? index : last),
+        -1,
+    );
+    const fromBase = (field: (typeof CALENDAR_FIELDS)[number]) =>
+        CALENDAR_FIELDS.indexOf(field) < smallest;
     const baseDate = calendar.toCalendarDate(base);
 
     const hour = typed.hour ? Number(textOf('hour')) : fromBase('hour') ? base.hours : 0;
@@ -383,7 +389,9 @@ export function parseIntlCalendarText(
         return null;
     }
 
-    const yearTexts = YEAR_PARTS.map(type => textOf(type)).map(text => (text === undefined ? undefined : reader.toKey(text)));
+    const yearTexts = YEAR_PARTS.map(type => textOf(type)).map(text =>
+        text === undefined ? undefined : reader.toKey(text),
+    );
     // The years that the typed ones may be: the number, or the Gregorian year of the Chinese calendar
     let years: number[] = [baseDate.year];
     if (typed.year) {
@@ -402,7 +410,10 @@ export function parseIntlCalendarText(
                     : [year, yearOfEarlierEra(calendar.id, year)];
         } else {
             // A year of a cycle alone, as 癸卯: the one closest to the base
-            years = Array.from({ length: 121 }, (_, index) => baseDate.year + Math.ceil(index / 2) * (index % 2 ? 1 : -1));
+            years = Array.from(
+                { length: 121 },
+                (_, index) => baseDate.year + Math.ceil(index / 2) * (index % 2 ? 1 : -1),
+            );
         }
     }
 
@@ -427,8 +438,13 @@ export function parseIntlCalendarText(
         if (typed.month) {
             const monthKey = reader.toKey(textOf('month')!);
             for (let index = 0; index < months && month < 0; index++) {
-                const parts = dtf.formatToParts(toUtcTime(calendar.fromCalendarDate({ year, month: index, date: 1 })));
-                if (reader.toKey(parts.find(part => part.type === 'month')?.value ?? '') === monthKey) {
+                const parts = dtf.formatToParts(
+                    toUtcTime(calendar.fromCalendarDate({ year, month: index, date: 1 })),
+                );
+                if (
+                    reader.toKey(parts.find(part => part.type === 'month')?.value ?? '') ===
+                    monthKey
+                ) {
                     month = index;
                 }
             }
@@ -437,7 +453,11 @@ export function parseIntlCalendarText(
             }
         }
         const daysInMonth = calendar.getDaysInMonth(year, month);
-        const day = typed.day ? Number(textOf('day')) : fromBase('day') ? Math.min(baseDate.date, daysInMonth) : 1;
+        const day = typed.day
+            ? Number(textOf('day'))
+            : fromBase('day')
+              ? Math.min(baseDate.date, daysInMonth)
+              : 1;
         if (day < 1 || day > daysInMonth) {
             return null;
         }
@@ -465,12 +485,14 @@ function japaneseYears(
     reader: IntlCalendarReader,
     era: string | undefined,
     year: number,
-    base: NgxDateTimeFields
+    base: NgxDateTimeFields,
 ): number[] {
     const eraKey = era === undefined ? undefined : reader.toKey(era);
     // July 1: the eras start in any month
     for (let distance = 0; distance <= 1500; distance++) {
-        for (const gregorian of distance ? [base.year + distance, base.year - distance] : [base.year]) {
+        for (const gregorian of distance
+            ? [base.year + distance, base.year - distance]
+            : [base.year]) {
             const parts = dtf.formatToParts(toUtcTime(createFields(gregorian, 6, 1)));
             const partOf = (type: string) => parts.find(part => part.type === type)?.value;
             if (eraKey === undefined || reader.toKey(partOf('era') ?? '') === eraKey) {
@@ -487,7 +509,10 @@ function japaneseYears(
  * A 2-digit Japanese year is any year: its era tells the century.
  * @param baseYear the year of the calendar that a 2-digit year is the closest to: the current one
  */
-export function getIntlCalendarYearRange(dtf: Intl.DateTimeFormat, baseYear: number): [number, number] | null {
+export function getIntlCalendarYearRange(
+    dtf: Intl.DateTimeFormat,
+    baseYear: number,
+): [number, number] | null {
     return getIntlCalendarReader(dtf).twoDigitYear ? twoDigitYearRange(baseYear) : null;
 }
 
@@ -497,7 +522,10 @@ export function getIntlCalendarYearRange(dtf: Intl.DateTimeFormat, baseYear: num
  * - A 2-digit year is one year of a hundred: the ones around the base year, 49 before it and 50 after.
  * @param baseYear the year that a 2-digit year is the closest to: the current one
  */
-export function getIntlYearRange(dtf: Intl.DateTimeFormat, baseYear: number): [number, number] | null {
+export function getIntlYearRange(
+    dtf: Intl.DateTimeFormat,
+    baseYear: number,
+): [number, number] | null {
     const reader = getIntlFormatReader(dtf);
     if (!reader?.fields.includes('year')) {
         return null;

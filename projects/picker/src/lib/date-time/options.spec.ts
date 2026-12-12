@@ -1,35 +1,35 @@
 import {
+    BlockScrollStrategy,
+    NoopScrollStrategy,
+    Overlay,
+    ScrollStrategy,
+} from '@angular/cdk/overlay';
+import {
     Component,
     createEnvironmentInjector,
     EnvironmentInjector,
     inject,
     Provider,
-    Type
+    Type,
 } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import {
-    BlockScrollStrategy,
-    NoopScrollStrategy,
-    Overlay,
-    ScrollStrategy
-} from '@angular/cdk/overlay';
-import { NgxDateTimeInput } from './date-time-input';
+import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
+import { NgxCalendar } from './calendar';
 import { NgxDateTime } from './date-time';
 import { NgxDateTimeInline } from './date-time-inline';
-import { NgxCalendar } from './calendar';
-import { NgxTimer } from './timer';
-import { NgxTimerBox } from './timer-box';
+import { NgxDateTimeInput } from './date-time-input';
+import { NgxDateTimeTrigger } from './date-time-trigger';
 import { NgxHourInput } from './hour-input';
 import { NgxMonthView } from './month-view';
-import { NgxDateTimeTrigger } from './date-time-trigger';
-import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
 import {
     defaultNgxDateTimeOptions,
     NGX_DATE_TIME_OPTIONS,
     NgxDateTimeOptions,
-    provideNgxDateTime
+    provideNgxDateTime,
 } from './options';
+import { NgxTimer } from './timer';
+import { NgxTimerBox } from './timer-box';
 
 const TEMPLATE = `<input [ngxDateTime]="d"><ngx-date-time #d />`;
 const IMPORTS = [NgxDateTimeInput, NgxDateTime];
@@ -40,17 +40,17 @@ class Plain {}
 @Component({
     template: TEMPLATE,
     imports: IMPORTS,
-    providers: [provideNgxDateTime({ wrapTimer: true, multiYear: { yearRows: 5 } })]
+    providers: [provideNgxDateTime({ wrapTimer: true, multiYear: { yearRows: 5 } })],
 })
 class PageOptions {}
 
 @Component({
     template: `
-        <input [ngxDateTime]="d" rangeSeparator="~">
+        <input [ngxDateTime]="d" rangeSeparator="~" />
         <ngx-date-time [wrapTimer]="false" [stepMinute]="5" [scrollStrategy]="strategy" #d />
     `,
     imports: IMPORTS,
-    providers: [provideNgxDateTime({ wrapTimer: true, stepMinute: 15 })]
+    providers: [provideNgxDateTime({ wrapTimer: true, stepMinute: 15 })],
 })
 class Inputs {
     readonly strategy: ScrollStrategy = inject(Overlay).scrollStrategies.noop();
@@ -61,9 +61,9 @@ class Inputs {
     imports: IMPORTS,
     providers: [
         provideNgxDateTime({
-            scrollStrategy: () => inject(Overlay).scrollStrategies.noop()
-        })
-    ]
+            scrollStrategy: () => inject(Overlay).scrollStrategies.noop(),
+        }),
+    ],
 })
 class PageScrollStrategy {}
 
@@ -76,7 +76,8 @@ class PageScrollStrategy {}
         <ngx-date-time-timer-box [min]="0" [max]="59" />
         <ngx-hour-input />
         <button [ngxDateTimeTrigger]="d">Open</button>
-        <input [ngxDateTime]="d"><ngx-date-time #d />
+        <input [ngxDateTime]="d" />
+        <ngx-date-time #d />
     `,
     imports: [
         ...IMPORTS,
@@ -86,22 +87,19 @@ class PageScrollStrategy {}
         NgxTimer,
         NgxTimerBox,
         NgxHourInput,
-        NgxDateTimeTrigger
-    ]
+        NgxDateTimeTrigger,
+    ],
 })
 class AllComponents {}
 
 describe('provideNgxDateTime', () => {
     function createComponent<C>(
         component: Type<C>,
-        providers: Provider[] = []
+        providers: Provider[] = [],
     ): ComponentFixture<C> {
         TestBed.configureTestingModule({
             imports: [component],
-            providers: [
-                provideNgxNativeDateAdapter(),
-                ...providers
-            ]
+            providers: [provideNgxNativeDateAdapter(), ...providers],
         });
         const fixture = TestBed.createComponent(component);
         fixture.detectChanges();
@@ -162,7 +160,7 @@ describe('provideNgxDateTime', () => {
     describe('in the application config', () => {
         it('should change the given options only', () => {
             const fixture = createComponent(Plain, [
-                provideNgxDateTime({ rangeSeparator: '~', multiYear: { yearRows: 4 } })
+                provideNgxDateTime({ rangeSeparator: '~', multiYear: { yearRows: 4 } }),
             ]);
             const defaults = defaultNgxDateTimeOptions();
 
@@ -171,13 +169,13 @@ describe('provideNgxDateTime', () => {
             expect(getPicker(fixture).timerInputDebounce()).toBe(defaults.timerInputDebounce);
             expect(getOptions(fixture).multiYear).toEqual({
                 yearRows: 4,
-                yearsPerRow: defaults.multiYear.yearsPerRow
+                yearsPerRow: defaults.multiYear.yearsPerRow,
             });
         });
 
         it('should keep the option of the level above for an undefined one', () => {
             const fixture = createComponent(Plain, [
-                provideNgxDateTime({ rangeSeparator: undefined, timerInputDebounce: 0 })
+                provideNgxDateTime({ rangeSeparator: undefined, timerInputDebounce: 0 }),
             ]);
 
             expect(getInput(fixture).rangeSeparator()).toBe('-');
@@ -199,8 +197,8 @@ describe('provideNgxDateTime', () => {
                     showCalendarWeeks: true,
                     lazyValidation: true,
                     pickerMode: 'dialog',
-                    rangeSeparator: '~'
-                })
+                    rangeSeparator: '~',
+                }),
             ]);
 
             const inline = get(fixture, NgxDateTimeInline);
@@ -251,12 +249,12 @@ describe('provideNgxDateTime', () => {
         it('should put its options over the ones of the application', () => {
             TestBed.configureTestingModule({
                 providers: [
-                    provideNgxDateTime({ rangeSeparator: '~', multiYear: { yearRows: 4 } })
-                ]
+                    provideNgxDateTime({ rangeSeparator: '~', multiYear: { yearRows: 4 } }),
+                ],
             });
             const route = createEnvironmentInjector(
                 [provideNgxDateTime({ wrapTimer: true, multiYear: { yearsPerRow: 5 } })],
-                TestBed.inject(EnvironmentInjector)
+                TestBed.inject(EnvironmentInjector),
             );
             const options = route.get(NGX_DATE_TIME_OPTIONS);
 
@@ -271,7 +269,7 @@ describe('provideNgxDateTime', () => {
     describe('in a component', () => {
         it('should put its options over the ones of the application', () => {
             const fixture = createComponent(PageOptions, [
-                provideNgxDateTime({ rangeSeparator: '~', multiYear: { yearsPerRow: 4 } })
+                provideNgxDateTime({ rangeSeparator: '~', multiYear: { yearsPerRow: 4 } }),
             ]);
 
             expect(getInput(fixture).rangeSeparator()).toBe('~');
@@ -287,16 +285,14 @@ describe('provideNgxDateTime', () => {
             expect(getPicker(fixture).wrapTimer()).toBe(true);
             expect(getOptions(fixture).multiYear).toEqual({
                 yearRows: 5,
-                yearsPerRow: defaults.multiYear.yearsPerRow
+                yearsPerRow: defaults.multiYear.yearsPerRow,
             });
         });
     });
 
     describe('on an element', () => {
         it('should let the inputs win over the options', () => {
-            const fixture = createComponent(Inputs, [
-                provideNgxDateTime({ rangeSeparator: '-' })
-            ]);
+            const fixture = createComponent(Inputs, [provideNgxDateTime({ rangeSeparator: '-' })]);
 
             expect(getInput(fixture).rangeSeparator()).toBe('~');
             expect(getPicker(fixture).wrapTimer()).toBe(false);
@@ -312,8 +308,8 @@ describe('provideNgxDateTime', () => {
                     scrollStrategy: () => {
                         calls++;
                         return inject(Overlay).scrollStrategies.noop();
-                    }
-                })
+                    },
+                }),
             ]);
 
             expect(openPopup(fixture)).toBeInstanceOf(NoopScrollStrategy);
@@ -323,8 +319,8 @@ describe('provideNgxDateTime', () => {
         it('should take the strategy of the component over the one of the application', () => {
             const fixture = createComponent(PageScrollStrategy, [
                 provideNgxDateTime({
-                    scrollStrategy: () => inject(Overlay).scrollStrategies.reposition()
-                })
+                    scrollStrategy: () => inject(Overlay).scrollStrategies.reposition(),
+                }),
             ]);
 
             expect(openPopup(fixture)).toBeInstanceOf(NoopScrollStrategy);
@@ -333,8 +329,8 @@ describe('provideNgxDateTime', () => {
         it('should let the input win over the option', () => {
             const fixture = createComponent(Inputs, [
                 provideNgxDateTime({
-                    scrollStrategy: () => inject(Overlay).scrollStrategies.reposition()
-                })
+                    scrollStrategy: () => inject(Overlay).scrollStrategies.reposition(),
+                }),
             ]);
 
             expect(openPopup(fixture)).toBe(fixture.componentInstance.strategy);

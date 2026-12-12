@@ -1,5 +1,4 @@
 import { effect, inject, Injectable, InjectionToken, untracked } from '@angular/core';
-import { IntlDateTimeAdapter } from '../intl-date-time-adapter';
 import {
     createFields,
     isRealDate,
@@ -8,8 +7,9 @@ import {
     NgxDateTimeFields,
     toIsoString,
     toUtcTime,
-    withTimeOf
+    withTimeOf,
 } from '../../../utils/date-fields';
+import { IntlDateTimeAdapter } from '../intl-date-time-adapter';
 
 /** The options of the adapter of the ISO 8601 strings */
 export interface NgxIsoStringAdapterOptions {
@@ -33,7 +33,7 @@ export interface NgxIsoStringAdapterOptions {
 
 /** The options of the adapter of the ISO 8601 strings, provideNgxIsoStringAdapter() provides them */
 export const NGX_ISO_STRING_ADAPTER_OPTIONS = new InjectionToken<NgxIsoStringAdapterOptions>(
-    'NGX_ISO_STRING_ADAPTER_OPTIONS'
+    'NGX_ISO_STRING_ADAPTER_OPTIONS',
 );
 
 /**
@@ -41,9 +41,9 @@ export const NGX_ISO_STRING_ADAPTER_OPTIONS = new InjectionToken<NgxIsoStringAda
  * provideNgxIsoStringAdapter() the ones of its level.
  * @docs-private
  */
-export const NGX_ISO_STRING_ADAPTER_OPTIONS_SOURCE = new InjectionToken<() => NgxIsoStringAdapterOptions>(
-    'NGX_ISO_STRING_ADAPTER_OPTIONS_SOURCE'
-);
+export const NGX_ISO_STRING_ADAPTER_OPTIONS_SOURCE = new InjectionToken<
+    () => NgxIsoStringAdapterOptions
+>('NGX_ISO_STRING_ADAPTER_OPTIONS_SOURCE');
 
 /**
  * The forms of the strings:
@@ -65,7 +65,8 @@ interface IsoString {
 
 const DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_REGEX = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?$/;
-const DATE_TIME_REGEX = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/;
+const DATE_TIME_REGEX =
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/;
 
 const MILLISECONDS_IN_MINUTE = 60_000;
 
@@ -73,7 +74,7 @@ const MILLISECONDS_IN_MINUTE = 60_000;
 const KIND_FORMS: Record<NonNullable<NgxIsoStringAdapterOptions['kind']>, IsoStringForm> = {
     dateTime: 'offset',
     date: 'date',
-    time: 'time'
+    time: 'time',
 };
 
 /** Reads a string of one of the forms. Null for any other value, and for a date or a time that does not exist. */
@@ -93,7 +94,14 @@ function parseIsoString(value: unknown): IsoString | null {
         form = 'time';
         fields = createFields(2000, 0, 1, +match[1], +match[2], +(match[3] ?? 0));
     } else if ((match = DATE_TIME_REGEX.exec(value))) {
-        fields = createFields(+match[1], +match[2] - 1, +match[3], +match[4], +match[5], +(match[6] ?? 0));
+        fields = createFields(
+            +match[1],
+            +match[2] - 1,
+            +match[3],
+            +match[4],
+            +match[5],
+            +(match[6] ?? 0),
+        );
         const zone = match[7];
         if (!zone) {
             form = 'local';
@@ -137,7 +145,10 @@ export class IsoStringAdapter extends IntlDateTimeAdapter<string> {
     /** The current options: the ones of the ngxIsoStringAdapter directive or of provideNgxIsoStringAdapter() */
     private readonly options: () => NgxIsoStringAdapterOptions =
         inject(NGX_ISO_STRING_ADAPTER_OPTIONS_SOURCE, { optional: true }) ??
-        (options => () => options)(inject(NGX_ISO_STRING_ADAPTER_OPTIONS, { optional: true }) ?? {});
+        (
+            options => () =>
+                options
+        )(inject(NGX_ISO_STRING_ADAPTER_OPTIONS, { optional: true }) ?? {});
 
     /** The formatters that give the date and time on the clock of a time zone, by its name */
     private readonly clocks = new Map<string, Intl.DateTimeFormat>();
@@ -158,7 +169,9 @@ export class IsoStringAdapter extends IntlDateTimeAdapter<string> {
     toFields(value: string): NgxDateTimeFields {
         const iso = parseIsoString(value);
         if (!iso) {
-            throw Error(`IsoStringAdapter: "${value}" is not an ISO 8601 string of a date, a time or both.`);
+            throw Error(
+                `IsoStringAdapter: "${value}" is not an ISO 8601 string of a date, a time or both.`,
+            );
         }
         switch (iso.form) {
             case 'date':
@@ -247,13 +260,21 @@ export class IsoStringAdapter extends IntlDateTimeAdapter<string> {
                 day: 'numeric',
                 hour: 'numeric',
                 minute: 'numeric',
-                second: 'numeric'
+                second: 'numeric',
             });
             this.clocks.set(key, clock);
         }
         const parts = clock.formatToParts(time);
-        const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find(p => p.type === type)?.value);
-        return createFields(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second'));
+        const part = (type: Intl.DateTimeFormatPartTypes) =>
+            Number(parts.find(p => p.type === type)?.value);
+        return createFields(
+            part('year'),
+            part('month') - 1,
+            part('day'),
+            part('hour'),
+            part('minute'),
+            part('second'),
+        );
     }
 
     /** The offset of the clock at a moment, in milliseconds */
@@ -270,7 +291,9 @@ export class IsoStringAdapter extends IntlDateTimeAdapter<string> {
         const local = toUtcTime(fields);
         /** The moment with the offset, null when the clock does not show the date and time at it */
         const timeWith = (offset: number | undefined): number | null =>
-            offset !== undefined && isSameFields(this.clockFields(local - offset), fields) ? local - offset : null;
+            offset !== undefined && isSameFields(this.clockFields(local - offset), fields)
+                ? local - offset
+                : null;
         const offsetBefore = this.clockOffset(local - MILLISECONDS_IN_DAY);
         // The offset after the change is asked for only when the first two do not give the date and time
         return (

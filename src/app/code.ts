@@ -10,15 +10,34 @@ hljs.registerLanguage('scss', scssLanguage);
 
 /** A part of the code of an example, in one language */
 export interface CodePart {
-  readonly language: 'typescript' | 'html' | 'scss';
-  readonly code: string;
+    readonly language: 'typescript' | 'html' | 'scss';
+    readonly code: string;
+}
+
+/**
+ * The code without the empty lines around it and the indentation of its lines in common:
+ * Prettier writes an html`` part on the lines after the backtick, indented as the source
+ */
+function dedent(code: string): string {
+    const lines = code
+        .replace(/^\s*\n/, '')
+        .trimEnd()
+        .split('\n');
+    const indent = Math.min(...lines.filter(line => line.trim()).map(line => line.search(/\S/)));
+    return lines.map(line => line.slice(indent)).join('\n');
 }
 
 function part(language: CodePart['language']) {
-  return (strings: TemplateStringsArray, ...values: unknown[]): CodePart => ({
-    language,
-    code: strings.reduce((code, text, index) => code + text + (index < values.length ? String(values[index]) : ''), '')
-  });
+    return (strings: TemplateStringsArray, ...values: unknown[]): CodePart => ({
+        language,
+        code: dedent(
+            strings.reduce(
+                (code, text, index) =>
+                    code + text + (index < values.length ? String(values[index]) : ''),
+                '',
+            ),
+        ),
+    });
 }
 
 /** TypeScript code: ts`const date = new Date();` */
@@ -35,18 +54,20 @@ export const scss = part('scss');
  * highlight.js writes classes only, so the markup passes the sanitizer of Angular as it is.
  */
 @Component({
-  selector: 'app-code',
-  styles: ':host { display: block; }',
-  template: `
-    <pre class="demo-code">@for (part of highlighted(); track $index) {<code class="hljs" [innerHTML]="part"></code>}</pre>
-  `
+    selector: 'app-code',
+    styles: ':host { display: block; }',
+    template: `
+        <pre
+            class="demo-code"
+        >@for (part of highlighted(); track $index) {<code class="hljs" [innerHTML]="part"></code>}</pre>
+    `,
 })
 export class Code {
-  readonly code = input.required<CodePart | readonly CodePart[]>();
+    readonly code = input.required<CodePart | readonly CodePart[]>();
 
-  protected readonly highlighted = computed(() => {
-    const code = this.code();
-    const parts: readonly CodePart[] = Array.isArray(code) ? code : [code as CodePart];
-    return parts.map(({ language, code }) => hljs.highlight(code, { language }).value);
-  });
+    protected readonly highlighted = computed(() => {
+        const code = this.code();
+        const parts: readonly CodePart[] = Array.isArray(code) ? code : [code as CodePart];
+        return parts.map(({ language, code }) => hljs.highlight(code, { language }).value);
+    });
 }

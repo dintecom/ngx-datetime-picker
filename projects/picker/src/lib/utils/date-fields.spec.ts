@@ -17,7 +17,7 @@ import {
     startOfDay,
     toIsoString,
     toUtcTime,
-    withTimeOf
+    withTimeOf,
 } from './date-fields';
 
 describe('date fields', () => {
@@ -59,7 +59,9 @@ describe('date fields', () => {
         const date = createFields(2026, 1, 13, 13, 5, 9);
 
         expect(startOfDay(date)).toEqual(createFields(2026, 1, 13, 0, 0, 0));
-        expect(withTimeOf(createFields(2030, 0, 1), date)).toEqual(createFields(2030, 0, 1, 13, 5, 9));
+        expect(withTimeOf(createFields(2030, 0, 1), date)).toEqual(
+            createFields(2030, 0, 1, 13, 5, 9),
+        );
     });
 
     it('should tell the day of the week', () => {
@@ -77,12 +79,16 @@ describe('date fields', () => {
         expect(addDays(date, -31)).toEqual(createFields(2025, 10, 30, 13, 5, 9));
         expect(addDays(createFields(2024, 1, 28), 1)).toEqual(createFields(2024, 1, 29));
         // A day has 24 hours on the clock, also when the summer time starts: March 8, 2026 in the US
-        expect(addDays(createFields(2026, 2, 7, 2, 30), 1)).toEqual(createFields(2026, 2, 8, 2, 30));
+        expect(addDays(createFields(2026, 2, 7, 2, 30), 1)).toEqual(
+            createFields(2026, 2, 8, 2, 30),
+        );
         expect(addDays(createFields(99, 11, 31), 1)).toEqual(createFields(100, 0, 1));
     });
 
     it('should add the months and the years to the same day, the last one of a shorter month', () => {
-        expect(addMonths(createFields(2026, 0, 31, 13, 5, 9), 1)).toEqual(createFields(2026, 1, 28, 13, 5, 9));
+        expect(addMonths(createFields(2026, 0, 31, 13, 5, 9), 1)).toEqual(
+            createFields(2026, 1, 28, 13, 5, 9),
+        );
         expect(addMonths(createFields(2026, 0, 15), 12)).toEqual(createFields(2027, 0, 15));
         expect(addMonths(createFields(2026, 0, 15), -1)).toEqual(createFields(2025, 11, 15));
         expect(addMonths(createFields(2026, 0, 15), -13)).toEqual(createFields(2024, 11, 15));
@@ -91,15 +97,20 @@ describe('date fields', () => {
     });
 
     it('should add the seconds on the clock', () => {
-        expect(addSeconds(createFields(2025, 11, 31, 23, 59, 59), 1)).toEqual(createFields(2026, 0, 1));
+        expect(addSeconds(createFields(2025, 11, 31, 23, 59, 59), 1)).toEqual(
+            createFields(2026, 0, 1),
+        );
         expect(addSeconds(createFields(2026, 0, 1), -3600)).toEqual(createFields(2025, 11, 31, 23));
         // No rules of a time zone apply: the clock of the fields skips nothing
-        expect(addSeconds(createFields(2026, 2, 8, 1, 30), 3600)).toEqual(createFields(2026, 2, 8, 2, 30));
+        expect(addSeconds(createFields(2026, 2, 8, 1, 30), 3600)).toEqual(
+            createFields(2026, 2, 8, 2, 30),
+        );
     });
 
     it('should count as the Gregorian calendar of the native Date does, over the years and the eras', () => {
         // Not Date.UTC(): it reads a year from 0 to 99 as one of the 1900s
-        const utcOf = (year: number, month: number, date: number) => new Date(0).setUTCFullYear(year, month, date);
+        const utcOf = (year: number, month: number, date: number) =>
+            new Date(0).setUTCFullYear(year, month, date);
         const start = createFields(-401, 0, 1, 13, 5, 9);
         const startTime = utcOf(-401, 0, 1);
 
@@ -112,7 +123,7 @@ describe('date fields', () => {
                 expected.getUTCFullYear(),
                 expected.getUTCMonth(),
                 expected.getUTCDate(),
-                expected.getUTCDay()
+                expected.getUTCDay(),
             ]);
             expect(differenceInDays(date, start)).toBe(days);
             expect(toUtcTime(date)).toBe(expected.getTime() + (13 * 3600 + 5 * 60 + 9) * 1000);
@@ -121,15 +132,21 @@ describe('date fields', () => {
 
     it('should give the time of the date and time on the clock of UTC', () => {
         expect(toUtcTime(createFields(1970, 0, 1))).toBe(0);
-        expect(toUtcTime(createFields(2026, 1, 13, 13, 5, 9))).toBe(Date.UTC(2026, 1, 13, 13, 5, 9));
+        expect(toUtcTime(createFields(2026, 1, 13, 13, 5, 9))).toBe(
+            Date.UTC(2026, 1, 13, 13, 5, 9),
+        );
         expect(toUtcTime(createFields(1969, 11, 31, 23, 59, 59))).toBe(-1000);
     });
 
     it('should count the days and the seconds between two dates', () => {
-        expect(differenceInDays(createFields(2026, 1, 1), createFields(2026, 0, 31, 23, 59, 59))).toBe(1);
+        expect(
+            differenceInDays(createFields(2026, 1, 1), createFields(2026, 0, 31, 23, 59, 59)),
+        ).toBe(1);
         expect(differenceInDays(createFields(2026, 0, 31, 23), createFields(2026, 0, 31))).toBe(0);
         expect(differenceInDays(createFields(2025, 0, 1), createFields(2026, 0, 1))).toBe(-365);
-        expect(differenceInSeconds(createFields(2026, 0, 1, 1), createFields(2026, 0, 1, 0, 0, 30))).toBe(3570);
+        expect(
+            differenceInSeconds(createFields(2026, 0, 1, 1), createFields(2026, 0, 1, 0, 0, 30)),
+        ).toBe(3570);
     });
 
     it('should tell the fields that make no date', () => {
@@ -158,13 +175,18 @@ describe('completeFields', () => {
     it('should start the period of the fields smaller than the known ones', () => {
         expect(completeFields({ year: 2024 }, BASE)).toEqual(createFields(2024, 0, 1));
         expect(completeFields({ year: 2026, month: 8 }, BASE)).toEqual(createFields(2026, 8, 1));
-        expect(completeFields({ year: 2026, month: 8, date: 13 }, BASE)).toEqual(createFields(2026, 8, 13));
-        expect(completeFields({ year: 2026, month: 8, date: 13, hours: 7 }, BASE))
-            .toEqual(createFields(2026, 8, 13, 7));
+        expect(completeFields({ year: 2026, month: 8, date: 13 }, BASE)).toEqual(
+            createFields(2026, 8, 13),
+        );
+        expect(completeFields({ year: 2026, month: 8, date: 13, hours: 7 }, BASE)).toEqual(
+            createFields(2026, 8, 13, 7),
+        );
     });
 
     it('should take the fields larger than the known ones from the base date', () => {
-        expect(completeFields({ hours: 13, minutes: 5 }, BASE)).toEqual(createFields(2026, 0, 31, 13, 5));
+        expect(completeFields({ hours: 13, minutes: 5 }, BASE)).toEqual(
+            createFields(2026, 0, 31, 13, 5),
+        );
         expect(completeFields({ minutes: 5 }, BASE)).toEqual(createFields(2026, 0, 31, 23, 5));
         expect(completeFields({ month: 1, date: 13 }, BASE)).toEqual(createFields(2026, 1, 13));
         expect(completeFields({ date: 13 }, BASE)).toEqual(createFields(2026, 0, 13));

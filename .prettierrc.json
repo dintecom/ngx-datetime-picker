@@ -2,18 +2,13 @@
   "plugins": ["prettier-plugin-organize-imports"],
   "printWidth": 100,
   "tabWidth": 4,
+  "singleQuote": true,
   "trailingComma": "all",
   "arrowParens": "avoid",
   "endOfLine": "lf",
   "proseWrap": "preserve",
   "htmlWhitespaceSensitivity": "ignore",
   "overrides": [
-    {
-      "files": ["*.ts", "*.js"],
-      "options": {
-        "singleQuote": true
-      }
-    },
     {
       "files": ["*.html"],
       "options": {
@@ -22,7 +17,7 @@
       }
     },
     {
-      "files": ["*.json"],
+      "files": ["*.json", "*.yml", "*.yaml"],
       "options": {
         "tabWidth": 2
       }

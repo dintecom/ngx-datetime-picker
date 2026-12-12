@@ -15,6 +15,6 @@ import { provideNgxGregorianCalendar } from './provide-gregorian-calendar';
  */
 @Directive({
     selector: '[ngxGregorianCalendar]',
-    providers: provideNgxGregorianCalendar()
+    providers: provideNgxGregorianCalendar(),
 })
 export class NgxGregorianCalendar {}

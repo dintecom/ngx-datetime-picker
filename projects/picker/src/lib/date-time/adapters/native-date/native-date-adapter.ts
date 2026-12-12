@@ -1,13 +1,14 @@
 import { Injectable } from '@angular/core';
-import { IntlDateTimeAdapter } from '../intl-date-time-adapter';
 import { createFields, isRealDate, NgxDateTimeFields } from '../../../utils/date-fields';
+import { IntlDateTimeAdapter } from '../intl-date-time-adapter';
 
 /**
  * Matches strings that have the form of a valid RFC 3339 string
  * (https://tools.ietf.org/html/rfc3339). Note that the string may not actually be a valid date
  * because the regex will match strings an with out of bounds month, date, etc.
  */
-const ISO_8601_REGEX = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|(?:[+-]\d{2}:\d{2}))?)?$/;
+const ISO_8601_REGEX =
+    /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|(?:[+-]\d{2}:\d{2}))?)?$/;
 
 const MILLISECONDS_IN_MINUTE = 60_000;
 
@@ -22,7 +23,7 @@ export function toLocalFields(date: Date): NgxDateTimeFields {
         date.getDate(),
         date.getHours(),
         date.getMinutes(),
-        date.getSeconds()
+        date.getSeconds(),
     );
 }
 
@@ -33,7 +34,14 @@ export function toLocalFields(date: Date): NgxDateTimeFields {
  * @docs-private
  */
 export function fromLocalFields(fields: NgxDateTimeFields, previous?: Date | null): Date {
-    const date = new Date(fields.year, fields.month, fields.date, fields.hours, fields.minutes, fields.seconds);
+    const date = new Date(
+        fields.year,
+        fields.month,
+        fields.date,
+        fields.hours,
+        fields.minutes,
+        fields.seconds,
+    );
     // The Date constructor reads a year from 0 to 99 as one of the 1900s
     if (fields.year >= 0 && fields.year < 100) {
         date.setFullYear(date.getFullYear() - 1900);
@@ -41,7 +49,9 @@ export function fromLocalFields(fields: NgxDateTimeFields, previous?: Date | nul
 
     if (previous && !isNaN(previous.getTime())) {
         const offset = previous.getTimezoneOffset();
-        const sameOffset = new Date(date.getTime() + (offset - date.getTimezoneOffset()) * MILLISECONDS_IN_MINUTE);
+        const sameOffset = new Date(
+            date.getTime() + (offset - date.getTimezoneOffset()) * MILLISECONDS_IN_MINUTE,
+        );
         if (sameOffset.getTimezoneOffset() === offset) {
             return sameOffset;
         }
@@ -73,7 +83,9 @@ export class NativeDateAdapter extends IntlDateTimeAdapter<Date> {
         // The `Date` constructor accepts formats other than ISO 8601, so the string is checked first
         const match = typeof value === 'string' ? ISO_8601_REGEX.exec(value) : null;
         if (match) {
-            const [year, month, date, hours, minutes, seconds] = match.slice(1).map(part => Number(part ?? 0));
+            const [year, month, date, hours, minutes, seconds] = match
+                .slice(1)
+                .map(part => Number(part ?? 0));
             // The `Date` constructor reads February 31 as March 3, and 24:00 as the next day
             if (!isRealDate(createFields(year, month - 1, date, hours, minutes, seconds))) {
                 return null;

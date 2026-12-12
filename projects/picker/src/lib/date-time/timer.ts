@@ -1,17 +1,17 @@
 import {
+    afterNextRender,
     booleanAttribute,
     Component,
     computed,
     ElementRef,
-    Injector,
-    afterNextRender,
     inject,
+    Injector,
     input,
-    output
+    output,
 } from '@angular/core';
-import { NgxDateTimeIntl } from './date-time-intl';
+import { addSeconds, differenceInSeconds, NgxDateTimeFields } from '../utils/date-fields';
+import { getDayPeriodName, isHour12Locale } from '../utils/locale-utils';
 import { injectDateTimeAdapter } from './adapters/date-time-adapter';
-import { NgxTimerBox } from './timer-box';
 import {
     adapterLocale,
     currentFields,
@@ -23,11 +23,11 @@ import {
     isDateSelectable,
     momentInput,
     NGX_EDITED_DATE,
-    numberInput
+    numberInput,
 } from './date-time-base';
-import { addSeconds, differenceInSeconds, NgxDateTimeFields } from '../utils/date-fields';
-import { getDayPeriodName, isHour12Locale } from '../utils/locale-utils';
+import { NgxDateTimeIntl } from './date-time-intl';
 import { NGX_DATE_TIME_OPTIONS } from './options';
+import { NgxTimerBox } from './timer-box';
 
 /** The seconds in a step of a box of the timer */
 const SECONDS_IN = { hours: 3600, minutes: 60, seconds: 1 } as const;
@@ -42,9 +42,9 @@ type TimerUnit = keyof typeof SECONDS_IN;
     templateUrl: './timer.html',
     host: {
         class: 'ngx-dt-timer',
-        tabindex: '-1'
+        tabindex: '-1',
     },
-    imports: [NgxTimerBox]
+    imports: [NgxTimerBox],
 })
 export class NgxTimer {
     private readonly injector = inject(Injector);
@@ -59,7 +59,7 @@ export class NgxTimer {
     /** The picker moment: the date and time the timer shows the time of, the current ones for no date */
     readonly pickerMoment = input<NgxDateTimeFields, NgxDateTimeFields | null | undefined>(
         currentFields(this.dateTimeAdapter),
-        { transform: momentInput(this.dateTimeAdapter) }
+        { transform: momentInput(this.dateTimeAdapter) },
     );
 
     /** The minimum selectable date time. */
@@ -69,31 +69,43 @@ export class NgxTimer {
     readonly maxDateTime = input<NgxDateTimeFields | null>(null);
 
     /** Whether to show the second's timer. Global option. */
-    readonly showSecondsTimer = input(this.options.showSecondsTimer, { transform: booleanAttribute });
+    readonly showSecondsTimer = input(this.options.showSecondsTimer, {
+        transform: booleanAttribute,
+    });
 
     /** Whether the timer has the 12-hour clock, null takes it from the locale. Global option. */
-    readonly hour12Timer = input<boolean | null, unknown>(this.options.hour12Timer, { transform: hour12TimerInput });
+    readonly hour12Timer = input<boolean | null, unknown>(this.options.hour12Timer, {
+        transform: hour12TimerInput,
+    });
 
     private readonly locale = adapterLocale(this.dateTimeAdapter);
 
     /** Whether the 12-hour clock is in use: the hour12Timer input, or the clock of the locale */
-    protected readonly hour12Clock = computed(() => this.hour12Timer() ?? isHour12Locale(this.locale()));
+    protected readonly hour12Clock = computed(
+        () => this.hour12Timer() ?? isHour12Locale(this.locale()),
+    );
 
     /** Hours to change per step. Global option. */
-    readonly stepHour = input(this.options.stepHour, { transform: numberInput(this.options.stepHour) });
+    readonly stepHour = input(this.options.stepHour, {
+        transform: numberInput(this.options.stepHour),
+    });
 
     /** Minutes to change per step. Global option. */
-    readonly stepMinute = input(this.options.stepMinute, { transform: numberInput(this.options.stepMinute) });
+    readonly stepMinute = input(this.options.stepMinute, {
+        transform: numberInput(this.options.stepMinute),
+    });
 
     /** Seconds to change per step. Global option. */
-    readonly stepSecond = input(this.options.stepSecond, { transform: numberInput(this.options.stepSecond) });
+    readonly stepSecond = input(this.options.stepSecond, {
+        transform: numberInput(this.options.stepSecond),
+    });
 
     /** Whether the boxes go from the max to the min and back. Global option. */
     readonly wrapTimer = input(this.options.wrapTimer, { transform: booleanAttribute });
 
     /** Milliseconds the boxes wait after typing before applying the value. Global option. */
     readonly timerInputDebounce = input(this.options.timerInputDebounce, {
-        transform: numberInput(this.options.timerInputDebounce)
+        transform: numberInput(this.options.timerInputDebounce),
     });
 
     /** Whether the timer is disabled: it takes no clicks, keys or focus */
@@ -103,7 +115,11 @@ export class NgxTimer {
     readonly selectedChange = output<NgxDateTimeFields>();
 
     /** The step of each box */
-    private readonly steps = { hours: this.stepHour, minutes: this.stepMinute, seconds: this.stepSecond };
+    private readonly steps = {
+        hours: this.stepHour,
+        minutes: this.stepMinute,
+        seconds: this.stepSecond,
+    };
 
     protected readonly hourValue = computed(() => this.pickerMoment().hours);
 
@@ -123,15 +139,28 @@ export class NgxTimer {
     protected readonly hour12ButtonLabel = computed(() => {
         const labels = this.pickerIntl.labels();
         const isPM = this.isPM();
-        return (isPM ? labels.hour12PMLabel : labels.hour12AMLabel) ?? getDayPeriodName(this.locale(), isPM);
+        return (
+            (isPM ? labels.hour12PMLabel : labels.hour12AMLabel) ??
+            getDayPeriodName(this.locale(), isPM)
+        );
     });
 
     protected readonly upHourEnabled = computed(() => this.isStepEnabled('hours', this.stepHour()));
-    protected readonly downHourEnabled = computed(() => this.isStepEnabled('hours', -this.stepHour()));
-    protected readonly upMinuteEnabled = computed(() => this.isStepEnabled('minutes', this.stepMinute()));
-    protected readonly downMinuteEnabled = computed(() => this.isStepEnabled('minutes', -this.stepMinute()));
-    protected readonly upSecondEnabled = computed(() => this.isStepEnabled('seconds', this.stepSecond()));
-    protected readonly downSecondEnabled = computed(() => this.isStepEnabled('seconds', -this.stepSecond()));
+    protected readonly downHourEnabled = computed(() =>
+        this.isStepEnabled('hours', -this.stepHour()),
+    );
+    protected readonly upMinuteEnabled = computed(() =>
+        this.isStepEnabled('minutes', this.stepMinute()),
+    );
+    protected readonly downMinuteEnabled = computed(() =>
+        this.isStepEnabled('minutes', -this.stepMinute()),
+    );
+    protected readonly upSecondEnabled = computed(() =>
+        this.isStepEnabled('seconds', this.stepSecond()),
+    );
+    protected readonly downSecondEnabled = computed(() =>
+        this.isStepEnabled('seconds', -this.stepSecond()),
+    );
 
     /** Moves the focus to the timer */
     focus(): void {
@@ -158,7 +187,7 @@ export class NgxTimer {
         this.selectedChange.emit(
             Math.abs(amount) === this.steps[unit]()
                 ? this.stepped(amount * SECONDS_IN[unit])
-                : this.withField(unit, value)
+                : this.withField(unit, value),
         );
     }
 
@@ -173,7 +202,10 @@ export class NgxTimer {
         const min = this.minDateTime();
         const max = this.maxDateTime();
         // Any step is enabled without a min and a max: its result, which the adapter gives, is not needed
-        return (min === null && max === null) || isDateSelectable(this.stepResult(unit, amount), null, min, max);
+        return (
+            (min === null && max === null) ||
+            isDateSelectable(this.stepResult(unit, amount), null, min, max)
+        );
     }
 
     /** The time a step of the box gives, as stepTo() applies it: with wrapTimer past the end of the field it wraps */

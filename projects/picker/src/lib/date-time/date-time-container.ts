@@ -1,3 +1,4 @@
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import {
     afterNextRender,
     AfterViewInit,
@@ -9,30 +10,29 @@ import {
     OnDestroy,
     OnInit,
     signal,
-    viewChild
+    viewChild,
 } from '@angular/core';
-import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { Subject } from 'rxjs';
-import { injectDateTimeAdapter } from './adapters/date-time-adapter';
-import { NgxCalendar } from './calendar';
-import { NgxDateTimeIntl } from './date-time-intl';
-import {
-    adapterLocale,
-    currentFields,
-    existingFields,
-    NGX_EDITED_DATE,
-    NgxDateTimeBase,
-    rangeEnds
-} from './date-time-base';
-import { NgxTimer } from './timer';
 import {
     clampFields,
     compareFields,
     differenceInDays,
     isSameDay,
     NgxDateTimeFields,
-    withTimeOf
+    withTimeOf,
 } from '../utils/date-fields';
+import { injectDateTimeAdapter } from './adapters/date-time-adapter';
+import { NgxCalendar } from './calendar';
+import {
+    adapterLocale,
+    currentFields,
+    existingFields,
+    NGX_EDITED_DATE,
+    NgxDateTimeBase,
+    rangeEnds,
+} from './date-time-base';
+import { NgxDateTimeIntl } from './date-time-intl';
+import { NgxTimer } from './timer';
 
 /**
  * The content of a picker: the calendar, the timer, the range info and the buttons.
@@ -52,10 +52,12 @@ import {
         '[class.ngx-dt-inline-container]': "picker.pickerMode() === 'inline'",
         '[class.ngx-dt-container-disabled]': 'picker.isDisabled()',
         '[attr.id]': 'picker.id',
-        '(animate.enter)': 'onAnimateEnter($event)'
+        '(animate.enter)': 'onAnimateEnter($event)',
     },
-    providers: [{ provide: NGX_EDITED_DATE, useFactory: () => inject(NgxDateTimeContainer).editedDate }],
-    imports: [CdkTrapFocus, NgxCalendar, NgxTimer]
+    providers: [
+        { provide: NGX_EDITED_DATE, useFactory: () => inject(NgxDateTimeContainer).editedDate },
+    ],
+    imports: [CdkTrapFocus, NgxCalendar, NgxTimer],
 })
 export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy {
     private readonly elmRef = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -82,7 +84,7 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     readonly editedDate = computed<T | null>(() =>
         this.picker.selectMode() === 'single'
             ? this.picker.editedDate()
-            : (this.picker.selecteds()[this.activeSelectedIndex()] ?? this.picker.editedDate())
+            : (this.picker.selecteds()[this.activeSelectedIndex()] ?? this.picker.editedDate()),
     );
 
     private readonly _pickerMoment = signal<NgxDateTimeFields | null>(null);
@@ -117,7 +119,9 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     /** Whether Angular has run the enter animation: it does not when the animations are disabled */
     private animated = false;
 
-    protected readonly fromFormattedValue = computed(() => this.formatValue(this.selectedEnds()[0]));
+    protected readonly fromFormattedValue = computed(() =>
+        this.formatValue(this.selectedEnds()[0]),
+    );
 
     protected readonly toFormattedValue = computed(() => this.formatValue(this.selectedEnds()[1]));
 
@@ -138,7 +142,7 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
                     this.beforePickerOpened$.next();
                     this.pickerOpened$.next();
                 }
-            }
+            },
         });
     }
 
@@ -175,8 +179,8 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
                 clampFields(
                     existingFields(this.dateTimeAdapter, this.shownTime(value), this.editedDate()),
                     this.picker.minFields(),
-                    this.picker.maxFields()
-                )
+                    this.picker.maxFields(),
+                ),
             );
         }
     }
@@ -192,7 +196,10 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
         if (!this.animated || !element.isConnected || typeof element.animate !== 'function') {
             return null;
         }
-        const duration = this.parseCssVariableDuration(element, '--ngx-dt-leave-animation-duration');
+        const duration = this.parseCssVariableDuration(
+            element,
+            '--ngx-dt-leave-animation-duration',
+        );
         if (duration === 0) {
             return null;
         }
@@ -200,11 +207,11 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
             .animate([{ opacity: 1 }, { opacity: 0 }], {
                 duration: duration ?? 100,
                 easing: 'linear',
-                fill: 'forwards'
+                fill: 'forwards',
             })
             .finished.then(
                 () => undefined,
-                () => undefined
+                () => undefined,
             );
     }
 
@@ -300,7 +307,11 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     }
 
     /** The arrow keys move between the 'from' and the 'to' of the range info, the space activates one */
-    protected handleKeydownOnInfoGroup(event: KeyboardEvent, next: HTMLElement, index: number): void {
+    protected handleKeydownOnInfoGroup(
+        event: KeyboardEvent,
+        next: HTMLElement,
+        index: number,
+    ): void {
         if (!this.isEnabled()) {
             return;
         }
@@ -332,7 +343,10 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
             event.animationComplete();
         };
 
-        const duration = this.parseCssVariableDuration(event.target, '--ngx-dt-enter-animation-duration');
+        const duration = this.parseCssVariableDuration(
+            event.target,
+            '--ngx-dt-enter-animation-duration',
+        );
         if (duration === 0) {
             done();
             return;
@@ -341,13 +355,13 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
             .animate(
                 [
                     { opacity: 0, transform: 'scaleY(0)' },
-                    { opacity: 1, transform: 'scaleY(1)' }
+                    { opacity: 1, transform: 'scaleY(1)' },
                 ],
                 {
                     duration: duration ?? 400,
                     easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)',
-                    fill: 'forwards'
-                }
+                    fill: 'forwards',
+                },
             )
             .finished.then(done);
     }
@@ -357,7 +371,11 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
         this.locale();
         return value === null
             ? ''
-            : this.dateTimeAdapter.format(value, this.picker.formatString(), this.picker.dateTimeCalendar);
+            : this.dateTimeAdapter.format(
+                  value,
+                  this.picker.formatString(),
+                  this.picker.dateTimeCalendar,
+              );
     }
 
     private setActiveSelectedIndex(index: number): void {
@@ -372,7 +390,9 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
 
     /** The date to select in the single mode, null when the selected day is clicked again */
     private dateSelectedInSingleMode(date: NgxDateTimeFields): NgxDateTimeFields | null {
-        return isSameDay(date, this.picker.selectedFields()) ? null : this.updateAndCheckCalendarDate(date);
+        return isSameDay(date, this.picker.selectedFields())
+            ? null
+            : this.updateAndCheckCalendarDate(date);
     }
 
     /** The dates to select in the range modes, null when the date is not selectable */
@@ -387,7 +407,10 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
             case 'range':
                 if (from !== null && to === null && differenceInDays(result, from) >= 0) {
                     // The day of 'from' or a day after it: it is the 'to'
-                    to = this.withRetainedTime(result, this.retainEndTime ?? this.picker.endFields());
+                    to = this.withRetainedTime(
+                        result,
+                        this.retainEndTime ?? this.picker.endFields(),
+                    );
                     // On the day of 'from' the time of 'to' may be before it
                     if (compareFields(to, from) < 0) {
                         to = from;
@@ -395,7 +418,10 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
                     this.activeSelectedIndex.set(1);
                 } else {
                     // Otherwise a new range starts
-                    from = this.withRetainedTime(result, this.retainStartTime ?? this.picker.startFields());
+                    from = this.withRetainedTime(
+                        result,
+                        this.retainStartTime ?? this.picker.startFields(),
+                    );
                     to = null;
                     this.activeSelectedIndex.set(0);
                 }
@@ -430,11 +456,14 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     }
 
     /** The day with the time an end of the range had before, between the min and the max */
-    private withRetainedTime(date: NgxDateTimeFields, time: NgxDateTimeFields | null): NgxDateTimeFields {
+    private withRetainedTime(
+        date: NgxDateTimeFields,
+        time: NgxDateTimeFields | null,
+    ): NgxDateTimeFields {
         return clampFields(
             time !== null ? withTimeOf(date, this.shownTime(time)) : date,
             this.picker.minFields(),
-            this.picker.maxFields()
+            this.picker.maxFields(),
         );
     }
 
@@ -447,16 +476,21 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     private updateAndCheckCalendarDate(date: NgxDateTimeFields): NgxDateTimeFields | null {
         const moment = this.pickerMoment();
         const result = clampFields(
-            this.picker.pickerType() === 'dateTime' && moment !== null ? withTimeOf(date, moment) : date,
+            this.picker.pickerType() === 'dateTime' && moment !== null
+                ? withTimeOf(date, moment)
+                : date,
             this.picker.minFields(),
-            this.picker.maxFields()
+            this.picker.maxFields(),
         );
 
         return this.picker.dateTimeChecker(result) ? result : null;
     }
 
     /** Whether the picker moment of the active end is after 'to', or before 'from' */
-    private isRangeInverted([from, to]: [NgxDateTimeFields | null, NgxDateTimeFields | null]): boolean {
+    private isRangeInverted([from, to]: [
+        NgxDateTimeFields | null,
+        NgxDateTimeFields | null,
+    ]): boolean {
         const moment = this.pickerMoment();
         if (moment === null) {
             return false;
@@ -493,7 +527,10 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     }
 
     /** The duration in milliseconds of a CSS variable, undefined when it is not set */
-    private parseCssVariableDuration(element: Element, cssVariableName: string): number | undefined {
+    private parseCssVariableDuration(
+        element: Element,
+        cssVariableName: string,
+    ): number | undefined {
         const text = getComputedStyle(element).getPropertyValue(cssVariableName).trim();
         if (!text) {
             return undefined;

@@ -1,6 +1,10 @@
 import { Provider, Type } from '@angular/core';
 import { DateTimeAdapter } from './date-time-adapter';
-import { mergeNgxDateTimeFormats, NGX_DATE_TIME_FORMATS, NgxDateTimeFormats } from './date-time-format';
+import {
+    mergeNgxDateTimeFormats,
+    NGX_DATE_TIME_FORMATS,
+    NgxDateTimeFormats,
+} from './date-time-format';
 import { formatsOfLevel, NGX_ADAPTER_DEFAULT_FORMATS } from './formats-directive';
 import { IntlDateTimeAdapter } from './intl-date-time-adapter';
 import { NGX_INTL_FORMATS, NgxIntlFormats } from './intl-format';
@@ -24,17 +28,20 @@ import { NGX_INTL_FORMATS, NgxIntlFormats } from './intl-format';
  * export class AppLuxonAdapter {}
  * ```
  */
-export function provideNgxAdapter<T>(adapter: Type<DateTimeAdapter<T>>, formats?: NgxDateTimeFormats): Provider[] {
+export function provideNgxAdapter<T>(
+    adapter: Type<DateTimeAdapter<T>>,
+    formats?: NgxDateTimeFormats,
+): Provider[] {
     if (!formats && !(adapter.prototype instanceof IntlDateTimeAdapter)) {
         throw Error(
             `provideNgxAdapter: Give the formats of ${adapter.name}: it does not extend IntlDateTimeAdapter, ` +
-                'so the formats of Intl do not fit it.'
+                'so the formats of Intl do not fit it.',
         );
     }
     return [
         { provide: DateTimeAdapter, useClass: adapter },
         ...(formats ? [{ provide: NGX_ADAPTER_DEFAULT_FORMATS, useValue: formats }] : []),
-        { provide: NGX_DATE_TIME_FORMATS, useFactory: formatsOfLevel }
+        { provide: NGX_DATE_TIME_FORMATS, useFactory: formatsOfLevel },
     ];
 }
 
@@ -45,10 +52,13 @@ export function provideNgxAdapter<T>(adapter: Type<DateTimeAdapter<T>>, formats?
  */
 export function provideIntlAdapter(
     adapter: Type<IntlDateTimeAdapter<unknown>>,
-    formats: Partial<NgxIntlFormats>
+    formats: Partial<NgxIntlFormats>,
 ): Provider[] {
     return [
         { provide: DateTimeAdapter, useClass: adapter },
-        { provide: NGX_DATE_TIME_FORMATS, useValue: mergeNgxDateTimeFormats(NGX_INTL_FORMATS, formats) }
+        {
+            provide: NGX_DATE_TIME_FORMATS,
+            useValue: mergeNgxDateTimeFormats(NGX_INTL_FORMATS, formats),
+        },
     ];
 }

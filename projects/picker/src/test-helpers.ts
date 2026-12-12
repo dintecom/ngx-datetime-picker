@@ -10,20 +10,20 @@ import {
     PAGE_UP,
     RIGHT_ARROW,
     SPACE,
-    UP_ARROW
+    UP_ARROW,
 } from '@angular/cdk/keycodes';
 import { OutputRef } from '@angular/core';
 import { outputToObservable } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { NgxCalendar } from './lib/date-time/calendar';
-import { NgxMonthView } from './lib/date-time/month-view';
-import { NgxMultiYearView } from './lib/date-time/multi-year-view';
-import { NgxYearView } from './lib/date-time/year-view';
+import { NgxDateTime } from './lib/date-time/date-time';
 import { NgxDateTimeInline } from './lib/date-time/date-time-inline';
 import { NgxDateTimeInput } from './lib/date-time/date-time-input';
 import { NgxDateTimeTrigger } from './lib/date-time/date-time-trigger';
-import { NgxDateTime } from './lib/date-time/date-time';
+import { NgxMonthView } from './lib/date-time/month-view';
+import { NgxMultiYearView } from './lib/date-time/multi-year-view';
 import { NgxTimer } from './lib/date-time/timer';
+import { NgxYearView } from './lib/date-time/year-view';
 import { createFields } from './lib/utils/date-fields';
 
 /** The months of the native Date, for the dates of the specs */
@@ -53,7 +53,7 @@ export const NGX_DATE_TIME_IMPORTS = [
     NgxMonthView,
     NgxYearView,
     NgxMultiYearView,
-    NgxTimer
+    NgxTimer,
 ] as const;
 
 /**
@@ -71,7 +71,7 @@ export function mockAnimations(): { finish(): void } {
             const animations = running;
             running = [];
             animations.forEach(end => end());
-        }
+        },
     };
 }
 
@@ -92,7 +92,7 @@ export function dispatchEvent(node: Node | Window | null | undefined, event: Eve
 export function dispatchFakeEvent(
     node: Node | Window | null | undefined,
     type: string,
-    canBubble?: boolean
+    canBubble?: boolean,
 ): Event {
     return dispatchEvent(node, createFakeEvent(type, canBubble));
 }
@@ -113,14 +113,14 @@ const KEY_CODES: Record<string, number> = {
     PageDown: PAGE_DOWN,
     Enter: ENTER,
     ' ': SPACE,
-    Escape: ESCAPE
+    Escape: ESCAPE,
 };
 
 export function dispatchKeyboardEvent(
     node: Node | null | undefined,
     type: string,
     key: string,
-    target?: Element | null
+    target?: Element | null,
 ): KeyboardEvent {
     return dispatchEvent(node, createKeyboardEvent(type, key, target)) as KeyboardEvent;
 }
@@ -130,7 +130,7 @@ export function createKeyboardEvent(
     type: string,
     key: string,
     target?: Element | null,
-    init: KeyboardEventInit = {}
+    init: KeyboardEventInit = {},
 ): KeyboardEvent {
     const event = new KeyboardEvent(type, { bubbles: true, cancelable: true, key, ...init });
     const keyCode = KEY_CODES[key] ?? 0;
@@ -138,7 +138,7 @@ export function createKeyboardEvent(
     // The constructor does not take the keyCode, and the target is set on dispatch only
     Object.defineProperties(event, {
         keyCode: { get: () => keyCode },
-        ...(target ? { target: { get: () => target } } : {})
+        ...(target ? { target: { get: () => target } } : {}),
     });
 
     return event;
@@ -149,7 +149,7 @@ export function dispatchMouseEvent(
     type: string,
     x = 0,
     y = 0,
-    event = createMouseEvent(type, x, y)
+    event = createMouseEvent(type, x, y),
 ): MouseEvent {
     return dispatchEvent(node, event) as MouseEvent;
 }
@@ -163,7 +163,7 @@ export function createMouseEvent(type: string, x = 0, y = 0, button = 0): MouseE
         screenY: y,
         clientX: x,
         clientY: y,
-        button
+        button,
     });
 
     // `initMouseEvent` doesn't allow us to pass the `buttons` and

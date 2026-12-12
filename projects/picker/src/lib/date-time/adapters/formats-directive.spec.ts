@@ -58,7 +58,7 @@ const DAY_FORMATS: NgxDateTimeFormats<string> = {
     timePickerInput: ':',
     monthYearLabel: '/',
     dateA11yLabel: '.',
-    monthYearA11yLabel: '/'
+    monthYearA11yLabel: '/',
 };
 
 @Directive({ selector: '[appDayAdapter]', providers: provideNgxAdapter(DayAdapter, DAY_FORMATS) })
@@ -87,8 +87,14 @@ const CUSTOM_ADAPTERS = `
 `;
 
 @Component({
-    imports: [NGX_DATE_TIME_IMPORTS, ReactiveFormsModule, NgxFormats, DayAdapterDirective, LocalDateAdapterDirective],
-    template: CUSTOM_ADAPTERS
+    imports: [
+        NGX_DATE_TIME_IMPORTS,
+        ReactiveFormsModule,
+        NgxFormats,
+        DayAdapterDirective,
+        LocalDateAdapterDirective,
+    ],
+    template: CUSTOM_ADAPTERS,
 })
 class FormatsBeforeCustomAdapters {
     readonly formats = LONG_DATE;
@@ -97,14 +103,20 @@ class FormatsBeforeCustomAdapters {
 }
 
 @Component({
-    imports: [NGX_DATE_TIME_IMPORTS, ReactiveFormsModule, DayAdapterDirective, LocalDateAdapterDirective, NgxFormats],
-    template: CUSTOM_ADAPTERS
+    imports: [
+        NGX_DATE_TIME_IMPORTS,
+        ReactiveFormsModule,
+        DayAdapterDirective,
+        LocalDateAdapterDirective,
+        NgxFormats,
+    ],
+    template: CUSTOM_ADAPTERS,
 })
 class CustomAdaptersBeforeFormats extends FormatsBeforeCustomAdapters {}
 
 const LONG_DATE: Partial<NgxDateTimeFormats> = {
     datePickerInput: { year: 'numeric', month: 'long', day: 'numeric' },
-    monthYearLabel: { year: 'numeric', month: 'long' }
+    monthYearLabel: { year: 'numeric', month: 'long' },
 };
 
 @Component({
@@ -117,7 +129,7 @@ const LONG_DATE: Partial<NgxDateTimeFormats> = {
             <input id="changed" [ngxDateTime]="picker" [formControl]="date" />
             <ngx-date-time #picker pickerType="date" />
         </div>
-    `
+    `,
 })
 class FormatsOnly {
     readonly formats = signal<Partial<NgxDateTimeFormats>>(LONG_DATE);
@@ -132,13 +144,19 @@ const SAME_ELEMENT = `
     </div>
 `;
 
-@Component({ imports: [NGX_DATE_TIME_IMPORTS, ReactiveFormsModule, NgxFormats, NgxIsoStringAdapter], template: SAME_ELEMENT })
+@Component({
+    imports: [NGX_DATE_TIME_IMPORTS, ReactiveFormsModule, NgxFormats, NgxIsoStringAdapter],
+    template: SAME_ELEMENT,
+})
 class FormatsBeforeAdapter {
     readonly formats = LONG_DATE;
     readonly day = new FormControl<string | null>('2026-12-09');
 }
 
-@Component({ imports: [NGX_DATE_TIME_IMPORTS, ReactiveFormsModule, NgxIsoStringAdapter, NgxFormats], template: SAME_ELEMENT })
+@Component({
+    imports: [NGX_DATE_TIME_IMPORTS, ReactiveFormsModule, NgxIsoStringAdapter, NgxFormats],
+    template: SAME_ELEMENT,
+})
 class AdapterBeforeFormats {
     readonly formats = LONG_DATE;
     readonly day = new FormControl<string | null>('2026-12-09');
@@ -153,7 +171,7 @@ class AdapterBeforeFormats {
                 <ngx-date-time #picker pickerType="date" />
             </div>
         </div>
-    `
+    `,
 })
 class AdapterInsideFormats {
     readonly formats = LONG_DATE;
@@ -164,7 +182,10 @@ describe('NgxFormats', () => {
     async function create<C>(component: Type<C>): Promise<ComponentFixture<C>> {
         TestBed.configureTestingModule({
             imports: [component],
-            providers: [provideNgxNativeDateAdapter(), { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' }]
+            providers: [
+                provideNgxNativeDateAdapter(),
+                { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' },
+            ],
         });
         const fixture = TestBed.createComponent(component);
         fixture.detectChanges();
@@ -191,15 +212,18 @@ describe('NgxFormats', () => {
         fixture.detectChanges();
         await fixture.whenStable();
 
-        expect(document.querySelector('.cdk-overlay-container .ngx-dt-control-period-button')!.textContent).toContain(
-            'December 2026'
-        );
+        expect(
+            document.querySelector('.cdk-overlay-container .ngx-dt-control-period-button')!
+                .textContent,
+        ).toContain('December 2026');
     });
 
     it('should follow the formats that change', async () => {
         const fixture = await create(FormatsOnly);
 
-        fixture.componentInstance.formats.set({ datePickerInput: { year: 'numeric', month: 'short', day: 'numeric' } });
+        fixture.componentInstance.formats.set({
+            datePickerInput: { year: 'numeric', month: 'short', day: 'numeric' },
+        });
         fixture.detectChanges();
         await fixture.whenStable();
 

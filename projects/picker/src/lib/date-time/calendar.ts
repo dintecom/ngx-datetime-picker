@@ -1,35 +1,41 @@
+import { CdkMonitorFocus } from '@angular/cdk/a11y';
 import {
     booleanAttribute,
     Component,
     computed,
     ElementRef,
-    Injector,
     inject,
+    Injector,
     input,
     linkedSignal,
     model,
-    output
+    output,
 } from '@angular/core';
-import { NgxDateTimeIntl } from './date-time-intl';
+import {
+    clampFields,
+    isSameDay,
+    NgxDateTimeFields,
+    startOfDay,
+    withTimeOf,
+} from '../utils/date-fields';
 import { injectDateTimeAdapter } from './adapters/date-time-adapter';
 import { injectDateTimeFormats } from './adapters/date-time-format';
+import { focusActiveCell } from './calendar-body';
+import { injectDateTimeCalendar } from './calendars/provide-calendar';
 import {
     adapterLocale,
     currentFields,
-    NgxCalendarView,
     firstDayOfWeekInput,
     isDateSelectable,
+    NgxCalendarView,
     NgxSelectMode,
-    warnOfUnsupportedCalendar
+    warnOfUnsupportedCalendar,
 } from './date-time-base';
-import { injectDateTimeCalendar } from './calendars/provide-calendar';
-import { clampFields, isSameDay, NgxDateTimeFields, startOfDay, withTimeOf } from '../utils/date-fields';
-import { NGX_DATE_TIME_OPTIONS } from './options';
-import { CdkMonitorFocus } from '@angular/cdk/a11y';
-import { focusActiveCell } from './calendar-body';
+import { NgxDateTimeIntl } from './date-time-intl';
 import { NgxMonthView } from './month-view';
-import { NgxYearView } from './year-view';
 import { NgxMultiYearView } from './multi-year-view';
+import { NGX_DATE_TIME_OPTIONS } from './options';
+import { NgxYearView } from './year-view';
 
 let nextUniqueId = 0;
 
@@ -38,9 +44,9 @@ let nextUniqueId = 0;
     exportAs: 'ngxDateTimeCalendar',
     templateUrl: './calendar.html',
     host: {
-        class: 'ngx-dt-calendar'
+        class: 'ngx-dt-calendar',
     },
-    imports: [CdkMonitorFocus, NgxMonthView, NgxYearView, NgxMultiYearView]
+    imports: [CdkMonitorFocus, NgxMonthView, NgxYearView, NgxMultiYearView],
 })
 export class NgxCalendar {
     private readonly elmRef = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -63,12 +69,12 @@ export class NgxCalendar {
 
     /** The minimum selectable date, its time is dropped. */
     readonly minDate = input<NgxDateTimeFields | null, NgxDateTimeFields | null | undefined>(null, {
-        transform: value => (value ? startOfDay(value) : null)
+        transform: value => (value ? startOfDay(value) : null),
     });
 
     /** The maximum selectable date, its time is dropped. */
     readonly maxDate = input<NgxDateTimeFields | null, NgxDateTimeFields | null | undefined>(null, {
-        transform: value => (value ? startOfDay(value) : null)
+        transform: value => (value ? startOfDay(value) : null),
     });
 
     /** The date the calendar shows and the active cell is on */
@@ -78,8 +84,11 @@ export class NgxCalendar {
     readonly selected = input<NgxDateTimeFields | null>(null);
 
     /** The selected dates in the range modes */
-    readonly selecteds = input<(NgxDateTimeFields | null)[], (NgxDateTimeFields | null)[] | null | undefined>([], {
-        transform: values => values ?? []
+    readonly selecteds = input<
+        (NgxDateTimeFields | null)[],
+        (NgxDateTimeFields | null)[] | null | undefined
+    >([], {
+        transform: values => values ?? [],
     });
 
     /** Whether a date can be selected */
@@ -87,7 +96,7 @@ export class NgxCalendar {
 
     /** The first day of week: 0 is Sunday, 6 is Saturday, null takes it from the locale. Global option. */
     readonly firstDayOfWeek = input<number | null, unknown>(this.options.firstDayOfWeek, {
-        transform: firstDayOfWeekInput
+        transform: firstDayOfWeekInput,
     });
 
     /** The select mode of the picker */
@@ -100,7 +109,9 @@ export class NgxCalendar {
     readonly yearOnly = input(false, { transform: booleanAttribute });
 
     /** Whether to show calendar weeks in the calendar. Global option. */
-    readonly showCalendarWeeks = input(this.options.showCalendarWeeks, { transform: booleanAttribute });
+    readonly showCalendarWeeks = input(this.options.showCalendarWeeks, {
+        transform: booleanAttribute,
+    });
 
     /** Whether to show only the multi-year view. */
     readonly multiYearOnly = input(false, { transform: booleanAttribute });
@@ -146,24 +157,30 @@ export class NgxCalendar {
 
     protected readonly isMonthView = computed(() => this.currentView() === NgxCalendarView.MONTH);
 
-    protected readonly showControlArrows = computed(() => this.currentView() !== NgxCalendarView.MULTI_YEAR);
+    protected readonly showControlArrows = computed(
+        () => this.currentView() !== NgxCalendarView.MULTI_YEAR,
+    );
 
     /** The month and the year of the month view, the year of the other views */
     protected readonly periodButtonText = computed(() => {
         // The text follows the locale
         this.locale();
         return this.isMonthView()
-            ? this.dateTimeAdapter.format(this.moment(), this.dateTimeFormats.monthYearLabel, this.dateTimeCalendar)
+            ? this.dateTimeAdapter.format(
+                  this.moment(),
+                  this.dateTimeFormats.monthYearLabel,
+                  this.dateTimeCalendar,
+              )
             : this.dateTimeAdapter.getYearName(
                   this.dateTimeCalendar.toCalendarDate(this.moment()).year,
-                  this.dateTimeCalendar
+                  this.dateTimeCalendar,
               );
     });
 
     protected readonly periodButtonLabel = computed(() =>
         this.isMonthView()
             ? this.pickerIntl.labels().switchToMultiYearViewLabel
-            : this.pickerIntl.labels().switchToMonthViewLabel
+            : this.pickerIntl.labels().switchToMonthViewLabel,
     );
 
     protected readonly prevButtonLabel = computed(() => {
@@ -214,7 +231,8 @@ export class NgxCalendar {
         if (view === NgxCalendarView.MONTH || this.multiYearOnly()) {
             nextView = NgxCalendarView.MULTI_YEAR;
         } else if (this.yearOnly()) {
-            nextView = view === NgxCalendarView.YEAR ? NgxCalendarView.MULTI_YEAR : NgxCalendarView.YEAR;
+            nextView =
+                view === NgxCalendarView.YEAR ? NgxCalendarView.MULTI_YEAR : NgxCalendarView.YEAR;
         } else {
             nextView = NgxCalendarView.MONTH;
         }
@@ -222,11 +240,15 @@ export class NgxCalendar {
     }
 
     protected previousClicked(): void {
-        this.pickerMoment.set(this.dateTimeCalendar[this.isMonthView() ? 'addMonths' : 'addYears'](this.moment(), -1));
+        this.pickerMoment.set(
+            this.dateTimeCalendar[this.isMonthView() ? 'addMonths' : 'addYears'](this.moment(), -1),
+        );
     }
 
     protected nextClicked(): void {
-        this.pickerMoment.set(this.dateTimeCalendar[this.isMonthView() ? 'addMonths' : 'addYears'](this.moment(), 1));
+        this.pickerMoment.set(
+            this.dateTimeCalendar[this.isMonthView() ? 'addMonths' : 'addYears'](this.moment(), 1),
+        );
     }
 
     protected dateSelected(date: NgxDateTimeFields): void {
@@ -247,7 +269,7 @@ export class NgxCalendar {
             this.dateSelected(
                 this.multiYearOnly()
                     ? calendar.startOfYear(calendar.toCalendarDate(date).year)
-                    : calendar.startOfMonth(date)
+                    : calendar.startOfMonth(date),
             );
         }
     }

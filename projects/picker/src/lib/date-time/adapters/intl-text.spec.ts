@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { NativeDateAdapter } from './native-date/native-date-adapter';
 import { parseIntlFormat } from './intl-text';
+import { NativeDateAdapter } from './native-date/native-date-adapter';
 
 describe('parseIntlFormat', () => {
     const FULL: Intl.DateTimeFormatOptions = {
@@ -8,23 +8,23 @@ describe('parseIntlFormat', () => {
         month: 'numeric',
         day: 'numeric',
         hour: 'numeric',
-        minute: 'numeric'
+        minute: 'numeric',
     };
     const DATE: Intl.DateTimeFormatOptions = {
         year: 'numeric',
         month: 'numeric',
-        day: 'numeric'
+        day: 'numeric',
     };
     const TIME: Intl.DateTimeFormatOptions = {
         hour: 'numeric',
-        minute: 'numeric'
+        minute: 'numeric',
     };
     const BASE = new Date(2020, 4, 17, 8, 30, 45);
 
     // The formatter as the adapters create it
     function createFormatter(
         locale: string,
-        format: Intl.DateTimeFormatOptions
+        format: Intl.DateTimeFormatOptions,
     ): Intl.DateTimeFormat {
         return new Intl.DateTimeFormat(locale, { ...format, calendar: 'gregory', timeZone: 'utc' });
     }
@@ -34,7 +34,7 @@ describe('parseIntlFormat', () => {
         text: string,
         locale: string,
         format: Intl.DateTimeFormatOptions,
-        base = BASE
+        base = BASE,
     ): Date | null {
         const adapter = TestBed.runInInjectionContext(() => new NativeDateAdapter());
         adapter.setLocale(locale);
@@ -48,7 +48,10 @@ describe('parseIntlFormat', () => {
         const fieldsOf = (text: string, format: Intl.DateTimeFormatOptions) =>
             parseIntlFormat(text, createFormatter('en-US', format), BASE.getFullYear());
 
-        expect(fieldsOf('9/2026', { year: 'numeric', month: 'numeric' })).toEqual({ year: 2026, month: 8 });
+        expect(fieldsOf('9/2026', { year: 'numeric', month: 'numeric' })).toEqual({
+            year: 2026,
+            month: 8,
+        });
         expect(fieldsOf('1:05 PM', TIME)).toEqual({ hours: 13, minutes: 5 });
         expect(fieldsOf('2/31/2026', DATE)).toEqual({ year: 2026, month: 1, date: 31 });
         expect(fieldsOf('2/31', DATE)).toBeNull();
@@ -76,11 +79,10 @@ describe('parseIntlFormat', () => {
             'bg-BG',
             'ko-KR',
             'ar-EG',
-            'ms-MY'
+            'ms-MY',
         ]) {
             const text = createFormatter(locale, FULL).format(utc);
-            expect(parse(text, locale, FULL), `${locale}: ${text}`)
-                .toEqual(expected);
+            expect(parse(text, locale, FULL), `${locale}: ${text}`).toEqual(expected);
         }
     });
 
@@ -106,7 +108,7 @@ describe('parseIntlFormat', () => {
             '2026-02-13',
             '13.02.2026',
             '13.02.2026 13:05',
-            '13.02.2026, 13:05 extra'
+            '13.02.2026, 13:05 extra',
         ]) {
             expect(parse(text, 'ru-RU', FULL), text).toBeNull();
         }
@@ -129,8 +131,12 @@ describe('parseIntlFormat', () => {
         const parseAt = (text: string, format: Intl.DateTimeFormatOptions) =>
             parse(text, 'en-US', format, base);
 
-        expect(parseAt('9/2026', { year: 'numeric', month: 'numeric' })).toEqual(new Date(2026, 8, 1));
-        expect(parseAt('2/2026', { year: 'numeric', month: 'numeric' })).toEqual(new Date(2026, 1, 1));
+        expect(parseAt('9/2026', { year: 'numeric', month: 'numeric' })).toEqual(
+            new Date(2026, 8, 1),
+        );
+        expect(parseAt('2/2026', { year: 'numeric', month: 'numeric' })).toEqual(
+            new Date(2026, 1, 1),
+        );
         expect(parseAt('2024', { year: 'numeric' })).toEqual(new Date(2024, 0, 1));
         expect(parseAt('2/13/2026', DATE)).toEqual(new Date(2026, 1, 13));
         expect(parseAt('2/13/2026, 1:05 PM', FULL)).toEqual(new Date(2026, 1, 13, 13, 5));
@@ -142,7 +148,9 @@ describe('parseIntlFormat', () => {
             parse(text, 'en-US', format, base);
 
         expect(parseAt('1:05 PM', TIME)).toEqual(new Date(2026, 0, 31, 13, 5));
-        expect(parseAt('2/13', { month: 'numeric', day: 'numeric' })).toEqual(new Date(2026, 1, 13));
+        expect(parseAt('2/13', { month: 'numeric', day: 'numeric' })).toEqual(
+            new Date(2026, 1, 13),
+        );
     });
 
     it('should read AM and PM', () => {
@@ -166,7 +174,7 @@ describe('parseIntlFormat', () => {
         const format: Intl.DateTimeFormatOptions = {
             year: 'numeric',
             month: 'short',
-            day: 'numeric'
+            day: 'numeric',
         };
         expect(parse('Feb 13, 2026', 'en-US', format)).toEqual(new Date(2026, 1, 13));
         expect(parse('feb 13, 2026', 'en-US', format)).toEqual(new Date(2026, 1, 13));
@@ -177,7 +185,7 @@ describe('parseIntlFormat', () => {
         const format: Intl.DateTimeFormatOptions = {
             year: '2-digit',
             month: 'numeric',
-            day: 'numeric'
+            day: 'numeric',
         };
         expect(parse('2/13/26', 'en-US', format)).toEqual(new Date(2026, 1, 13));
         expect(parse('2/13/99', 'en-US', format)).toEqual(new Date(1999, 1, 13));

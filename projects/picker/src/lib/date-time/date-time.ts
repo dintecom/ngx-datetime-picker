@@ -1,3 +1,14 @@
+import { Directionality } from '@angular/cdk/bidi';
+import { coerceArray } from '@angular/cdk/coercion';
+import { DEFAULT_DIALOG_CONFIG, Dialog, DialogConfig, DialogRef } from '@angular/cdk/dialog';
+import {
+    FlexibleConnectedPositionStrategy,
+    Overlay,
+    OverlayConfig,
+    OverlayRef,
+    ScrollStrategy,
+} from '@angular/cdk/overlay';
+import { ComponentPortal } from '@angular/cdk/portal';
 import {
     afterNextRender,
     booleanAttribute,
@@ -14,30 +25,25 @@ import {
     runInInjectionContext,
     signal,
     untracked,
-    ViewContainerRef
+    ViewContainerRef,
 } from '@angular/core';
-import { Directionality } from '@angular/cdk/bidi';
-import { coerceArray } from '@angular/cdk/coercion';
-import { DEFAULT_DIALOG_CONFIG, Dialog, DialogConfig, DialogRef } from '@angular/cdk/dialog';
-import { FlexibleConnectedPositionStrategy, Overlay, OverlayConfig, OverlayRef, ScrollStrategy } from '@angular/cdk/overlay';
-import { ComponentPortal } from '@angular/cdk/portal';
 import { merge, Subject, Subscription } from 'rxjs';
 import { filter, take } from 'rxjs/operators';
-import { NgxDateTimeContainer } from './date-time-container';
-import { NgxDateTimeInput } from './date-time-input';
-import { NgxDateTimeIntl } from './date-time-intl';
+import { withTimeOf } from '../utils/date-fields';
 import {
     dateOfFields,
     endDateOf,
     NgxDateTimeBase,
-    optionalBooleanInput,
     NgxPickerMode,
     NgxPickerType,
-    rangeEnds,
     NgxSelectMode,
-    startDateOf
+    optionalBooleanInput,
+    rangeEnds,
+    startDateOf,
 } from './date-time-base';
-import { withTimeOf } from '../utils/date-fields';
+import { NgxDateTimeContainer } from './date-time-container';
+import { NgxDateTimeInput } from './date-time-input';
+import { NgxDateTimeIntl } from './date-time-intl';
 
 /**
  * The picker of an input: it opens as a popup at the input, or as a dialog.
@@ -47,7 +53,7 @@ import { withTimeOf } from '../utils/date-fields';
     selector: 'ngx-date-time',
     exportAs: 'ngxDateTime',
     template: '',
-    providers: [{ provide: NgxDateTimeBase, useExisting: forwardRef(() => NgxDateTime) }]
+    providers: [{ provide: NgxDateTimeBase, useExisting: forwardRef(() => NgxDateTime) }],
 })
 export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
     private readonly overlay = inject(Overlay);
@@ -78,11 +84,13 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
 
     /** Whether the picker opens as a popup or as a dialog. Global option. */
     readonly pickerMode = input<'popup' | 'dialog', NgxPickerMode>(this.options.pickerMode, {
-        transform: mode => (mode === 'popup' ? 'popup' : 'dialog')
+        transform: mode => (mode === 'popup' ? 'popup' : 'dialog'),
     });
 
     /** Whether the date time picker should be disabled, see isDisabled for the state in use. */
-    readonly disabled = input<boolean | undefined, unknown>(undefined, { transform: optionalBooleanInput });
+    readonly disabled = input<boolean | undefined, unknown>(undefined, {
+        transform: optionalBooleanInput,
+    });
 
     /** Opens and closes the picker, see isOpen for its state. */
     readonly opened = input(false, { transform: booleanAttribute });
@@ -178,7 +186,9 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
         const dtInput = this._dtInput();
         return (
             this.startAt() ??
-            (dtInput ? startDateOf(dtInput.selectMode(), dtInput.currentValue(), dtInput.currentValues()) : null)
+            (dtInput
+                ? startDateOf(dtInput.selectMode(), dtInput.currentValue(), dtInput.currentValues())
+                : null)
         );
     });
 
@@ -187,7 +197,9 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
         const dtInput = this._dtInput();
         return (
             this.endAt() ??
-            (dtInput ? endDateOf(dtInput.selectMode(), dtInput.currentValue(), dtInput.currentValues()) : null)
+            (dtInput
+                ? endDateOf(dtInput.selectMode(), dtInput.currentValue(), dtInput.currentValues())
+                : null)
         );
     });
 
@@ -236,7 +248,7 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
         if (input.dateTimeAdapter !== this.dateTimeAdapter) {
             throw Error(
                 'NgxDateTimePicker: The input and its picker have different date adapters. Put both of them inside ' +
-                    'the element of the adapter directive (ngxIsoStringAdapter) or of the component that provides it.'
+                    'the element of the adapter directive (ngxIsoStringAdapter) or of the component that provides it.',
             );
         }
 
@@ -289,11 +301,16 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
         if (selected !== null && startAt !== null && this.pickerType() !== 'date') {
             const adapter = this.dateTimeAdapter;
             this.selected.set(
-                dateOfFields(adapter, withTimeOf(adapter.toFields(selected), adapter.toFields(startAt)), selected)
+                dateOfFields(
+                    adapter,
+                    withTimeOf(adapter.toFields(selected), adapter.toFields(startAt)),
+                    selected,
+                ),
             );
         }
 
-        const container = this.pickerMode() === 'dialog' ? this.openAsDialog() : this.openAsPopup(dtInput);
+        const container =
+            this.pickerMode() === 'dialog' ? this.openAsDialog() : this.openAsPopup(dtInput);
         this.pickerContainer = container;
 
         // A picker that closes while it is opening emits no more open events
@@ -302,7 +319,7 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
                 if (!this._closing()) {
                     this.beforePickerOpen.emit();
                 }
-            })
+            }),
         );
         this.openSubscriptions.add(
             container.pickerOpenedStream.pipe(take(1)).subscribe(() => {
@@ -312,10 +329,12 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
                 this._opening.set(false);
                 this._opened.set(true);
                 this.afterPickerOpen.emit();
-            })
+            }),
         );
         this.openSubscriptions.add(container.hidePickerStream.subscribe(() => this.close()));
-        this.openSubscriptions.add(container.confirmSelectedStream.subscribe(() => this.confirmSelect()));
+        this.openSubscriptions.add(
+            container.confirmSelectedStream.subscribe(() => this.confirmSelect()),
+        );
     }
 
     /** Selects the given date or dates. The popup with the calendar only confirms a complete selection at once. */
@@ -335,7 +354,7 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
             single: this.selected() !== null,
             range: from !== null && to !== null,
             rangeFrom: from !== null,
-            rangeTo: to !== null
+            rangeTo: to !== null,
         };
         if (complete[this.selectMode()]) {
             this.confirmSelect();
@@ -371,7 +390,9 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
     /** Gives the selected value to the input and closes the picker */
     confirmSelect(): void {
         if (this.isInSingleMode) {
-            this.confirmSelectedChange.next(this.selected() ?? this.startDate() ?? this.dateTimeAdapter.now());
+            this.confirmSelectedChange.next(
+                this.selected() ?? this.startDate() ?? this.dateTimeAdapter.now(),
+            );
         } else {
             this.confirmSelectedChange.next(this.selecteds());
         }
@@ -431,7 +452,11 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
             // The container focuses its active cell or its timer itself
             autoFocus: false,
             ariaModal: true,
-            panelClass: [...coerceArray(defaults?.panelClass ?? []), 'ngx-dt-dialog', ...coerceArray(this.panelClass())],
+            panelClass: [
+                ...coerceArray(defaults?.panelClass ?? []),
+                'ngx-dt-dialog',
+                ...coerceArray(this.panelClass()),
+            ],
             // The container injects the picker through it
             viewContainerRef: this.viewContainerRef,
             // Escape, a backdrop click, navigation: the picker closes the dialog after its leave animation.
@@ -440,19 +465,22 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
                 if (!this.dialogRef) {
                     return true;
                 }
-                if (defaults?.closePredicate && !defaults.closePredicate(result, dialogConfig, component)) {
+                if (
+                    defaults?.closePredicate &&
+                    !defaults.closePredicate(result, dialogConfig, component)
+                ) {
                     return false;
                 }
                 this.dialogClosing = true;
                 this.close();
                 this.dialogClosing = false;
                 return !this.dialogRef;
-            }
+            },
         };
         if (backdropClass.length) {
             config.backdropClass = [
                 ...coerceArray(defaults?.backdropClass || 'cdk-overlay-dark-backdrop'),
-                ...backdropClass
+                ...backdropClass,
             ];
         }
         if (scrollStrategy) {
@@ -468,7 +496,7 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
 
         const dialogRef = this.dialog.open<unknown, unknown, NgxDateTimeContainer<T>>(
             NgxDateTimeContainer,
-            config
+            config,
         );
         this.dialogRef = dialogRef;
 
@@ -486,12 +514,16 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
             new OverlayConfig({
                 positionStrategy,
                 hasBackdrop: true,
-                backdropClass: ['cdk-overlay-transparent-backdrop', ...coerceArray(this.backdropClass())],
+                backdropClass: [
+                    'cdk-overlay-transparent-backdrop',
+                    ...coerceArray(this.backdropClass()),
+                ],
                 scrollStrategy:
-                    this.scrollStrategy() ?? runInInjectionContext(this.injector, this.options.scrollStrategy),
+                    this.scrollStrategy() ??
+                    runInInjectionContext(this.injector, this.options.scrollStrategy),
                 panelClass: ['ngx-dt-popup', ...coerceArray(this.panelClass())],
-                direction: this.dir ?? undefined
-            })
+                direction: this.dir ?? undefined,
+            }),
         );
         this.popupRef = popupRef;
 
@@ -501,13 +533,21 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
                 popupRef.detachments(),
                 popupRef
                     .keydownEvents()
-                    .pipe(filter(event => event.key === 'Escape' || (event.altKey && event.key === 'ArrowUp')))
-            ).subscribe(() => this.close())
+                    .pipe(
+                        filter(
+                            event =>
+                                event.key === 'Escape' || (event.altKey && event.key === 'ArrowUp'),
+                        ),
+                    ),
+            ).subscribe(() => this.close()),
         );
 
         // The container injects the picker through the view container
         const container = popupRef.attach(
-            new ComponentPortal<NgxDateTimeContainer<T>>(NgxDateTimeContainer, this.viewContainerRef)
+            new ComponentPortal<NgxDateTimeContainer<T>>(
+                NgxDateTimeContainer,
+                this.viewContainerRef,
+            ),
         ).instance;
 
         // The position depends on the size of the calendar, which is there after the render. It stays then:
@@ -517,7 +557,7 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
                 popupRef.updatePosition();
                 positionStrategy.withLockedPosition();
             },
-            { injector: this.injector }
+            { injector: this.injector },
         );
 
         return container;
@@ -527,7 +567,9 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
      * Below the input or above it, at its start or at its end. A popup that fits nowhere is pushed into the viewport.
      * The positions of the datepicker of Material.
      */
-    private createPopupPositionStrategy(dtInput: NgxDateTimeInput<T>): FlexibleConnectedPositionStrategy {
+    private createPopupPositionStrategy(
+        dtInput: NgxDateTimeInput<T>,
+    ): FlexibleConnectedPositionStrategy {
         return this.overlay
             .position()
             .flexibleConnectedTo(dtInput.elementRef)
@@ -538,7 +580,7 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
                 { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top' },
                 { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom' },
                 { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top' },
-                { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom' }
+                { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom' },
             ]);
     }
 }

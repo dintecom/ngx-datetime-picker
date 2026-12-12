@@ -1,4 +1,13 @@
-import { afterNextRender, booleanAttribute, Component, ElementRef, inject, Injector, input, output } from '@angular/core';
+import {
+    afterNextRender,
+    booleanAttribute,
+    Component,
+    ElementRef,
+    inject,
+    Injector,
+    input,
+    output,
+} from '@angular/core';
 import { NgxSelectMode } from './date-time-base';
 
 /**
@@ -6,7 +15,10 @@ import { NgxSelectMode } from './date-time-base';
  * @docs-private
  */
 export function focusActiveCell(host: HTMLElement, injector: Injector): void {
-    afterNextRender(() => host.querySelector<HTMLElement>('.ngx-dt-calendar-cell-active')?.focus(), { injector });
+    afterNextRender(
+        () => host.querySelector<HTMLElement>('.ngx-dt-calendar-cell-active')?.focus(),
+        { injector },
+    );
 }
 
 /** A cell of a calendar view: a day, a month or a year */
@@ -17,7 +29,7 @@ export class NgxCalendarCell {
         public ariaLabel: string,
         public enabled: boolean,
         public out = false,
-        public cellClass = ''
+        public cellClass = '',
     ) {}
 }
 
@@ -26,8 +38,8 @@ export class NgxCalendarCell {
     exportAs: 'ngxDateTimeCalendarBody',
     templateUrl: './calendar-body.html',
     host: {
-        class: 'ngx-dt-calendar-body'
-    }
+        class: 'ngx-dt-calendar-body',
+    },
 })
 export class NgxCalendarBody {
     private readonly elmRef = inject<ElementRef<HTMLElement>>(ElementRef);

@@ -1,3 +1,4 @@
+import { Directionality } from '@angular/cdk/bidi';
 import {
     booleanAttribute,
     Component,
@@ -6,22 +7,21 @@ import {
     input,
     linkedSignal,
     output,
-    viewChild
+    viewChild,
 } from '@angular/core';
-import { Directionality } from '@angular/cdk/bidi';
+import { NgxDateTimeFields } from '../utils/date-fields';
+import { LocaleDigits, localeDigits } from '../utils/locale-utils';
 import { injectDateTimeAdapter } from './adapters/date-time-adapter';
-import { NgxCalendarCell, NgxCalendarBody } from './calendar-body';
+import { NgxCalendarBody, NgxCalendarCell } from './calendar-body';
+import { injectDateTimeCalendar } from './calendars/provide-calendar';
 import {
     adapterLocale,
     currentFields,
     isDateSelectable,
     isMonthSelectable,
     momentInput,
-    NgxSelectMode
+    NgxSelectMode,
 } from './date-time-base';
-import { injectDateTimeCalendar } from './calendars/provide-calendar';
-import { NgxDateTimeFields } from '../utils/date-fields';
-import { LocaleDigits, localeDigits } from '../utils/locale-utils';
 import { NgxDateTimeIntl } from './date-time-intl';
 import { NGX_DATE_TIME_OPTIONS } from './options';
 
@@ -29,9 +29,9 @@ import { NGX_DATE_TIME_OPTIONS } from './options';
     selector: 'ngx-date-time-multi-year-view',
     templateUrl: './multi-year-view.html',
     host: {
-        class: 'ngx-dt-calendar-view ngx-dt-calendar-multi-year-view'
+        class: 'ngx-dt-calendar-view ngx-dt-calendar-multi-year-view',
     },
-    imports: [NgxCalendarBody]
+    imports: [NgxCalendarBody],
 })
 export class NgxMultiYearView {
     private readonly pickerIntl = inject(NgxDateTimeIntl);
@@ -43,7 +43,8 @@ export class NgxMultiYearView {
     private readonly dateTimeCalendar = injectDateTimeCalendar();
 
     /** The year of the date in the calendar */
-    private readonly yearOf = (date: NgxDateTimeFields) => this.dateTimeCalendar.toCalendarDate(date).year;
+    private readonly yearOf = (date: NgxDateTimeFields) =>
+        this.dateTimeCalendar.toCalendarDate(date).year;
 
     /** The digits of the locale: the years are written in them */
     private readonly digits = computed(() => localeDigits(this.locale()));
@@ -61,14 +62,17 @@ export class NgxMultiYearView {
     readonly selected = input<NgxDateTimeFields | null>(null);
 
     /** The selected dates in the range modes */
-    readonly selecteds = input<(NgxDateTimeFields | null)[], (NgxDateTimeFields | null)[] | null | undefined>([], {
-        transform: values => values ?? []
+    readonly selecteds = input<
+        (NgxDateTimeFields | null)[],
+        (NgxDateTimeFields | null)[] | null | undefined
+    >([], {
+        transform: values => values ?? [],
     });
 
     /** The date the view shows the page of years of and the active cell for, the current one for no date */
     readonly pickerMoment = input<NgxDateTimeFields, NgxDateTimeFields | null | undefined>(
         currentFields(this.dateTimeAdapter),
-        { transform: momentInput(this.dateTimeAdapter) }
+        { transform: momentInput(this.dateTimeAdapter) },
     );
 
     /** A function used to filter which dates are selectable */
@@ -145,7 +149,9 @@ export class NgxMultiYearView {
         return this.selecteds().map(selected => (selected !== null ? this.yearOf(selected) : null));
     });
 
-    protected readonly activeCell = computed(() => this.mod(this.yearOf(this.moment()), this.pageSize));
+    protected readonly activeCell = computed(() =>
+        this.mod(this.yearOf(this.moment()), this.pageSize),
+    );
 
     protected readonly tableHeader = computed(() => {
         const firstYear = this.firstYear();
@@ -166,11 +172,11 @@ export class NgxMultiYearView {
     });
 
     protected readonly prevButtonLabel = computed(() =>
-        this.pickerIntl.labels().prevMultiYearLabel.replace('{count}', String(this.pageSize))
+        this.pickerIntl.labels().prevMultiYearLabel.replace('{count}', String(this.pageSize)),
     );
 
     protected readonly nextButtonLabel = computed(() =>
-        this.pickerIntl.labels().nextMultiYearLabel.replace('{count}', String(this.pageSize))
+        this.pickerIntl.labels().nextMultiYearLabel.replace('{count}', String(this.pageSize)),
     );
 
     protected selectCalendarCell(cell: NgxCalendarCell): void {
@@ -183,7 +189,9 @@ export class NgxMultiYearView {
         const moment = this.moment();
         this.yearSelected.emit(this.dateTimeCalendar.startOfYear(year));
         // The month, the day and the time of the picker moment: the last day of a shorter month
-        this.selectedChange.emit(this.dateTimeCalendar.addYears(moment, year - this.yearOf(moment)));
+        this.selectedChange.emit(
+            this.dateTimeCalendar.addYears(moment, year - this.yearOf(moment)),
+        );
     }
 
     /** Show the previous page of years */
@@ -254,7 +262,7 @@ export class NgxMultiYearView {
         year: number,
         digits: LocaleDigits,
         minYear: number | null,
-        maxYear: number | null
+        maxYear: number | null,
     ): NgxCalendarCell {
         const label = this.dateTimeAdapter.getYearName(year, this.dateTimeCalendar);
         return new NgxCalendarCell(
@@ -263,7 +271,7 @@ export class NgxMultiYearView {
             label,
             this.isYearEnabled(year, minYear, maxYear),
             false,
-            'ngx-dt-year-' + year
+            'ngx-dt-year-' + year,
         );
     }
 
@@ -279,7 +287,12 @@ export class NgxMultiYearView {
 
         // In multiYearOnly the picked year is its first day
         if (this.multiYearOnly()) {
-            return isDateSelectable(this.dateTimeCalendar.startOfYear(year), dateFilter, minDate, maxDate);
+            return isDateSelectable(
+                this.dateTimeCalendar.startOfYear(year),
+                dateFilter,
+                minDate,
+                maxDate,
+            );
         }
 
         // Without a filter a year between the years of the min and the max dates has selectable days
@@ -290,7 +303,17 @@ export class NgxMultiYearView {
 
         // In yearOnly the picked month is its first day
         for (let month = 0; month < this.dateTimeCalendar.getMonthsInYear(year); month++) {
-            if (isMonthSelectable(this.dateTimeCalendar, year, month, yearOnly, dateFilter, minDate, maxDate)) {
+            if (
+                isMonthSelectable(
+                    this.dateTimeCalendar,
+                    year,
+                    month,
+                    yearOnly,
+                    dateFilter,
+                    minDate,
+                    maxDate,
+                )
+            ) {
                 return true;
             }
         }
@@ -309,7 +332,10 @@ export class NgxMultiYearView {
     }
 
     private isSameYearList(date1: NgxDateTimeFields, date2: NgxDateTimeFields): boolean {
-        return Math.floor(this.yearOf(date1) / this.pageSize) === Math.floor(this.yearOf(date2) / this.pageSize);
+        return (
+            Math.floor(this.yearOf(date1) / this.pageSize) ===
+            Math.floor(this.yearOf(date2) / this.pageSize)
+        );
     }
 
     /** The remainder that is never negative */

@@ -5,13 +5,16 @@ import { By } from '@angular/platform-browser';
 import { dispatchMouseEvent } from '../../test-helpers';
 import { DateTimeAdapter } from './adapters/date-time-adapter';
 import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
+import { NgxSelectMode } from './date-time-base';
 import { NgxDateTimeContainer } from './date-time-container';
 import { NgxDateTimeInline } from './date-time-inline';
-import { NgxSelectMode } from './date-time-base';
 
 describe('NgxDateTimeInline', () => {
     function createComponent(): ComponentFixture<InlineWithValue> {
-        TestBed.configureTestingModule({ imports: [InlineWithValue], providers: [provideNgxNativeDateAdapter()] });
+        TestBed.configureTestingModule({
+            imports: [InlineWithValue],
+            providers: [provideNgxNativeDateAdapter()],
+        });
         const fixture = TestBed.createComponent(InlineWithValue);
         fixture.detectChanges();
         return fixture;
@@ -20,10 +23,10 @@ describe('NgxDateTimeInline', () => {
     /** The picker moment of the container: the date and time on the local clock, as a date */
     function getPickerMoment(fixture: ComponentFixture<unknown>): Date | null {
         const container: NgxDateTimeContainer<Date> = fixture.debugElement.query(
-            By.directive(NgxDateTimeContainer)
+            By.directive(NgxDateTimeContainer),
         ).componentInstance;
         const moment = container.pickerMoment();
-        return moment && TestBed.inject(DateTimeAdapter).fromFields(moment) as Date;
+        return moment && (TestBed.inject(DateTimeAdapter).fromFields(moment) as Date);
     }
 
     it('should show the date of the startAt input, otherwise of the value', () => {
@@ -31,7 +34,10 @@ describe('NgxDateTimeInline', () => {
         expect(getPickerMoment(fixture)).toEqual(new Date(2020, 0, 15));
 
         TestBed.resetTestingModule();
-        TestBed.configureTestingModule({ imports: [InlineWithValue], providers: [provideNgxNativeDateAdapter()] });
+        TestBed.configureTestingModule({
+            imports: [InlineWithValue],
+            providers: [provideNgxNativeDateAdapter()],
+        });
         const withStartAt = TestBed.createComponent(InlineWithValue);
         withStartAt.componentInstance.startAt.set(new Date(2019, 5, 1));
         withStartAt.detectChanges();
@@ -40,7 +46,10 @@ describe('NgxDateTimeInline', () => {
 
     describe('disabled', () => {
         function createDisabled(): ComponentFixture<InlineWithValue> {
-            TestBed.configureTestingModule({ imports: [InlineWithValue], providers: [provideNgxNativeDateAdapter()] });
+            TestBed.configureTestingModule({
+                imports: [InlineWithValue],
+                providers: [provideNgxNativeDateAdapter()],
+            });
             const fixture = TestBed.createComponent(InlineWithValue);
             fixture.componentInstance.disabled.set(true);
             fixture.detectChanges();
@@ -50,7 +59,9 @@ describe('NgxDateTimeInline', () => {
         it('should disable its buttons, timer inputs and days', () => {
             const fixture = createDisabled();
             const element: HTMLElement = fixture.nativeElement;
-            const controls = () => [...element.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input')];
+            const controls = () => [
+                ...element.querySelectorAll<HTMLButtonElement | HTMLInputElement>('button, input'),
+            ];
             const cells = () => [...element.querySelectorAll('.ngx-dt-calendar-cell')];
 
             expect(controls().length).toBeGreaterThan(0);
@@ -74,7 +85,9 @@ describe('NgxDateTimeInline', () => {
 
             expect(ranges).toHaveLength(2);
             expect(ranges.every(range => range.getAttribute('tabindex') === '-1')).toBe(true);
-            expect(ranges.every(range => range.getAttribute('aria-disabled') === 'true')).toBe(true);
+            expect(ranges.every(range => range.getAttribute('aria-disabled') === 'true')).toBe(
+                true,
+            );
 
             dispatchMouseEvent(ranges[1], 'click');
             fixture.detectChanges();
@@ -83,13 +96,25 @@ describe('NgxDateTimeInline', () => {
 
         it('should not select a day, move the calendar or change the time', () => {
             const fixture = createDisabled();
-            const inline: NgxDateTimeInline<Date> = fixture.debugElement.query(By.directive(NgxDateTimeInline)).componentInstance;
+            const inline: NgxDateTimeInline<Date> = fixture.debugElement.query(
+                By.directive(NgxDateTimeInline),
+            ).componentInstance;
             const dates: Date[] = [];
             inline.dateSelected.subscribe(date => dates.push(date));
 
-            dispatchMouseEvent(fixture.nativeElement.querySelector('.ngx-dt-calendar-cell[aria-label="January 20, 2020"]'), 'click');
+            dispatchMouseEvent(
+                fixture.nativeElement.querySelector(
+                    '.ngx-dt-calendar-cell[aria-label="January 20, 2020"]',
+                ),
+                'click',
+            );
             fixture.detectChanges();
-            dispatchMouseEvent(fixture.nativeElement.querySelector('.ngx-dt-timer-box .ngx-dt-control-arrow-button'), 'click');
+            dispatchMouseEvent(
+                fixture.nativeElement.querySelector(
+                    '.ngx-dt-timer-box .ngx-dt-control-arrow-button',
+                ),
+                'click',
+            );
             fixture.detectChanges();
 
             expect(inline.selected()).toEqual(new Date(2020, 0, 15));
@@ -108,8 +133,13 @@ describe('NgxDateTimeInline', () => {
     });
 
     describe('with [(value)] and [(values)]', () => {
-        function createTwoWay(setup?: (component: InlineTwoWay) => void): ComponentFixture<InlineTwoWay> {
-            TestBed.configureTestingModule({ imports: [InlineTwoWay], providers: [provideNgxNativeDateAdapter()] });
+        function createTwoWay(
+            setup?: (component: InlineTwoWay) => void,
+        ): ComponentFixture<InlineTwoWay> {
+            TestBed.configureTestingModule({
+                imports: [InlineTwoWay],
+                providers: [provideNgxNativeDateAdapter()],
+            });
             const fixture = TestBed.createComponent(InlineTwoWay);
             setup?.(fixture.componentInstance);
             fixture.detectChanges();
@@ -117,7 +147,10 @@ describe('NgxDateTimeInline', () => {
         }
 
         function clickDay(fixture: ComponentFixture<unknown>, label: string): void {
-            dispatchMouseEvent(fixture.nativeElement.querySelector(`.ngx-dt-calendar-cell[aria-label="${label}"]`), 'click');
+            dispatchMouseEvent(
+                fixture.nativeElement.querySelector(`.ngx-dt-calendar-cell[aria-label="${label}"]`),
+                'click',
+            );
             fixture.detectChanges();
         }
 
@@ -138,12 +171,17 @@ describe('NgxDateTimeInline', () => {
 
             clickDay(fixture, 'January 20, 2020');
 
-            expect(fixture.componentInstance.values()).toEqual([new Date(2020, 0, 15), new Date(2020, 0, 20)]);
+            expect(fixture.componentInstance.values()).toEqual([
+                new Date(2020, 0, 15),
+                new Date(2020, 0, 20),
+            ]);
         });
 
         it('should not emit a value that is set from the code', () => {
             const fixture = createTwoWay();
-            const inline: NgxDateTimeInline<Date> = fixture.debugElement.query(By.directive(NgxDateTimeInline)).componentInstance;
+            const inline: NgxDateTimeInline<Date> = fixture.debugElement.query(
+                By.directive(NgxDateTimeInline),
+            ).componentInstance;
             const emitted: (Date | null)[] = [];
             inline.valueChange.subscribe(value => emitted.push(value));
 
@@ -162,7 +200,9 @@ describe('NgxDateTimeInline', () => {
                 component.values.set([new Date(2020, 0, 15), new Date(2020, 0, 20)]);
             });
             const texts = () =>
-                [...fixture.nativeElement.querySelectorAll('.ngx-dt-container-info-value')].map(value => value.textContent);
+                [...fixture.nativeElement.querySelectorAll('.ngx-dt-container-info-value')].map(
+                    value => value.textContent,
+                );
             expect(texts()).toEqual(['1/15/2020', '1/20/2020']);
 
             TestBed.inject(DateTimeAdapter).setLocale('de-DE');
@@ -173,10 +213,14 @@ describe('NgxDateTimeInline', () => {
     });
 
     it('should take a value of a range that is not an array as an empty range', () => {
-        TestBed.configureTestingModule({ imports: [InlineRangeControl], providers: [provideNgxNativeDateAdapter()] });
+        TestBed.configureTestingModule({
+            imports: [InlineRangeControl],
+            providers: [provideNgxNativeDateAdapter()],
+        });
         const fixture = TestBed.createComponent(InlineRangeControl);
         const inline = () =>
-            fixture.debugElement.query(By.directive(NgxDateTimeInline)).componentInstance as NgxDateTimeInline<Date>;
+            fixture.debugElement.query(By.directive(NgxDateTimeInline))
+                .componentInstance as NgxDateTimeInline<Date>;
 
         expect(() => fixture.detectChanges()).not.toThrow();
         expect(inline().selecteds()).toEqual([]);
@@ -188,9 +232,14 @@ describe('NgxDateTimeInline', () => {
 
 @Component({
     template: `
-        <ngx-date-time-inline pickerType="date" [selectMode]="selectMode()" [(value)]="value" [(values)]="values" />
+        <ngx-date-time-inline
+            pickerType="date"
+            [selectMode]="selectMode()"
+            [(value)]="value"
+            [(values)]="values"
+        />
     `,
-    imports: [NgxDateTimeInline]
+    imports: [NgxDateTimeInline],
 })
 class InlineTwoWay {
     readonly value = signal<Date | null>(new Date(2020, 0, 15));
@@ -199,8 +248,10 @@ class InlineTwoWay {
 }
 
 @Component({
-    template: `<ngx-date-time-inline selectMode="range" [formControl]="control" />`,
-    imports: [NgxDateTimeInline, ReactiveFormsModule]
+    template: `
+        <ngx-date-time-inline selectMode="range" [formControl]="control" />
+    `,
+    imports: [NgxDateTimeInline, ReactiveFormsModule],
 })
 class InlineRangeControl {
     readonly control = new FormControl<unknown>('');
@@ -208,9 +259,14 @@ class InlineRangeControl {
 
 @Component({
     template: `
-        <ngx-date-time-inline [value]="value()" [startAt]="startAt()" [disabled]="disabled()" [selectMode]="selectMode()" />
+        <ngx-date-time-inline
+            [value]="value()"
+            [startAt]="startAt()"
+            [disabled]="disabled()"
+            [selectMode]="selectMode()"
+        />
     `,
-    imports: [NgxDateTimeInline]
+    imports: [NgxDateTimeInline],
 })
 class InlineWithValue {
     readonly value = signal<Date | null>(new Date(2020, 0, 15));
@@ -221,9 +277,13 @@ class InlineWithValue {
 
 @Component({
     template: `
-        <ngx-date-time-inline [selectMode]="selectMode()" [showSecondsTimer]="seconds()" [formControl]="control" />
+        <ngx-date-time-inline
+            [selectMode]="selectMode()"
+            [showSecondsTimer]="seconds()"
+            [formControl]="control"
+        />
     `,
-    imports: [NgxDateTimeInline, ReactiveFormsModule]
+    imports: [NgxDateTimeInline, ReactiveFormsModule],
 })
 class InlineSeconds {
     readonly selectMode = signal<NgxSelectMode>('single');
@@ -232,7 +292,9 @@ class InlineSeconds {
 }
 
 describe('NgxDateTimeInline seconds', () => {
-    function create(configure: (component: InlineSeconds) => void = () => undefined): ComponentFixture<InlineSeconds> {
+    function create(
+        configure: (component: InlineSeconds) => void = () => undefined,
+    ): ComponentFixture<InlineSeconds> {
         TestBed.configureTestingModule({ providers: [provideNgxNativeDateAdapter()] });
         const fixture = TestBed.createComponent(InlineSeconds);
         configure(fixture.componentInstance);
@@ -271,9 +333,15 @@ describe('NgxDateTimeInline seconds', () => {
     it('should give a new end of a range the time of the old one without the seconds that the timer does not show', () => {
         const fixture = create(component => {
             component.selectMode.set('range');
-            component.control.setValue([new Date(2026, 1, 13, 9, 36, 33), new Date(2026, 1, 20, 10, 15, 33)]);
+            component.control.setValue([
+                new Date(2026, 1, 13, 9, 36, 33),
+                new Date(2026, 1, 20, 10, 15, 33),
+            ]);
         });
         click(fixture, '.ngx-dt-calendar-cell[aria-label="February 10, 2026"]');
-        expect(fixture.componentInstance.control.value).toEqual([new Date(2026, 1, 10, 9, 36, 0), null]);
+        expect(fixture.componentInstance.control.value).toEqual([
+            new Date(2026, 1, 10, 9, 36, 0),
+            null,
+        ]);
     });
 });

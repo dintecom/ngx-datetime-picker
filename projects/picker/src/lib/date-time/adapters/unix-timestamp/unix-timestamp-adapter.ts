@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
+import { NgxDateTimeFields } from '../../../utils/date-fields';
 import { IntlDateTimeAdapter } from '../intl-date-time-adapter';
 import { fromLocalFields, toLocalFields } from '../native-date/native-date-adapter';
-import { NgxDateTimeFields } from '../../../utils/date-fields';
 
 /**
  * The adapter of the Unix timestamps in milliseconds, in the local time zone.
@@ -14,7 +14,10 @@ export class UnixTimestampAdapter extends IntlDateTimeAdapter<number> {
     }
 
     fromFields(fields: NgxDateTimeFields, previous?: number | null): number {
-        return fromLocalFields(fields, typeof previous === 'number' ? new Date(previous) : null).getTime();
+        return fromLocalFields(
+            fields,
+            typeof previous === 'number' ? new Date(previous) : null,
+        ).getTime();
     }
 
     now(): number {

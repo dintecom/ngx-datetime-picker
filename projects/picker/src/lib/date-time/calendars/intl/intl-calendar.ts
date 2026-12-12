@@ -1,14 +1,14 @@
 import { inject, Injectable, InjectionToken, isDevMode } from '@angular/core';
-import { DateTimeCalendar, NgxCalendarDate } from '../date-time-calendar';
 import {
     addDays,
     createFields,
     getDaysInMonth,
     MILLISECONDS_IN_DAY,
     NgxDateTimeFields,
-    toUtcTime
+    toUtcTime,
 } from '../../../utils/date-fields';
 import { hasIntlCalendar, yearOfEarlierEra } from '../../adapters/intl-text';
+import { DateTimeCalendar, NgxCalendarDate } from '../date-time-calendar';
 
 /**
  * The id of the calendar of IntlCalendar: the ngxIntlCalendar directive gives the current one of its input,
@@ -21,7 +21,12 @@ export const NGX_INTL_CALENDAR_ID = new InjectionToken<() => string>('NGX_INTL_C
  * The calendars of the Gregorian months and days, the year of a calendar is the Gregorian one and the number:
  * the Buddhist year 2569 is 2026, the year 115 of the Republic of China is 2026, the Japanese eras are names.
  */
-const GREGORIAN_YEARS: Readonly<Record<string, number>> = { gregory: 0, japanese: 0, buddhist: 543, roc: -1911 };
+const GREGORIAN_YEARS: Readonly<Record<string, number>> = {
+    gregory: 0,
+    japanese: 0,
+    buddhist: 543,
+    roc: -1911,
+};
 
 /** The ids of Intl that the pickers take, by the id that the application gives */
 const calendarIds = new Map<string, string>();
@@ -49,7 +54,9 @@ function canonicalCalendarId(id: string): string {
         // Not an id of a calendar
     }
     if (isDevMode()) {
-        console.warn(`IntlCalendar: Intl has no calendar "${id}", the pickers show the Gregorian one.`);
+        console.warn(
+            `IntlCalendar: Intl has no calendar "${id}", the pickers show the Gregorian one.`,
+        );
     }
     return 'gregory';
 }
@@ -103,7 +110,7 @@ class IntlCalendarDays {
             era: 'short',
             year: 'numeric',
             month: 'long',
-            day: 'numeric'
+            day: 'numeric',
         });
         const referenceParts = this.formatter.formatToParts(REFERENCE_DAY * MILLISECONDS_IN_DAY);
         this.era = referenceParts.find(part => part.type === 'era')?.value;
@@ -200,9 +207,15 @@ class IntlCalendarDays {
      */
     private findDay(year: number): number {
         let day = REFERENCE_DAY;
-        for (let step = 0, found = this.yearOf(day); found !== year; step++, found = this.yearOf(day)) {
+        for (
+            let step = 0, found = this.yearOf(day);
+            found !== year;
+            step++, found = this.yearOf(day)
+        ) {
             if (step > 100) {
-                throw new RangeError(`IntlCalendar: the calendar "${this.id}" has no year ${year}.`);
+                throw new RangeError(
+                    `IntlCalendar: the calendar "${this.id}" has no year ${year}.`,
+                );
             }
             if (Math.abs(year - found) > 1) {
                 day += Math.round((year - found) * this.yearLength);
@@ -285,7 +298,9 @@ export class IntlCalendar extends DateTimeCalendar {
         const { year, month } = this.toCalendarDate(fields);
         const target = year + amount;
         const name = days.getMonthName(year, month);
-        const names = Array.from({ length: days.getMonthsInYear(target) }, (_, index) => days.getMonthName(target, index));
+        const names = Array.from({ length: days.getMonthsInYear(target) }, (_, index) =>
+            days.getMonthName(target, index),
+        );
         // Adar I and Adar II of the Hebrew calendar are Adar, Second Monthbis of the Chinese one is Second Month.
         // The last one of the name: Adar is Adar II, the month of the holidays of Adar in a leap year.
         const common = (monthName: string) => monthName.replace(/\s*(I{1,2}|bis)$/, '');
@@ -300,7 +315,9 @@ export class IntlCalendar extends DateTimeCalendar {
         const id = this.id;
         let days = calendarDays.get(id);
         if (!days) {
-            days = Object.hasOwn(GREGORIAN_YEARS, id) ? new GregorianDays(GREGORIAN_YEARS[id]) : new IntlCalendarDays(id);
+            days = Object.hasOwn(GREGORIAN_YEARS, id)
+                ? new GregorianDays(GREGORIAN_YEARS[id])
+                : new IntlCalendarDays(id);
             calendarDays.set(id, days);
         }
         return days;

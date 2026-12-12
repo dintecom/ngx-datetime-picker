@@ -17,11 +17,7 @@
     <thead class="ngx-dt-calendar-header">
         <tr class="ngx-dt-weekdays">
             @for (weekday of weekdays(); track weekday.short) {
-                <th
-                    [attr.aria-label]="weekday.long"
-                    class="ngx-dt-weekday"
-                    scope="col"
-                >
+                <th [attr.aria-label]="weekday.long" class="ngx-dt-weekday" scope="col">
                     <span>{{ weekday.short }}</span>
                 </th>
             }

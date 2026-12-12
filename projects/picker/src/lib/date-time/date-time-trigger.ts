@@ -6,8 +6,8 @@ import { optionalBooleanInput } from './date-time-base';
     selector: '[ngxDateTimeTrigger]',
     host: {
         '(click)': 'handleClickOnHost($event)',
-        '[class.ngx-dt-trigger-disabled]': 'isDisabled()'
-    }
+        '[class.ngx-dt-trigger-disabled]': 'isDisabled()',
+    },
 })
 export class NgxDateTimeTrigger<T> {
     private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -17,11 +17,13 @@ export class NgxDateTimeTrigger<T> {
     readonly ngxDateTimeTrigger = input<NgxDateTime<T> | null | undefined>(null);
 
     /** Whether the trigger is disabled, see isDisabled for the state in use */
-    readonly disabled = input<boolean | undefined, unknown>(undefined, { transform: optionalBooleanInput });
+    readonly disabled = input<boolean | undefined, unknown>(undefined, {
+        transform: optionalBooleanInput,
+    });
 
     /** Whether the trigger is disabled: the disabled input, otherwise the state of the picker */
     readonly isDisabled = computed(
-        () => this.disabled() ?? this.ngxDateTimeTrigger()?.isDisabled() ?? false
+        () => this.disabled() ?? this.ngxDateTimeTrigger()?.isDisabled() ?? false,
     );
 
     constructor() {
@@ -34,7 +36,11 @@ export class NgxDateTimeTrigger<T> {
         if (attribute) {
             effect(() => {
                 if (this.isDisabled()) {
-                    this.renderer.setAttribute(this.host, attribute, attribute === 'disabled' ? '' : 'true');
+                    this.renderer.setAttribute(
+                        this.host,
+                        attribute,
+                        attribute === 'disabled' ? '' : 'true',
+                    );
                 } else {
                     this.renderer.removeAttribute(this.host, attribute);
                 }

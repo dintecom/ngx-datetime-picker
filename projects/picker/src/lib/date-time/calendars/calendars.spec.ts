@@ -5,20 +5,25 @@ import {
     dispatchFakeEvent,
     dispatchKeyboardEvent,
     dispatchMouseEvent,
-    NGX_DATE_TIME_IMPORTS
+    NGX_DATE_TIME_IMPORTS,
 } from '../../../test-helpers';
+import {
+    addDays,
+    createFields,
+    differenceInDays,
+    NgxDateTimeFields,
+} from '../../utils/date-fields';
 import { NGX_DATE_TIME_LOCALE } from '../adapters/date-time-adapter';
 import { NativeDateAdapter } from '../adapters/native-date/native-date-adapter';
 import { provideNgxNativeDateAdapter } from '../adapters/native-date/provide-native-date-adapter';
 import { provideNgxAdapter } from '../adapters/provide-adapter';
 import { NgxCalendar } from '../calendar';
-import { NgxCalendarView } from '../date-time-base';
 import { NgxDateTime } from '../date-time';
+import { NgxCalendarView } from '../date-time-base';
 import { DateTimeCalendar, NgxCalendarDate } from './date-time-calendar';
 import { NgxIntlCalendar } from './intl/intl-calendar-directive';
 import { provideNgxIntlCalendar } from './intl/provide-intl-calendar';
 import { provideNgxCalendar } from './provide-calendar';
-import { addDays, createFields, differenceInDays, NgxDateTimeFields } from '../../utils/date-fields';
 
 /** A calendar of 13 months of 4 weeks from January 1, the last month has the days that are left: 29 or 30 */
 @Injectable()
@@ -40,7 +45,9 @@ class FourWeekCalendar extends DateTimeCalendar {
     }
 
     getDaysInMonth(year: number, month: number): number {
-        return month < 12 ? 28 : differenceInDays(createFields(year + 1, 0, 1), createFields(year, 0, 1)) - 12 * 28;
+        return month < 12
+            ? 28
+            : differenceInDays(createFields(year + 1, 0, 1), createFields(year, 0, 1)) - 12 * 28;
     }
 
     /** The year is the Gregorian one */
@@ -57,8 +64,9 @@ class FourWeekCalendar extends DateTimeCalendar {
             [yearOnly]="yearOnly()"
             [showCalendarWeeks]="showCalendarWeeks()"
             [(pickerMoment)]="moment"
-            (selectedChange)="selected.set($event)" />
-    `
+            (selectedChange)="selected.set($event)"
+        />
+    `,
 })
 class CalendarOfFourWeeks {
     readonly startView = signal<NgxCalendarView>('month');
@@ -77,7 +85,7 @@ describe('DateTimeCalendar of an application', () => {
         // The adapter writes no texts in the calendar: tested below
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         TestBed.configureTestingModule({
-            providers: [provideNgxNativeDateAdapter(), provideNgxCalendar(FourWeekCalendar)]
+            providers: [provideNgxNativeDateAdapter(), provideNgxCalendar(FourWeekCalendar)],
         });
         fixture = TestBed.createComponent(CalendarOfFourWeeks);
         configure(fixture.componentInstance);
@@ -85,9 +93,12 @@ describe('DateTimeCalendar of an application', () => {
     }
 
     const cells = () => [
-        ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.ngx-dt-calendar-cell')
+        ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
+            '.ngx-dt-calendar-cell',
+        ),
     ];
-    const daysOfMonth = () => cells().filter(cell => !cell.querySelector('.ngx-dt-calendar-cell-out'));
+    const daysOfMonth = () =>
+        cells().filter(cell => !cell.querySelector('.ngx-dt-calendar-cell-out'));
     const press = (key: string) => {
         dispatchKeyboardEvent(fixture.nativeElement.querySelector('tbody'), 'keydown', key);
         fixture.detectChanges();
@@ -97,7 +108,11 @@ describe('DateTimeCalendar of an application', () => {
         create();
         expect(daysOfMonth().length).toBe(28);
         // January 15 is the day 15, the names of the days are the ones of the calendar
-        expect(fixture.nativeElement.querySelector('.ngx-dt-calendar-cell-active')?.textContent?.trim()).toBe('15');
+        expect(
+            fixture.nativeElement
+                .querySelector('.ngx-dt-calendar-cell-active')
+                ?.textContent?.trim(),
+        ).toBe('15');
     });
 
     it('should show the week numbers of a calendar that supports them', () => {
@@ -113,7 +128,10 @@ describe('DateTimeCalendar of an application', () => {
 
     it('should move by a month of the calendar', () => {
         create();
-        dispatchMouseEvent(fixture.nativeElement.querySelectorAll('.ngx-dt-control-arrow-button')[1], 'click');
+        dispatchMouseEvent(
+            fixture.nativeElement.querySelectorAll('.ngx-dt-control-arrow-button')[1],
+            'click',
+        );
         fixture.detectChanges();
 
         // The day 15 of the second month: January 1 and 28 + 14 days, the time stays
@@ -174,9 +192,10 @@ describe('DateTimeCalendar of an application', () => {
                 [startView]="startView()"
                 [multiYearOnly]="multiYearOnly()"
                 showCalendarWeeks
-                [(value)]="value" />
+                [(value)]="value"
+            />
         </div>
-    `
+    `,
 })
 class InlinePickerOfACalendar {
     readonly calendar = signal('gregory');
@@ -189,9 +208,14 @@ class InlinePickerOfACalendar {
 describe('an inline picker in a calendar that changes', () => {
     let fixture: ComponentFixture<InlinePickerOfACalendar>;
 
-    async function create(configure: (component: InlinePickerOfACalendar) => void = () => undefined): Promise<void> {
+    async function create(
+        configure: (component: InlinePickerOfACalendar) => void = () => undefined,
+    ): Promise<void> {
         TestBed.configureTestingModule({
-            providers: [provideNgxNativeDateAdapter(), { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' }]
+            providers: [
+                provideNgxNativeDateAdapter(),
+                { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' },
+            ],
         });
         fixture = TestBed.createComponent(InlinePickerOfACalendar);
         configure(fixture.componentInstance);
@@ -207,8 +231,10 @@ describe('an inline picker in a calendar that changes', () => {
 
     const element = () => fixture.nativeElement as HTMLElement;
     const cells = () => [...element().querySelectorAll<HTMLElement>('.ngx-dt-calendar-cell')];
-    const daysOfMonth = () => cells().filter(cell => !cell.querySelector('.ngx-dt-calendar-cell-out'));
-    const periodText = () => element().querySelector('.ngx-dt-control-period-button')?.textContent ?? '';
+    const daysOfMonth = () =>
+        cells().filter(cell => !cell.querySelector('.ngx-dt-calendar-cell-out'));
+    const periodText = () =>
+        element().querySelector('.ngx-dt-control-period-button')?.textContent ?? '';
     const todayCell = () => element().querySelector('.ngx-dt-calendar-cell[aria-current="date"]');
 
     it('should show the week numbers in a calendar whose year starts on January 1', async () => {
@@ -252,7 +278,7 @@ describe('an inline picker in a calendar that changes', () => {
         const persianYear = Number(
             new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn', { year: 'numeric' })
                 .formatToParts(today)
-                .find(part => part.type === 'year')?.value
+                .find(part => part.type === 'year')?.value,
         );
         expect(cells()[0].textContent).toContain(firstOfPage(persianYear));
         expect(todayCell()?.textContent).toContain(String(persianYear));
@@ -263,7 +289,10 @@ describe('an inline picker in a calendar that changes', () => {
             component.calendar.set('persian');
             component.multiYearOnly.set(true);
         });
-        dispatchMouseEvent(cells().find(cell => cell.textContent?.includes('1405')), 'click');
+        dispatchMouseEvent(
+            cells().find(cell => cell.textContent?.includes('1405')),
+            'click',
+        );
         fixture.detectChanges();
 
         // Farvardin 1, 1405
@@ -280,9 +309,10 @@ describe('an inline picker in a calendar that changes', () => {
                 [yearOnly]="yearOnly()"
                 [multiYearOnly]="multiYearOnly()"
                 [minDate]="minDate"
-                [pickerMoment]="moment()" />
+                [pickerMoment]="moment()"
+            />
         </div>
-    `
+    `,
 })
 class CalendarOfIntl {
     readonly calendar = signal('persian');
@@ -299,7 +329,10 @@ describe('a min in another month of the calendar', () => {
 
     function create(configure: (component: CalendarOfIntl) => void): void {
         TestBed.configureTestingModule({
-            providers: [provideNgxNativeDateAdapter(), { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' }]
+            providers: [
+                provideNgxNativeDateAdapter(),
+                { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' },
+            ],
         });
         fixture = TestBed.createComponent(CalendarOfIntl);
         configure(fixture.componentInstance);
@@ -307,9 +340,9 @@ describe('a min in another month of the calendar', () => {
     }
 
     const isEnabled = (text: string) => {
-        const cell = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.ngx-dt-calendar-cell')].find(
-            item => item.textContent?.trim().startsWith(text)
-        );
+        const cell = [
+            ...(fixture.nativeElement as HTMLElement).querySelectorAll('.ngx-dt-calendar-cell'),
+        ].find(item => item.textContent?.trim().startsWith(text));
         expect(cell).toBeDefined();
         return !cell?.classList.contains('ngx-dt-calendar-cell-disabled');
     };
@@ -347,7 +380,7 @@ describe('a min in another month of the calendar', () => {
         </div>
         <input id="gregorian" [ngxDateTime]="gregorianPicker" [formControl]="gregorianDate" />
         <ngx-date-time #gregorianPicker pickerType="date" />
-    `
+    `,
 })
 class PickersOfCalendars {
     readonly calendar = signal('persian');
@@ -364,7 +397,7 @@ class PickersOfCalendars {
             <input [ngxDateTime]="picker" [formControl]="date" />
         </div>
         <ngx-date-time #picker pickerType="date" />
-    `
+    `,
 })
 class PickerOutsideTheCalendar {
     readonly date = new FormControl<Date | null>(new Date(2026, 2, 21));
@@ -377,7 +410,7 @@ class PickerOutsideTheCalendar {
     template: `
         <input [ngxDateTime]="picker" [formControl]="date" />
         <ngx-date-time #picker pickerType="date" />
-    `
+    `,
 })
 class HebrewPicker {
     readonly date = new FormControl<Date | null>(new Date(2026, 2, 21));
@@ -389,7 +422,7 @@ class HebrewPicker {
         <div ngxIntlCalendar="persian">
             <app-hebrew-picker />
         </div>
-    `
+    `,
 })
 class ProviderInsideTheCalendar {}
 
@@ -398,14 +431,18 @@ describe('the ngxIntlCalendar directive', () => {
 
     async function create(): Promise<void> {
         TestBed.configureTestingModule({
-            providers: [provideNgxNativeDateAdapter(), { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' }]
+            providers: [
+                provideNgxNativeDateAdapter(),
+                { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' },
+            ],
         });
         fixture = TestBed.createComponent(PickersOfCalendars);
         fixture.detectChanges();
         await fixture.whenStable();
     }
 
-    const input = (selector = 'input') => fixture.nativeElement.querySelector(selector) as HTMLInputElement;
+    const input = (selector = 'input') =>
+        fixture.nativeElement.querySelector(selector) as HTMLInputElement;
 
     it('should show the value in the calendar of the element, the ones outside keep their calendar', async () => {
         await create();
@@ -430,7 +467,9 @@ describe('the ngxIntlCalendar directive', () => {
         const days = cells.filter(cell => !cell.querySelector('.ngx-dt-calendar-cell-out'));
         // Farvardin has 31 days
         expect(days.length).toBe(31);
-        expect(document.querySelector('.ngx-dt-control-period-button')?.textContent).toContain('Farvardin 1405');
+        expect(document.querySelector('.ngx-dt-control-period-button')?.textContent).toContain(
+            'Farvardin 1405',
+        );
     });
 
     it('should follow a calendar that changes', async () => {
@@ -454,23 +493,33 @@ describe('the ngxIntlCalendar directive', () => {
 
     it('should give way to a calendar provided inside the element', async () => {
         TestBed.configureTestingModule({
-            providers: [provideNgxNativeDateAdapter(), { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' }]
+            providers: [
+                provideNgxNativeDateAdapter(),
+                { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' },
+            ],
         });
         const inside = TestBed.createComponent(ProviderInsideTheCalendar);
         inside.detectChanges();
         await inside.whenStable();
-        expect((inside.nativeElement.querySelector('input') as HTMLInputElement).value).toBe('3 Nisan 5786');
+        expect((inside.nativeElement.querySelector('input') as HTMLInputElement).value).toBe(
+            '3 Nisan 5786',
+        );
     });
 
     it('should show the dates of an input in the calendar of its picker', async () => {
         TestBed.configureTestingModule({
-            providers: [provideNgxNativeDateAdapter(), { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' }]
+            providers: [
+                provideNgxNativeDateAdapter(),
+                { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' },
+            ],
         });
         const outside = TestBed.createComponent(PickerOutsideTheCalendar);
         outside.detectChanges();
         await outside.whenStable();
         // The picker is outside the element: the Gregorian calendar, as its formats
-        expect((outside.nativeElement.querySelector('input') as HTMLInputElement).value).toBe('3/21/2026');
+        expect((outside.nativeElement.querySelector('input') as HTMLInputElement).value).toBe(
+            '3/21/2026',
+        );
     });
 });
 
@@ -487,7 +536,7 @@ class GregorianOnlyAdapter extends NativeDateAdapter {
     template: `
         <input [ngxDateTime]="picker" [formControl]="date" />
         <ngx-date-time #picker />
-    `
+    `,
 })
 class PickerOfAnAdapter {
     readonly date = new FormControl<Date | null>(null);
@@ -499,12 +548,14 @@ describe('a calendar that the adapter does not support', () => {
     it('should be told in the development mode', async () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         TestBed.configureTestingModule({
-            providers: [provideNgxAdapter(GregorianOnlyAdapter), provideNgxIntlCalendar('persian')]
+            providers: [provideNgxAdapter(GregorianOnlyAdapter), provideNgxIntlCalendar('persian')],
         });
         const fixture = TestBed.createComponent(PickerOfAnAdapter);
         fixture.detectChanges();
         await fixture.whenStable();
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining('writes no texts in the calendar "persian"'));
+        expect(warn).toHaveBeenCalledWith(
+            expect.stringContaining('writes no texts in the calendar "persian"'),
+        );
     });
 
     it('should be written in the Gregorian calendar by an adapter of Intl when Intl has not the calendar', async () => {
@@ -513,15 +564,19 @@ describe('a calendar that the adapter does not support', () => {
             providers: [
                 provideNgxNativeDateAdapter(),
                 provideNgxCalendar(FourWeekCalendar),
-                { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' }
-            ]
+                { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' },
+            ],
         });
         const fixture = TestBed.createComponent(PickerOfAnAdapter);
         fixture.componentInstance.date.setValue(new Date(2026, 2, 21));
         fixture.detectChanges();
         await fixture.whenStable();
-        expect((fixture.nativeElement.querySelector('input') as HTMLInputElement).value).toBe('3/21/2026, 12:00 AM');
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining('writes no texts in the calendar "four-week"'));
+        expect((fixture.nativeElement.querySelector('input') as HTMLInputElement).value).toBe(
+            '3/21/2026, 12:00 AM',
+        );
+        expect(warn).toHaveBeenCalledWith(
+            expect.stringContaining('writes no texts in the calendar "four-week"'),
+        );
     });
 
     it('should be told for a calendar alone and for a calendar that changes', async () => {
@@ -536,6 +591,8 @@ describe('a calendar that the adapter does not support', () => {
         fixture.componentInstance.calendar.set('coptic');
         fixture.detectChanges();
         await fixture.whenStable();
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining('writes no texts in the calendar "coptic"'));
+        expect(warn).toHaveBeenCalledWith(
+            expect.stringContaining('writes no texts in the calendar "coptic"'),
+        );
     });
 });

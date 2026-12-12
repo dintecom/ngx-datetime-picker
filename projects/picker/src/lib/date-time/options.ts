@@ -1,5 +1,5 @@
-import { inject, InjectionToken, Provider } from '@angular/core';
 import { Overlay, ScrollStrategy } from '@angular/cdk/overlay';
+import { inject, InjectionToken, Provider } from '@angular/core';
 import { withDefined } from '../utils/object-utils';
 
 /**
@@ -63,7 +63,7 @@ export function defaultNgxDateTimeOptions(): NgxDateTimeOptions {
     return {
         multiYear: {
             yearsPerRow: 3,
-            yearRows: 7
+            yearRows: 7,
         },
         rangeSeparator: '-',
         pickerMode: 'popup',
@@ -80,15 +80,18 @@ export function defaultNgxDateTimeOptions(): NgxDateTimeOptions {
         stepMinute: 1,
         stepSecond: 1,
         wrapTimer: false,
-        timerInputDebounce: 750
+        timerInputDebounce: 750,
     };
 }
 
 /** The options of the pickers. The token has the default ones, use provideNgxDateTime to change them. */
-export const NGX_DATE_TIME_OPTIONS = new InjectionToken<NgxDateTimeOptions>('NGX_DATE_TIME_OPTIONS', {
-    providedIn: 'root',
-    factory: defaultNgxDateTimeOptions
-});
+export const NGX_DATE_TIME_OPTIONS = new InjectionToken<NgxDateTimeOptions>(
+    'NGX_DATE_TIME_OPTIONS',
+    {
+        providedIn: 'root',
+        factory: defaultNgxDateTimeOptions,
+    },
+);
 
 /**
  * Sets the options of the pickers.
@@ -122,8 +125,8 @@ export function provideNgxDateTime(options: NgxDateTimePartialOptions): Provider
                 // There is no level above the root one
                 inject(NGX_DATE_TIME_OPTIONS, { skipSelf: true, optional: true }) ??
                     defaultNgxDateTimeOptions(),
-                options
-            )
+                options,
+            ),
     };
 }
 
@@ -131,7 +134,10 @@ export function provideNgxDateTime(options: NgxDateTimePartialOptions): Provider
  * Puts the given options over the ones of the level above.
  * An option that is undefined does not change the one above.
  */
-function mergeOptions(parent: NgxDateTimeOptions, options: NgxDateTimePartialOptions): NgxDateTimeOptions {
+function mergeOptions(
+    parent: NgxDateTimeOptions,
+    options: NgxDateTimePartialOptions,
+): NgxDateTimeOptions {
     const { multiYear, ...rest } = options;
     return { ...withDefined(parent, rest), multiYear: withDefined(parent.multiYear, multiYear) };
 }

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { addDays, createFields, NgxDateTimeFields, toUtcTime } from '../../../utils/date-fields';
 import { DateTimeCalendar } from '../date-time-calendar';
 import { provideNgxIntlCalendar } from './provide-intl-calendar';
-import { addDays, createFields, NgxDateTimeFields, toUtcTime } from '../../../utils/date-fields';
 
 /** The day, the month and the year as Intl writes them in the calendar */
 function intlParts(calendar: string, fields: NgxDateTimeFields): Record<string, string> {
@@ -12,7 +12,7 @@ function intlParts(calendar: string, fields: NgxDateTimeFields): Record<string, 
         era: 'short',
         year: 'numeric',
         month: 'long',
-        day: 'numeric'
+        day: 'numeric',
     }).formatToParts(toUtcTime(fields));
     return Object.fromEntries(parts.map(part => [part.type, part.value]));
 }
@@ -36,7 +36,7 @@ describe('IntlCalendar', () => {
         'indian',
         'buddhist',
         'roc',
-        'japanese'
+        'japanese',
     ];
 
     it('should give the days that Intl writes and read them back', () => {
@@ -46,23 +46,37 @@ describe('IntlCalendar', () => {
             for (let day = 0; day < 22_000; day += 29) {
                 const fields = addDays(createFields(1990, 0, 1), day);
                 const date = calendar.toCalendarDate(fields);
-                expect(String(date.date), `${id} ${JSON.stringify(fields)}`).toBe(intlParts(id, fields)['day']);
-                expect(calendar.fromCalendarDate(date), `${id} ${JSON.stringify(date)}`).toEqual(fields);
-                expect(date.date).toBeLessThanOrEqual(calendar.getDaysInMonth(date.year, date.month));
+                expect(String(date.date), `${id} ${JSON.stringify(fields)}`).toBe(
+                    intlParts(id, fields)['day'],
+                );
+                expect(calendar.fromCalendarDate(date), `${id} ${JSON.stringify(date)}`).toEqual(
+                    fields,
+                );
+                expect(date.date).toBeLessThanOrEqual(
+                    calendar.getDaysInMonth(date.year, date.month),
+                );
             }
         }
     });
 
     it('should give the years and the months of the calendars', () => {
         // 1405 starts on March 21, 2026
-        expect(calendarOf('persian').toCalendarDate(createFields(2026, 2, 21))).toEqual({ year: 1405, month: 0, date: 1 });
+        expect(calendarOf('persian').toCalendarDate(createFields(2026, 2, 21))).toEqual({
+            year: 1405,
+            month: 0,
+            date: 1,
+        });
 
         // 5784 is a leap year of 13 months, 5785 a common one
         const hebrew = calendarOf('hebrew');
         expect(hebrew.getMonthsInYear(5784)).toBe(13);
         expect(hebrew.getMonthsInYear(5785)).toBe(12);
         // Tishri 1, 5785 is October 3, 2024
-        expect(hebrew.toCalendarDate(createFields(2024, 9, 3))).toEqual({ year: 5785, month: 0, date: 1 });
+        expect(hebrew.toCalendarDate(createFields(2024, 9, 3))).toEqual({
+            year: 5785,
+            month: 0,
+            date: 1,
+        });
 
         // 2023 of the Chinese calendar has a leap second month: 13 months
         const chinese = calendarOf('chinese');
@@ -76,7 +90,11 @@ describe('IntlCalendar', () => {
         expect(coptic.getDaysInMonth(1739, 12)).toBe(6);
 
         // The Japanese year is the Gregorian one, the era is a name
-        expect(calendarOf('japanese').toCalendarDate(createFields(2019, 4, 1))).toEqual({ year: 2019, month: 4, date: 1 });
+        expect(calendarOf('japanese').toCalendarDate(createFields(2019, 4, 1))).toEqual({
+            year: 2019,
+            month: 4,
+            date: 1,
+        });
         // The years of the Republic of China before 1912 count back
         expect(calendarOf('roc').toCalendarDate(createFields(1911, 5, 1)).year).toBe(0);
         expect(calendarOf('roc').toCalendarDate(createFields(2026, 0, 1)).year).toBe(115);
@@ -124,9 +142,20 @@ describe('IntlCalendar', () => {
     it('should count the years of the Amete Alem era of the Ethiopic calendar on to the ones after it', () => {
         const ethiopic = calendarOf('ethiopic');
         // Meskerem 1 of the year 1 is August 27, 8, the day before is Pagumen 5, 5500 AA: the year 0
-        expect(intlParts('ethiopic', createFields(8, 7, 26))).toMatchObject({ year: '5500', era: 'AA' });
-        expect(ethiopic.toCalendarDate(createFields(8, 7, 27))).toEqual({ year: 1, month: 0, date: 1 });
-        expect(ethiopic.toCalendarDate(createFields(8, 7, 26))).toEqual({ year: 0, month: 12, date: 5 });
+        expect(intlParts('ethiopic', createFields(8, 7, 26))).toMatchObject({
+            year: '5500',
+            era: 'AA',
+        });
+        expect(ethiopic.toCalendarDate(createFields(8, 7, 27))).toEqual({
+            year: 1,
+            month: 0,
+            date: 1,
+        });
+        expect(ethiopic.toCalendarDate(createFields(8, 7, 26))).toEqual({
+            year: 0,
+            month: 12,
+            date: 5,
+        });
         expect(ethiopic.startOfYear(0)).toEqual(createFields(7, 7, 28));
         expect(ethiopic.addYears(createFields(8, 7, 27), -1)).toEqual(createFields(7, 7, 28));
     });
@@ -135,10 +164,18 @@ describe('IntlCalendar', () => {
         const persian = calendarOf('persian');
         // Esfand 30, 1403 (a leap year) and a month: Farvardin 30, 1404
         const date = persian.fromCalendarDate({ year: 1403, month: 11, date: 30 });
-        expect(persian.toCalendarDate(persian.addMonths(date, 1))).toEqual({ year: 1404, month: 0, date: 30 });
+        expect(persian.toCalendarDate(persian.addMonths(date, 1))).toEqual({
+            year: 1404,
+            month: 0,
+            date: 30,
+        });
         // Farvardin 31, 1404 and 11 months: the last day of Esfand of the common year 1404
         const farvardin31 = persian.fromCalendarDate({ year: 1404, month: 0, date: 31 });
-        expect(persian.toCalendarDate(persian.addMonths(farvardin31, 11))).toEqual({ year: 1404, month: 11, date: 29 });
+        expect(persian.toCalendarDate(persian.addMonths(farvardin31, 11))).toEqual({
+            year: 1404,
+            month: 11,
+            date: 29,
+        });
         // The time stays
         const withTime = createFields(2026, 2, 21, 9, 30, 15);
         expect(persian.addMonths(withTime, 1)).toEqual(createFields(2026, 3, 21, 9, 30, 15));
@@ -153,7 +190,7 @@ describe('IntlCalendar', () => {
             expect(calendarOf('ethiopic-amete-alem').id).toBe('ethioaa');
             expect(calendarOf('iso8601').id).toBe('gregory');
             expect(calendarOf('islamicc').toCalendarDate(createFields(2026, 2, 21))).toEqual(
-                calendarOf('islamic-civil').toCalendarDate(createFields(2026, 2, 21))
+                calendarOf('islamic-civil').toCalendarDate(createFields(2026, 2, 21)),
             );
         });
 
@@ -163,7 +200,11 @@ describe('IntlCalendar', () => {
             for (const id of ['gregorian', 'foo']) {
                 const calendar = calendarOf(id);
                 expect(calendar.id).toBe('gregory');
-                expect(calendar.toCalendarDate(createFields(2026, 2, 21))).toEqual({ year: 2026, month: 2, date: 21 });
+                expect(calendar.toCalendarDate(createFields(2026, 2, 21))).toEqual({
+                    year: 2026,
+                    month: 2,
+                    date: 21,
+                });
                 expect(calendarOf(id).id).toBe('gregory');
             }
             expect(warn).toHaveBeenCalledTimes(2);

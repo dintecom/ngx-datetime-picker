@@ -13,12 +13,18 @@ export function isIntlFormat(format: unknown): format is Intl.DateTimeFormatOpti
 
 /** The default formats of the adapters that extend IntlDateTimeAdapter */
 export const NGX_INTL_FORMATS: NgxIntlFormats = {
-    dateTimePickerInput: {year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric'},
-    datePickerInput: {year: 'numeric', month: 'numeric', day: 'numeric'},
-    timePickerInput: {hour: 'numeric', minute: 'numeric'},
-    monthPickerInput: {year: 'numeric', month: 'numeric'},
-    yearPickerInput: {year: 'numeric'},
-    monthYearLabel: {year: 'numeric', month: 'short'},
-    dateA11yLabel: {year: 'numeric', month: 'long', day: 'numeric'},
-    monthYearA11yLabel: {year: 'numeric', month: 'long'},
+    dateTimePickerInput: {
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: 'numeric',
+    },
+    datePickerInput: { year: 'numeric', month: 'numeric', day: 'numeric' },
+    timePickerInput: { hour: 'numeric', minute: 'numeric' },
+    monthPickerInput: { year: 'numeric', month: 'numeric' },
+    yearPickerInput: { year: 'numeric' },
+    monthYearLabel: { year: 'numeric', month: 'short' },
+    dateA11yLabel: { year: 'numeric', month: 'long', day: 'numeric' },
+    monthYearA11yLabel: { year: 'numeric', month: 'long' },
 };

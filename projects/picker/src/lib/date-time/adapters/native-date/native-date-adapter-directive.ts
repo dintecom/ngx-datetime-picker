@@ -1,6 +1,6 @@
 import { Directive } from '@angular/core';
-import { NativeDateAdapter } from './native-date-adapter';
 import { provideNgxAdapter } from '../provide-adapter';
+import { NativeDateAdapter } from './native-date-adapter';
 
 /**
  * Gives the adapter of the native JavaScript `Date` to the pickers inside the element, their popups and dialogs too.
@@ -18,6 +18,6 @@ import { provideNgxAdapter } from '../provide-adapter';
  */
 @Directive({
     selector: '[ngxNativeDateAdapter]',
-    providers: provideNgxAdapter(NativeDateAdapter)
+    providers: provideNgxAdapter(NativeDateAdapter),
 })
 export class NgxNativeDateAdapter {}

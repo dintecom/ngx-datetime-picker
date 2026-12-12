@@ -1,6 +1,6 @@
 import { Provider } from '@angular/core';
-import { GregorianCalendar } from './gregorian-calendar';
 import { provideNgxCalendar } from '../provide-calendar';
+import { GregorianCalendar } from './gregorian-calendar';
 
 /**
  * Provides the Gregorian calendar, the default one: in a part of an application that has another calendar.

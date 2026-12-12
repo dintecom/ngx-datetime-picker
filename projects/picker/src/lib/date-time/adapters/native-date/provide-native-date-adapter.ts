@@ -1,7 +1,7 @@
 import { Provider } from '@angular/core';
-import { NativeDateAdapter } from './native-date-adapter';
 import { NgxIntlFormats } from '../intl-format';
 import { provideIntlAdapter } from '../provide-adapter';
+import { NativeDateAdapter } from './native-date-adapter';
 
 /**
  * Provides the adapter for the native JavaScript `Date` and its formats.

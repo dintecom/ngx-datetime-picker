@@ -8,14 +8,14 @@ import {
     Injector,
     input,
     output,
-    viewChild
+    viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { of, Subject, timer } from 'rxjs';
 import { debounce } from 'rxjs/operators';
+import { localeDigits } from '../utils/locale-utils';
 import { DateTimeAdapter } from './adapters/date-time-adapter';
 import { adapterLocale, hourOfDay, numberInput } from './date-time-base';
-import { localeDigits } from '../utils/locale-utils';
 import { NGX_DATE_TIME_OPTIONS } from './options';
 
 /** A box of the timer: the hours, the minutes or the seconds with the arrows to step them */
@@ -24,8 +24,8 @@ import { NGX_DATE_TIME_OPTIONS } from './options';
     exportAs: 'ngxDateTimeTimerBox',
     templateUrl: './timer-box.html',
     host: {
-        class: 'ngx-dt-timer-box'
-    }
+        class: 'ngx-dt-timer-box',
+    },
 })
 export class NgxTimerBox {
     private readonly options = inject(NGX_DATE_TIME_OPTIONS);
@@ -70,7 +70,7 @@ export class NgxTimerBox {
      * Defaults to the timerInputDebounce global option.
      */
     readonly inputDebounce = input(this.options.timerInputDebounce, {
-        transform: numberInput(this.options.timerInputDebounce)
+        transform: numberInput(this.options.timerInputDebounce),
     });
 
     readonly inputLabel = input<string>();
@@ -112,7 +112,7 @@ export class NgxTimerBox {
         this.inputStream
             .pipe(
                 debounce(() => (this.inputDebounce() > 0 ? timer(this.inputDebounce()) : of(0))),
-                takeUntilDestroyed()
+                takeUntilDestroyed(),
             )
             .subscribe(text => this.updateValueViaInput(text));
     }
@@ -183,7 +183,9 @@ export class NgxTimerBox {
         this.valueChange.emit(value);
         if (this.hasFocus) {
             // Keep the new value selected, so typing replaces it
-            afterNextRender(() => this.valueInput().nativeElement.select(), { injector: this.injector });
+            afterNextRender(() => this.valueInput().nativeElement.select(), {
+                injector: this.injector,
+            });
         }
     }
 

@@ -29,7 +29,9 @@ export interface NgxDateTimeFormats<TDisplay = unknown> {
 }
 
 /** The formats of the picker, the functions that provide an adapter provide them too. */
-export const NGX_DATE_TIME_FORMATS = new InjectionToken<NgxDateTimeFormats>('NGX_DATE_TIME_FORMATS');
+export const NGX_DATE_TIME_FORMATS = new InjectionToken<NgxDateTimeFormats>(
+    'NGX_DATE_TIME_FORMATS',
+);
 
 /**
  * Injects the formats of the picker. Without them, the error tells how to provide them.
@@ -40,7 +42,7 @@ export function injectDateTimeFormats(): NgxDateTimeFormats {
     if (!formats) {
         throw Error(
             'NgxDateTimePicker: No provider found for NGX_DATE_TIME_FORMATS. Add provideNgxNativeDateAdapter(), ' +
-                'provideNgxUnixTimestampAdapter(), provideNgxIsoStringAdapter() or provide the formats of a custom adapter.'
+                'provideNgxUnixTimestampAdapter(), provideNgxIsoStringAdapter() or provide the formats of a custom adapter.',
         );
     }
     return formats;
@@ -50,6 +52,9 @@ export function injectDateTimeFormats(): NgxDateTimeFormats {
  * The given formats over the default ones of an adapter: the formats that are not given, or undefined, are the default ones.
  * @docs-private
  */
-export function mergeNgxDateTimeFormats<F extends NgxDateTimeFormats>(defaults: F, formats: Partial<F>): F {
+export function mergeNgxDateTimeFormats<F extends NgxDateTimeFormats>(
+    defaults: F,
+    formats: Partial<F>,
+): F {
     return withDefined(defaults, formats);
 }

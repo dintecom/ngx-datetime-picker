@@ -12,7 +12,7 @@ import {
     output,
     Renderer2,
     signal,
-    untracked
+    untracked,
 } from '@angular/core';
 import {
     AbstractControl,
@@ -22,22 +22,28 @@ import {
     ValidationErrors,
     Validator,
     ValidatorFn,
-    Validators
+    Validators,
 } from '@angular/forms';
 import { Subject, Subscription } from 'rxjs';
-import { NgxDateTime } from './date-time';
+import {
+    addSeconds,
+    compareFields,
+    isSameFields,
+    NgxDateTimeFields,
+    toIsoString,
+} from '../utils/date-fields';
 import { injectDateTimeAdapter } from './adapters/date-time-adapter';
+import { NgxDateTime } from './date-time';
 import {
     adapterLocale,
     currentFields,
     dateInput,
     dateOfFields,
-    rangeEnds,
     NgxSelectMode,
-    selectModeInput
+    rangeEnds,
+    selectModeInput,
 } from './date-time-base';
 import { NGX_DATE_TIME_OPTIONS } from './options';
-import { addSeconds, compareFields, isSameFields, NgxDateTimeFields, toIsoString } from '../utils/date-fields';
 
 /** The event of the dateTimeChange and dateTimeInput outputs of input[ngxDateTime] */
 export interface NgxDateTimeInputEvent<T> {
@@ -63,12 +69,16 @@ export interface NgxDateTimeInputEvent<T> {
         '[attr.aria-owns]': 'ariaOwns()',
         '[attr.min]': 'minIso8601()',
         '[attr.max]': 'maxIso8601()',
-        '[disabled]': 'isDisabled()'
+        '[disabled]': 'isDisabled()',
     },
     providers: [
-        { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => NgxDateTimeInput), multi: true },
-        { provide: NG_VALIDATORS, useExisting: forwardRef(() => NgxDateTimeInput), multi: true }
-    ]
+        {
+            provide: NG_VALUE_ACCESSOR,
+            useExisting: forwardRef(() => NgxDateTimeInput),
+            multi: true,
+        },
+        { provide: NG_VALIDATORS, useExisting: forwardRef(() => NgxDateTimeInput), multi: true },
+    ],
 })
 export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAccessor, Validator {
     /** The input element, the popup of the picker is positioned at it */
@@ -98,14 +108,16 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     readonly max = input<T | null, unknown>(null, { transform: this.toDate });
 
     /** The select mode of the input and its picker */
-    readonly selectMode = input<NgxSelectMode, NgxSelectMode>('single', { transform: selectModeInput });
+    readonly selectMode = input<NgxSelectMode, NgxSelectMode>('single', {
+        transform: selectModeInput,
+    });
 
     /** The text between the 'from' and the 'to' in the range mode. Global option. */
     readonly rangeSeparator = input(this.options.rangeSeparator);
 
     /** The value of the single mode, see currentValue for the value in use. */
     readonly value = input<T | null | undefined, unknown>(undefined, {
-        transform: value => (value === undefined ? undefined : this.toDate(value))
+        transform: value => (value === undefined ? undefined : this.toDate(value)),
     });
 
     /** The values of the range modes, see currentValues for the values in use. */
@@ -141,18 +153,25 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
      * The first and the last date and time that the format of the input shows and reads back, from the adapter:
      * 1000–9999 for a 4-digit year. Nulls for a format that takes any year, as the one of a time.
      */
-    private readonly formatRange = computed<[NgxDateTimeFields | null, NgxDateTimeFields | null]>(() => {
-        this.locale();
-        const picker = this.ngxDateTime();
-        const calendar = picker.dateTimeCalendar;
-        const years = this.dateTimeAdapter.getYearRange(picker.formatString(), calendar);
-        return years
-            ? [calendar.startOfYear(years[0]), addSeconds(calendar.startOfYear(years[1] + 1), -1)]
-            : [null, null];
-    });
+    private readonly formatRange = computed<[NgxDateTimeFields | null, NgxDateTimeFields | null]>(
+        () => {
+            this.locale();
+            const picker = this.ngxDateTime();
+            const calendar = picker.dateTimeCalendar;
+            const years = this.dateTimeAdapter.getYearRange(picker.formatString(), calendar);
+            return years
+                ? [
+                      calendar.startOfYear(years[0]),
+                      addSeconds(calendar.startOfYear(years[1] + 1), -1),
+                  ]
+                : [null, null];
+        },
+    );
 
     /** The value in use: the dates that the input makes of the bounds of the format take its form */
-    private readonly editedValue = computed(() => this.currentValue() ?? this.currentValues().find(date => date !== null) ?? null);
+    private readonly editedValue = computed(
+        () => this.currentValue() ?? this.currentValues().find(date => date !== null) ?? null,
+    );
 
     /**
      * The minimum valid date and time on the clock: the first one the format of the input shows and reads back,
@@ -164,7 +183,9 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         const min = this.min();
         const [first] = this.formatRange();
         const fields = min === null ? null : this.dateTimeAdapter.toFields(min);
-        return first !== null && (fields === null || compareFields(fields, first) < 0) ? first : fields;
+        return first !== null && (fields === null || compareFields(fields, first) < 0)
+            ? first
+            : fields;
     });
 
     /**
@@ -176,7 +197,9 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         const max = this.max();
         const [, last] = this.formatRange();
         const fields = max === null ? null : this.dateTimeAdapter.toFields(max);
-        return last !== null && (fields === null || compareFields(fields, last) > 0) ? last : fields;
+        return last !== null && (fields === null || compareFields(fields, last) > 0)
+            ? last
+            : fields;
     });
 
     /** The minimum valid date: the min input, or the first date that the format of the input shows and reads back */
@@ -218,14 +241,17 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         }
 
         return this.lastValueValid ? null : { ngxDateTimeParse: { text } };
-    }
+    };
 
     /** The value, or the 'from' of a range that has both ends, is not before the min */
     private minValidator: ValidatorFn = control => {
         const min = this.minFields();
         const dates = this.controlDates(control);
         const [from, to = from] = dates;
-        return min === null || from === null || to === null || compareFields(min, this.dateTimeAdapter.toFields(from)) <= 0
+        return min === null ||
+            from === null ||
+            to === null ||
+            compareFields(min, this.dateTimeAdapter.toFields(from)) <= 0
             ? null
             : { ngxDateTimeMin: { min: this.minDate(), actual: dates.length > 1 ? dates : from } };
     };
@@ -235,7 +261,10 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         const max = this.maxFields();
         const dates = this.controlDates(control);
         const [from, to = from] = dates;
-        return max === null || from === null || to === null || compareFields(max, this.dateTimeAdapter.toFields(to)) >= 0
+        return max === null ||
+            from === null ||
+            to === null ||
+            compareFields(max, this.dateTimeAdapter.toFields(to)) >= 0
             ? null
             : { ngxDateTimeMax: { max: this.maxDate(), actual: dates.length > 1 ? dates : to } };
     };
@@ -247,13 +276,17 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         }
         const filter = this.ngxDateTimeFilter();
         const controlValue = this.toDate(control.value);
-        return !filter || controlValue === null || filter(controlValue) ? null : { ngxDateTimeFilter: true };
+        return !filter || controlValue === null || filter(controlValue)
+            ? null
+            : { ngxDateTimeFilter: true };
     };
 
     /** Range modes: the 'from' is not after the 'to' */
     private rangeValidator: ValidatorFn = control => {
         const [from, to = from] = this.controlDates(control);
-        return from === null || to === null || this.compare(from, to) <= 0 ? null : { ngxDateTimeRange: true };
+        return from === null || to === null || this.compare(from, to) <= 0
+            ? null
+            : { ngxDateTimeRange: true };
     };
 
     /** Range modes with required: both the 'from' and the 'to' are there */
@@ -272,7 +305,7 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         this.maxValidator,
         this.filterValidator,
         this.rangeValidator,
-        this.requiredRangeValidator
+        this.requiredRangeValidator,
     ]) as ValidatorFn;
 
     constructor() {
@@ -395,11 +428,12 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         const value = (event.target as HTMLInputElement).value;
         const selectMode = this.selectMode();
         const wasValid = this.lastValueValid;
-        const changed = selectMode === 'single'
-            ? this.changeInputInSingleMode(value)
-            : selectMode === 'range'
-                ? this.changeInputInRangeMode(value)
-                : this.changeInputInRangeFromToMode(value);
+        const changed =
+            selectMode === 'single'
+                ? this.changeInputInSingleMode(value)
+                : selectMode === 'range'
+                  ? this.changeInputInRangeMode(value)
+                  : this.changeInputInRangeFromToMode(value);
         // The model change validates the control. Without it, the parse error needs a validation of its own:
         // when it comes, goes, or has another text
         if (!changed && !(wasValid && this.lastValueValid)) {
@@ -409,7 +443,7 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
     protected handleChangeOnHost(): void {
         this.dateTimeChange.emit(
-            this.createEvent(this.selectMode() === 'single' ? this._value() : this._values())
+            this.createEvent(this.selectMode() === 'single' ? this._value() : this._values()),
         );
     }
 
@@ -419,13 +453,15 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         const picker = this.ngxDateTime();
         const formatString = picker.formatString();
         const format = (date: T | null) =>
-            date === null ? '' : adapter.format(adapter.toFields(date), formatString, picker.dateTimeCalendar);
+            date === null
+                ? ''
+                : adapter.format(adapter.toFields(date), formatString, picker.dateTimeCalendar);
         const [from, to] = this.rangeEnds().map(format);
         const text = {
             single: format(this._value()),
             range: from || to ? `${from} ${this.rangeSeparator()} ${to}` : '',
             rangeFrom: from,
-            rangeTo: to
+            rangeTo: to,
         }[this.selectMode()];
 
         this.renderer.setProperty(this.elementRef.nativeElement, 'value', text);
@@ -435,7 +471,8 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     private setValue(value: unknown): void {
         const date = this.toDate(value);
         // A value that is not a date is no date: the input is empty
-        this.lastValueValid = date !== null || value === null || value === undefined || value === '';
+        this.lastValueValid =
+            date !== null || value === null || value === undefined || value === '';
         const oldDate = this._value();
         this._value.set(date);
         this.formatNativeInputValue();
@@ -474,7 +511,9 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         const base = current === null ? currentFields(adapter) : adapter.toFields(current);
         const picker = this.ngxDateTime();
         const fields = adapter.parse(text, picker.formatString(), base, picker.dateTimeCalendar);
-        return fields ? { date: dateOfFields(adapter, fields, current), valid: true } : { date: null, valid: false };
+        return fields
+            ? { date: dateOfFields(adapter, fields, current), valid: true }
+            : { date: null, valid: false };
     }
 
     /**
@@ -498,8 +537,7 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
         const isBlank = (char: string | undefined) => !char || !char.trim();
         const isSpaced = (index: number) =>
-            isBlank(text[index - 1]) &&
-            isBlank(text[index + separator.length]);
+            isBlank(text[index - 1]) && isBlank(text[index + separator.length]);
         const splitAt =
             indexes.find(isSpaced) ??
             // An even number of separators: they all are inside the 'from' date
@@ -507,10 +545,7 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
         return splitAt === undefined
             ? [text.trim(), '']
-            : [
-                  text.slice(0, splitAt).trim(),
-                  text.slice(splitAt + separator.length).trim()
-              ];
+            : [text.slice(0, splitAt).trim(), text.slice(splitAt + separator.length).trim()];
     }
 
     /** Returns whether the model got the value */
@@ -551,7 +586,11 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         this.lastValueValid = fromValid && toValid;
 
         // The same dates are not emitted again. A text that gives no dates is: the model gets nulls
-        if (this.isSameValue(from, oldFrom) && this.isSameValue(to, oldTo) && (from !== null || to !== null)) {
+        if (
+            this.isSameValue(from, oldFrom) &&
+            this.isSameValue(to, oldTo) &&
+            (from !== null || to !== null)
+        ) {
             return false;
         }
         return this.changeTypedValue([from, to]);
@@ -585,20 +624,27 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
     /** The bound as a date: the min or the max input itself, otherwise a date of the format bound in the form of the value */
     private boundDate(input: T | null, fields: NgxDateTimeFields | null): T | null {
-        if (fields === null || (input !== null && isSameFields(this.dateTimeAdapter.toFields(input), fields))) {
+        if (
+            fields === null ||
+            (input !== null && isSameFields(this.dateTimeAdapter.toFields(input), fields))
+        ) {
             return input;
         }
         return this.dateTimeAdapter.fromFields(fields, this.editedValue());
     }
 
     private isSameValue(first: T | null, second: T | null): boolean {
-        const fieldsOf = (date: T | null) => (date === null ? null : this.dateTimeAdapter.toFields(date));
+        const fieldsOf = (date: T | null) =>
+            date === null ? null : this.dateTimeAdapter.toFields(date);
         return isSameFields(fieldsOf(first), fieldsOf(second));
     }
 
     /** Compares the dates by their date and time on the clock: 1 if the first is after the second, -1 if before */
     private compare(first: T, second: T): number {
-        return compareFields(this.dateTimeAdapter.toFields(first), this.dateTimeAdapter.toFields(second));
+        return compareFields(
+            this.dateTimeAdapter.toFields(first),
+            this.dateTimeAdapter.toFields(second),
+        );
     }
 
     /** The 'from' and the 'to' of the range modes: null for an end that is not there, as in an empty range */

@@ -11,46 +11,46 @@ ng update @dintecom/ngx-datetime-picker
 
 The update from 22.3.x and earlier changes the TypeScript code, the templates and the stylesheets of the application:
 
--   the `Owl` names of this library to the `Ngx` ones, see [The Ngx prefix](#the-ngx-prefix). Only the names
-    of this library change, `owl-carousel` and the like stay;
--   `OwlDateTimeModule` to `NgxDateTime, NgxDateTimeTrigger, NgxDateTimeInput, NgxDateTimeInline`,
-    `OwlNativeDateTimeModule` to `provideNgxNativeDateAdapter()` in the `providers` of the same decorator
-    or `TestBed` config, `importProvidersFrom()` of them too;
--   the classes, the functions and the tokens of the tables below that have a replacement, and the `(change)`,
-    `(select)`, `(pickerClosing)`, `multiyearOnly`, `multi-years`, the `pickerType` values, `fullPickerInput` and swapped `exportAs` names
-    of [Renamed and changed](#renamed-and-changed);
--   the providers that are not needed any more (`provideOwlDateTime()` without options, `provideOwlDialog()` …)
-    are taken out of their arrays, and the removed `strictFormat` out of the templates and the options.
+- the `Owl` names of this library to the `Ngx` ones, see [The Ngx prefix](#the-ngx-prefix). Only the names
+  of this library change, `owl-carousel` and the like stay;
+- `OwlDateTimeModule` to `NgxDateTime, NgxDateTimeTrigger, NgxDateTimeInput, NgxDateTimeInline`,
+  `OwlNativeDateTimeModule` to `provideNgxNativeDateAdapter()` in the `providers` of the same decorator
+  or `TestBed` config, `importProvidersFrom()` of them too;
+- the classes, the functions and the tokens of the tables below that have a replacement, and the `(change)`,
+  `(select)`, `(pickerClosing)`, `multiyearOnly`, `multi-years`, the `pickerType` values, `fullPickerInput` and swapped `exportAs` names
+  of [Renamed and changed](#renamed-and-changed);
+- the providers that are not needed any more (`provideOwlDateTime()` without options, `provideOwlDialog()` …)
+  are taken out of their arrays, and the removed `strictFormat` out of the templates and the options.
 
 Where it cannot change the TypeScript code, it leaves a comment `TODO(@dintecom/ngx-datetime-picker)` and counts it
 in its output. It also lists the files that name `owl-dialog-container`, see [Dialog mode](#dialog-mode).
 
 Changed by hand:
 
--   the imports of `NgxCalendar`, `NgxTimer`, `NgxHourInput` and the views, where a template uses their elements
-    through `OwlDateTimeModule`;
--   the code that reads or sets the inputs and the state, see [Signal inputs](#signal-inputs);
--   the removed outputs and the type parameters of [Renamed and changed](#renamed-and-changed), and the code that reads
-    `picker.multiyearOnly()` or subscribes to `picker.pickerClosing`, and the `pickerType` values that the migration
-    does not recognize in the TypeScript code: it changes the ones of a `pickerType` property, of a variable or
-    a signal of the type `PickerType` and of a comparison with `pickerType()`;
--   a date adapter of your own, see [Adapters](#adapters), and the labels, see [Labels](#labels).
+- the imports of `NgxCalendar`, `NgxTimer`, `NgxHourInput` and the views, where a template uses their elements
+  through `OwlDateTimeModule`;
+- the code that reads or sets the inputs and the state, see [Signal inputs](#signal-inputs);
+- the removed outputs and the type parameters of [Renamed and changed](#renamed-and-changed), and the code that reads
+  `picker.multiyearOnly()` or subscribes to `picker.pickerClosing`, and the `pickerType` values that the migration
+  does not recognize in the TypeScript code: it changes the ones of a `pickerType` property, of a variable or
+  a signal of the type `PickerType` and of a comparison with `pickerType()`;
+- a date adapter of your own, see [Adapters](#adapters), and the labels, see [Labels](#labels).
 
 ## The Ngx prefix
 
-| Before                                                        | After                                                         |
-| :------------------------------------------------------------ | :------------------------------------------------------------ |
-| `OwlDateTime`, `OwlDateTimeInput` and the other classes and types | `NgxDateTime`, `NgxDateTimeInput` …                       |
-| `OWL_DATE_TIME_OPTIONS` and the other tokens                  | `NGX_DATE_TIME_OPTIONS` …                                     |
-| `provideOwlDateTime()` and the other provider functions        | `provideNgxDateTime()` …                                      |
-| `<owl-date-time>`, `<owl-date-time-inline>` and the other elements | `<ngx-date-time>`, `<ngx-date-time-inline>` …            |
-| `[owlDateTime]`, `[owlDateTimeTrigger]`, `owlDateTimeFilter`   | `[ngxDateTime]`, `[ngxDateTimeTrigger]`, `ngxDateTimeFilter`  |
-| `#picker="owlDateTime"` and the other `exportAs` names        | `#picker="ngxDateTime"` …                                     |
-| the classes `owl-dt-*`, `owl-calendar-weeks`, `owl-hidden-accessible` | `ngx-dt-*`, `ngx-calendar-weeks`, `ngx-hidden-accessible` |
-| the CSS variable `--owl-dt-dialog-width`                      | `--ngx-dt-dialog-width`                                       |
-| `--container-enter-animation-duration`, `--container-leave-animation-duration` | `--ngx-dt-enter-animation-duration`, `--ngx-dt-leave-animation-duration` |
-| the types `DateView`, `DateViewType`, `PickerType`, `PickerMode`, `SelectMode`, `CalendarCell` | `NgxCalendarView`, `NgxCalendarView`, `NgxPickerType`, `NgxPickerMode`, `NgxSelectMode`, `NgxCalendarCell` |
-| the errors `owlDateTimeParse`, `owlDateTimeMin`, `owlDateTimeMax`, `owlDateTimeFilter`, `owlDateTimeRange`, `owlRequiredDateTimeRange` | `ngxDateTimeParse`, `ngxDateTimeMin` … |
+| Before                                                                                                                                 | After                                                                                                      |
+| :------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `OwlDateTime`, `OwlDateTimeInput` and the other classes and types                                                                      | `NgxDateTime`, `NgxDateTimeInput` …                                                                        |
+| `OWL_DATE_TIME_OPTIONS` and the other tokens                                                                                           | `NGX_DATE_TIME_OPTIONS` …                                                                                  |
+| `provideOwlDateTime()` and the other provider functions                                                                                | `provideNgxDateTime()` …                                                                                   |
+| `<owl-date-time>`, `<owl-date-time-inline>` and the other elements                                                                     | `<ngx-date-time>`, `<ngx-date-time-inline>` …                                                              |
+| `[owlDateTime]`, `[owlDateTimeTrigger]`, `owlDateTimeFilter`                                                                           | `[ngxDateTime]`, `[ngxDateTimeTrigger]`, `ngxDateTimeFilter`                                               |
+| `#picker="owlDateTime"` and the other `exportAs` names                                                                                 | `#picker="ngxDateTime"` …                                                                                  |
+| the classes `owl-dt-*`, `owl-calendar-weeks`, `owl-hidden-accessible`                                                                  | `ngx-dt-*`, `ngx-calendar-weeks`, `ngx-hidden-accessible`                                                  |
+| the CSS variable `--owl-dt-dialog-width`                                                                                               | `--ngx-dt-dialog-width`                                                                                    |
+| `--container-enter-animation-duration`, `--container-leave-animation-duration`                                                         | `--ngx-dt-enter-animation-duration`, `--ngx-dt-leave-animation-duration`                                   |
+| the types `DateView`, `DateViewType`, `PickerType`, `PickerMode`, `SelectMode`, `CalendarCell`                                         | `NgxCalendarView`, `NgxCalendarView`, `NgxPickerType`, `NgxPickerMode`, `NgxSelectMode`, `NgxCalendarCell` |
+| the errors `owlDateTimeParse`, `owlDateTimeMin`, `owlDateTimeMax`, `owlDateTimeFilter`, `owlDateTimeRange`, `owlRequiredDateTimeRange` | `ngxDateTimeParse`, `ngxDateTimeMin` …                                                                     |
 
 The names in the rest of this guide are the ones before and after this release: `OwlDateTimeComponent` is `NgxDateTime`.
 
@@ -59,29 +59,28 @@ The names in the rest of this guide are the ones before and after this release: 
 The library needs a date adapter only. `provideNgxDateTime` is for the options, it is not required.
 
 **Before:**
+
 ```typescript
 @NgModule({
-  imports: [OwlDateTimeModule, OwlNativeDateTimeModule]
+    imports: [OwlDateTimeModule, OwlNativeDateTimeModule],
 })
-export class AppModule { }
+export class AppModule {}
 
 // or
 bootstrapApplication(AppComponent, {
-  providers: [
-    provideOwlDateTime(),
-    provideOwlNativeDateTime(),
-    provideOwlDateTimeOptions({ multiYear: { yearRows: 5 } })
-  ]
+    providers: [
+        provideOwlDateTime(),
+        provideOwlNativeDateTime(),
+        provideOwlDateTimeOptions({ multiYear: { yearRows: 5 } }),
+    ],
 });
 ```
 
 **After:**
+
 ```typescript
 bootstrapApplication(AppComponent, {
-  providers: [
-    provideNgxNativeDateAdapter(),
-    provideNgxDateTime({ multiYear: { yearRows: 5 } })
-  ]
+    providers: [provideNgxNativeDateAdapter(), provideNgxDateTime({ multiYear: { yearRows: 5 } })],
 });
 ```
 
@@ -90,36 +89,36 @@ The components and directives are standalone: import `NgxDateTime`, `NgxDateTime
 
 Their classes have no type suffix:
 
-| Before                          | After                  |
-| :------------------------------ | :--------------------- |
-| `OwlDateTimeComponent`          | `NgxDateTime`          |
-| `OwlDateTimeInlineComponent`    | `NgxDateTimeInline`    |
-| `OwlDateTimeInputDirective`     | `NgxDateTimeInput`     |
-| `OwlDateTimeTriggerDirective`   | `NgxDateTimeTrigger`   |
-| `OwlCalendarComponent`          | `NgxCalendar`          |
-| `OwlMonthViewComponent`         | `NgxMonthView`         |
-| `OwlYearViewComponent`          | `NgxYearView`          |
-| `OwlMultiYearViewComponent`     | `NgxMultiYearView`     |
-| `OwlCalendarBodyComponent`      | `NgxCalendarBody`      |
-| `OwlTimerComponent`             | `NgxTimer`             |
-| `OwlTimerBoxComponent`          | `NgxTimerBox`          |
-| `OwlHourInputComponent`         | `NgxHourInput`         |
+| Before                        | After                |
+| :---------------------------- | :------------------- |
+| `OwlDateTimeComponent`        | `NgxDateTime`        |
+| `OwlDateTimeInlineComponent`  | `NgxDateTimeInline`  |
+| `OwlDateTimeInputDirective`   | `NgxDateTimeInput`   |
+| `OwlDateTimeTriggerDirective` | `NgxDateTimeTrigger` |
+| `OwlCalendarComponent`        | `NgxCalendar`        |
+| `OwlMonthViewComponent`       | `NgxMonthView`       |
+| `OwlYearViewComponent`        | `NgxYearView`        |
+| `OwlMultiYearViewComponent`   | `NgxMultiYearView`   |
+| `OwlCalendarBodyComponent`    | `NgxCalendarBody`    |
+| `OwlTimerComponent`           | `NgxTimer`           |
+| `OwlTimerBoxComponent`        | `NgxTimerBox`        |
+| `OwlHourInputComponent`       | `NgxHourInput`       |
 
 The selectors take the `ngx` prefix, see [The Ngx prefix](#the-ngx-prefix). The `exportAs` names, the inputs
 and the outputs that changed are in [Renamed and changed](#renamed-and-changed).
 
-| Removed                                                                 | Use instead                                                    |
-| :---------------------------------------------------------------------- | :------------------------------------------------------------- |
-| `OwlDateTimeModule`                                                     | the standalone components and directives                       |
-| `OwlNativeDateTimeModule`, `owlNativeDateTimeProviders()`               | `provideNgxNativeDateAdapter()`                                |
-| `provideOwlNativeDateTimeWithFormats(formats)`, `owlNativeDateTimeProvidersWithFormats(formats)` | `provideNgxNativeDateAdapter(formats)` |
-| `provideOwlUnixTimestampDateTimeWithFormats(formats)`                   | `provideNgxUnixTimestampAdapter(formats)`                      |
-| `provideOwlDateTime()` without options, `owlDateTimeProviders()`, `provideOwlDialog()` | nothing                                         |
-| `provideOwlDateTimeOptions(options)`                                    | `provideNgxDateTime(options)`                                  |
-| `OptionsTokens.all`, `OptionsTokens.multiYear`                          | `NGX_DATE_TIME_OPTIONS`, the grid of the multi-year view is its `multiYear` |
-| `Options`, `DefaultOptions`                                             | `NgxDateTimeOptions`, `NgxDateTimePartialOptions`              |
-| `OWL_DATE_TIME_LOCALE_PROVIDER`                                         | nothing, `NGX_DATE_TIME_LOCALE` defaults to `LOCALE_ID`        |
-| `OWL_DATETIME_VALUE_ACCESSOR`, `OWL_DATETIME_VALIDATORS`, `optionsProviders`, `defaultOptionsFactory`, `multiYearOptionsFactory` | nothing |
+| Removed                                                                                                                          | Use instead                                                                 |
+| :------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------- |
+| `OwlDateTimeModule`                                                                                                              | the standalone components and directives                                    |
+| `OwlNativeDateTimeModule`, `owlNativeDateTimeProviders()`                                                                        | `provideNgxNativeDateAdapter()`                                             |
+| `provideOwlNativeDateTimeWithFormats(formats)`, `owlNativeDateTimeProvidersWithFormats(formats)`                                 | `provideNgxNativeDateAdapter(formats)`                                      |
+| `provideOwlUnixTimestampDateTimeWithFormats(formats)`                                                                            | `provideNgxUnixTimestampAdapter(formats)`                                   |
+| `provideOwlDateTime()` without options, `owlDateTimeProviders()`, `provideOwlDialog()`                                           | nothing                                                                     |
+| `provideOwlDateTimeOptions(options)`                                                                                             | `provideNgxDateTime(options)`                                               |
+| `OptionsTokens.all`, `OptionsTokens.multiYear`                                                                                   | `NGX_DATE_TIME_OPTIONS`, the grid of the multi-year view is its `multiYear` |
+| `Options`, `DefaultOptions`                                                                                                      | `NgxDateTimeOptions`, `NgxDateTimePartialOptions`                           |
+| `OWL_DATE_TIME_LOCALE_PROVIDER`                                                                                                  | nothing, `NGX_DATE_TIME_LOCALE` defaults to `LOCALE_ID`                     |
+| `OWL_DATETIME_VALUE_ACCESSOR`, `OWL_DATETIME_VALIDATORS`, `optionsProviders`, `defaultOptionsFactory`, `multiYearOptionsFactory` | nothing                                                                     |
 
 The adapter functions return `Provider[]`, so they work in the `providers` of a component too.
 Their formats are partial: give only the formats to change, the others are the default ones of the adapter.
@@ -129,15 +128,15 @@ The adapters that write the texts with `Intl` share the formats: `NgxIntlFormats
 
 The adapters are named after their dates, as in Angular Material:
 
-| Before                                  | After                         |
-| :-------------------------------------- | :---------------------------- |
-| `NativeDateTimeAdapter`                 | `NativeDateAdapter`           |
-| `UnixTimestampDateTimeAdapter`          | `UnixTimestampAdapter`        |
-| `OWL_NATIVE_DATE_TIME_FORMATS`          | `NGX_INTL_FORMATS`            |
-| `OWL_UNIX_TIMESTAMP_DATE_TIME_FORMATS`  | `NGX_INTL_FORMATS`            |
-| `OwlNativeDateTimeFormats`, `OwlUnixTimestampDateTimeFormats` | `NgxIntlFormats` |
-| `provideOwlNativeDateTime(formats)`     | `provideNgxNativeDateAdapter(formats)` |
-| `provideOwlUnixTimestampDateTime(formats)` | `provideNgxUnixTimestampAdapter(formats)` |
+| Before                                                        | After                                     |
+| :------------------------------------------------------------ | :---------------------------------------- |
+| `NativeDateTimeAdapter`                                       | `NativeDateAdapter`                       |
+| `UnixTimestampDateTimeAdapter`                                | `UnixTimestampAdapter`                    |
+| `OWL_NATIVE_DATE_TIME_FORMATS`                                | `NGX_INTL_FORMATS`                        |
+| `OWL_UNIX_TIMESTAMP_DATE_TIME_FORMATS`                        | `NGX_INTL_FORMATS`                        |
+| `OwlNativeDateTimeFormats`, `OwlUnixTimestampDateTimeFormats` | `NgxIntlFormats`                          |
+| `provideOwlNativeDateTime(formats)`                           | `provideNgxNativeDateAdapter(formats)`    |
+| `provideOwlUnixTimestampDateTime(formats)`                    | `provideNgxUnixTimestampAdapter(formats)` |
 
 The new `provideNgxIsoStringAdapter()` takes the ISO 8601 strings of a backend as the values, and the directives
 `ngxNativeDateAdapter`, `ngxUnixTimestampAdapter` and `[ngxIsoStringAdapter]` give an adapter to the pickers
@@ -157,8 +156,8 @@ The `scrollStrategy` option is a factory, `inject()` works in it:
 
 ```typescript
 provideNgxDateTime({
-  scrollStrategy: () => inject(Overlay).scrollStrategies.reposition()
-})
+    scrollStrategy: () => inject(Overlay).scrollStrategies.reposition(),
+});
 ```
 
 ## Dialog mode
@@ -172,48 +171,48 @@ See [Dialog mode](README.md#dialog-mode).
 
 The bindings of the inputs in the templates stay. The code that reads or sets the inputs and the state changes:
 
-| Before                                      | After                                                              |
-| :------------------------------------------ | :----------------------------------------------------------------- |
-| `picker.opened`                             | `picker.isOpen()`                                                  |
-| `picker.opened = true`, `picker.open()`     | `picker.open()`, or the `[opened]` binding                         |
-| `picker.disabled`                           | `picker.isDisabled()`                                              |
-| `picker.startAt`                            | `picker.startDate()` (the input `startAt()`, or the value)         |
-| `picker.selected`, `picker.selecteds`       | `picker.selected()`, `picker.selecteds()`                          |
-| `picker.pickerType`, `picker.pickerMode` …  | `picker.pickerType()`, `picker.pickerMode()` …                     |
-| `input.value`, `input.values`               | `input.currentValue()`, `input.currentValues()`                    |
-| `input.dtPicker`                            | `input.ngxDateTime()`                                              |
-| `input.min`, `input.max`                    | `input.minDate()`, `input.maxDate()` (narrowed to the years of the format) |
-| `input.disabled = true`                     | the `[disabled]` binding, or a form control                        |
-| `input.disabledChange`, `picker.disabledChange` | the `isDisabled()` signals                                     |
-| `trigger.disabled`                          | `trigger.isDisabled()`                                             |
-| `calendar.currentView = view`               | `calendar.setView(view)`; `calendar.currentView()` reads it        |
-| `inline.value`, `inline.values`             | `inline.selected()`, `inline.selecteds()`                          |
+| Before                                          | After                                                                      |
+| :---------------------------------------------- | :------------------------------------------------------------------------- |
+| `picker.opened`                                 | `picker.isOpen()`                                                          |
+| `picker.opened = true`, `picker.open()`         | `picker.open()`, or the `[opened]` binding                                 |
+| `picker.disabled`                               | `picker.isDisabled()`                                                      |
+| `picker.startAt`                                | `picker.startDate()` (the input `startAt()`, or the value)                 |
+| `picker.selected`, `picker.selecteds`           | `picker.selected()`, `picker.selecteds()`                                  |
+| `picker.pickerType`, `picker.pickerMode` …      | `picker.pickerType()`, `picker.pickerMode()` …                             |
+| `input.value`, `input.values`                   | `input.currentValue()`, `input.currentValues()`                            |
+| `input.dtPicker`                                | `input.ngxDateTime()`                                                      |
+| `input.min`, `input.max`                        | `input.minDate()`, `input.maxDate()` (narrowed to the years of the format) |
+| `input.disabled = true`                         | the `[disabled]` binding, or a form control                                |
+| `input.disabledChange`, `picker.disabledChange` | the `isDisabled()` signals                                                 |
+| `trigger.disabled`                              | `trigger.isDisabled()`                                                     |
+| `calendar.currentView = view`                   | `calendar.setView(view)`; `calendar.currentView()` reads it                |
+| `inline.value`, `inline.values`                 | `inline.selected()`, `inline.selecteds()`                                  |
 
 An input is set through its binding in the template, or with `componentRef.setInput()`.
 
 ## Renamed and changed
 
-| Before                                                                 | After                                                              |
-| :--------------------------------------------------------------------- | :----------------------------------------------------------------- |
-| `#view="owlYearView"` on `owl-date-time-month-view`, `"owlMonthView"` on `owl-date-time-year-view` (they were swapped) | `"ngxMonthView"` on the month view, `"ngxYearView"` on the year view |
-| `(change)` of `owl-date-time-year-view` and `owl-date-time-multi-year-view` | `(selectedChange)`                                        |
-| `(select)` of `[owl-date-time-calendar-body]`                          | `(selectedValueChange)`                                            |
-| `enum DateView`, `DateView.MULTI_YEARS`, `'multi-years'`               | the constant object `NgxCalendarView`, `NgxCalendarView.MULTI_YEAR`, `'multi-year'`; `'month'`, `'year'` and `'multi-year'` work as `startView` too |
-| `multiyearOnly` of `owl-date-time`, `owl-date-time-inline`, the calendar and the multi-year view | `multiYearOnly` |
-| `(pickerClosing)` of `owl-date-time`, emitted at the same moment as `(beforePickerClose)` | removed: `(beforePickerClose)` |
-| `pickerType` `'both'`, `'calendar'`, `'timer'` | `'dateTime'`, `'date'`, `'time'`, as `kind` of the ISO 8601 strings adapter and the formats |
-| the format `fullPickerInput` | `dateTimePickerInput` |
-| `picker.confirmSelectedChange.emit(value)`, `input.valueChange.emit(value)` | they are `Subject`s: `.next(value)`                         |
-| `(beforePickerOpen)` and `(afterPickerOpen)` gave `null`               | they give nothing                                                  |
-| `(afterPickerClosed)` gave `[]` in the single mode without a value     | it gives `null`                                                    |
-| `(dateTimeChange)`, `(dateTimeInput)` typed as `any`                   | `NgxDateTimeInputEvent<T>`                                         |
-| the members that the templates of the calendar, its views, the timer, the timer box and the hour input use: `timer.setHourValue()`, `timer.upHourEnabled()`, `timerBox.upBtnClicked()`, `calendar.toggleViews()`, `monthView.days` … | removed from the public API: they are not for the code of an application |
-| `owl-date-time-timer-box` without `[min]` and `[max]`                  | they are required inputs                                           |
-| `(selectedChange)` of `owl-date-time-month-view` typed as `T \| null` | `NgxDateTimeFields`, never `null`: it always gives the selected date |
-| `(userSelection)` of `owl-date-time-month-view` and `owl-date-time-calendar`, `(keyboardEnter)` of `owl-date-time-year-view` and `owl-date-time-multi-year-view` | removed: `(selectedChange)` follows a selection |
-| the dates of `owl-date-time-calendar`, its views and `owl-date-time-timer` were dates of the adapter (`T`) | `NgxDateTimeFields`, the date and time on the clock: their inputs take them and their outputs give them, see [Adapters](#adapters) |
-| `OwlCalendar<T>`, `OwlMonthView<T>`, `OwlYearView<T>`, `OwlMultiYearView<T>`, `OwlTimer<T>` | they have no type parameter |
-| `picker.dateTimeChecker()`, `selectYear()`, `selectMonth()` and `selectDate()` took a date of the adapter | they take `NgxDateTimeFields` |
+| Before                                                                                                                                                                                                                               | After                                                                                                                                               |
+| :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `#view="owlYearView"` on `owl-date-time-month-view`, `"owlMonthView"` on `owl-date-time-year-view` (they were swapped)                                                                                                               | `"ngxMonthView"` on the month view, `"ngxYearView"` on the year view                                                                                |
+| `(change)` of `owl-date-time-year-view` and `owl-date-time-multi-year-view`                                                                                                                                                          | `(selectedChange)`                                                                                                                                  |
+| `(select)` of `[owl-date-time-calendar-body]`                                                                                                                                                                                        | `(selectedValueChange)`                                                                                                                             |
+| `enum DateView`, `DateView.MULTI_YEARS`, `'multi-years'`                                                                                                                                                                             | the constant object `NgxCalendarView`, `NgxCalendarView.MULTI_YEAR`, `'multi-year'`; `'month'`, `'year'` and `'multi-year'` work as `startView` too |
+| `multiyearOnly` of `owl-date-time`, `owl-date-time-inline`, the calendar and the multi-year view                                                                                                                                     | `multiYearOnly`                                                                                                                                     |
+| `(pickerClosing)` of `owl-date-time`, emitted at the same moment as `(beforePickerClose)`                                                                                                                                            | removed: `(beforePickerClose)`                                                                                                                      |
+| `pickerType` `'both'`, `'calendar'`, `'timer'`                                                                                                                                                                                       | `'dateTime'`, `'date'`, `'time'`, as `kind` of the ISO 8601 strings adapter and the formats                                                         |
+| the format `fullPickerInput`                                                                                                                                                                                                         | `dateTimePickerInput`                                                                                                                               |
+| `picker.confirmSelectedChange.emit(value)`, `input.valueChange.emit(value)`                                                                                                                                                          | they are `Subject`s: `.next(value)`                                                                                                                 |
+| `(beforePickerOpen)` and `(afterPickerOpen)` gave `null`                                                                                                                                                                             | they give nothing                                                                                                                                   |
+| `(afterPickerClosed)` gave `[]` in the single mode without a value                                                                                                                                                                   | it gives `null`                                                                                                                                     |
+| `(dateTimeChange)`, `(dateTimeInput)` typed as `any`                                                                                                                                                                                 | `NgxDateTimeInputEvent<T>`                                                                                                                          |
+| the members that the templates of the calendar, its views, the timer, the timer box and the hour input use: `timer.setHourValue()`, `timer.upHourEnabled()`, `timerBox.upBtnClicked()`, `calendar.toggleViews()`, `monthView.days` … | removed from the public API: they are not for the code of an application                                                                            |
+| `owl-date-time-timer-box` without `[min]` and `[max]`                                                                                                                                                                                | they are required inputs                                                                                                                            |
+| `(selectedChange)` of `owl-date-time-month-view` typed as `T \| null`                                                                                                                                                                | `NgxDateTimeFields`, never `null`: it always gives the selected date                                                                                |
+| `(userSelection)` of `owl-date-time-month-view` and `owl-date-time-calendar`, `(keyboardEnter)` of `owl-date-time-year-view` and `owl-date-time-multi-year-view`                                                                     | removed: `(selectedChange)` follows a selection                                                                                                     |
+| the dates of `owl-date-time-calendar`, its views and `owl-date-time-timer` were dates of the adapter (`T`)                                                                                                                           | `NgxDateTimeFields`, the date and time on the clock: their inputs take them and their outputs give them, see [Adapters](#adapters)                  |
+| `OwlCalendar<T>`, `OwlMonthView<T>`, `OwlYearView<T>`, `OwlMultiYearView<T>`, `OwlTimer<T>`                                                                                                                                          | they have no type parameter                                                                                                                         |
+| `picker.dateTimeChecker()`, `selectYear()`, `selectMonth()` and `selectDate()` took a date of the adapter                                                                                                                            | they take `NgxDateTimeFields`                                                                                                                       |
 
 The popup is created on each opening, so it takes the `panelClass`, `backdropClass` and `scrollStrategy`
 of the picker as they are at that moment. Before, it kept the ones of the first opening.
@@ -304,18 +303,18 @@ The picker works with the date and time on the clock, `NgxDateTimeFields`: `year
 Gregorian calendar. An adapter turns a date of its type into them and back, so an adapter of your own is written anew.
 See [Another date library](README.md#another-date-library) and [Time zones](README.md#time-zones).
 
-| Before                                                                 | After                                                              |
-| :--------------------------------------------------------------------- | :----------------------------------------------------------------- |
-| `getYear()`, `getMonth()`, `getDate()`, `getHours()`, `getMinutes()`, `getSeconds()`, `clone()` | `toFields(date)` |
-| `createDate()`, `setHours()`, `setMinutes()`, `setSeconds()`          | `fromFields(fields, previous?)`                                    |
-| `isValid()`, `isDateInstance()`, `getValidDateOrNull()`, `invalid()`   | `deserialize(value)`: a valid date of any value, `null` for what is not one |
-| `getDay()`, `getTime()`, `getNumDaysInMonth()`, `differenceInCalendarDays()`, `addCalendarYears()`, `addCalendarMonths()`, `addCalendarDays()`, `compare()`, `compareYear()`, `isEqual()`, `isSameDay()`, `clampDate()`, `toIso8601()`, `firstDayOfTheWeek`, `firstMonthOfTheYear` | removed: the picker counts with the fields. The first day of the week is the `firstDayOfWeek` input or option |
-| `format(date, displayFormat)`                                          | `format(fields, displayFormat)`                                    |
-| `parse(value, parseFormat)`, `parseStrict(value, displayFormat, base?)` | one `parse(text, displayFormat, base)`: the text in the format the input shows. It returns `NgxDateTimeFields`, `null` for another text; `base` is `NgxDateTimeFields`. The input does not call it for an empty text |
-| `parseInput` of the formats, `OwlDateTimeFormats<TDisplay, TParse>`    | removed: `NgxDateTimeFormats<TDisplay>`                            |
-| `getYearName(date)`                                                    | `getYearName(year)`                                                |
-| `this.setLocale(inject(OWL_DATE_TIME_LOCALE))` in the constructor      | not needed: `DateTimeAdapter` takes the locale itself, so it is created by the injector |
-| the protected `_localeChanges`, `millisecondsInDay`, `milliseondsInMinute`, `useUtcForDisplay` of the pre-made adapters | removed. `localeChanges` emits on `setLocale()` |
+| Before                                                                                                                                                                                                                                                                             | After                                                                                                                                                                                                                |
+| :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getYear()`, `getMonth()`, `getDate()`, `getHours()`, `getMinutes()`, `getSeconds()`, `clone()`                                                                                                                                                                                    | `toFields(date)`                                                                                                                                                                                                     |
+| `createDate()`, `setHours()`, `setMinutes()`, `setSeconds()`                                                                                                                                                                                                                       | `fromFields(fields, previous?)`                                                                                                                                                                                      |
+| `isValid()`, `isDateInstance()`, `getValidDateOrNull()`, `invalid()`                                                                                                                                                                                                               | `deserialize(value)`: a valid date of any value, `null` for what is not one                                                                                                                                          |
+| `getDay()`, `getTime()`, `getNumDaysInMonth()`, `differenceInCalendarDays()`, `addCalendarYears()`, `addCalendarMonths()`, `addCalendarDays()`, `compare()`, `compareYear()`, `isEqual()`, `isSameDay()`, `clampDate()`, `toIso8601()`, `firstDayOfTheWeek`, `firstMonthOfTheYear` | removed: the picker counts with the fields. The first day of the week is the `firstDayOfWeek` input or option                                                                                                        |
+| `format(date, displayFormat)`                                                                                                                                                                                                                                                      | `format(fields, displayFormat)`                                                                                                                                                                                      |
+| `parse(value, parseFormat)`, `parseStrict(value, displayFormat, base?)`                                                                                                                                                                                                            | one `parse(text, displayFormat, base)`: the text in the format the input shows. It returns `NgxDateTimeFields`, `null` for another text; `base` is `NgxDateTimeFields`. The input does not call it for an empty text |
+| `parseInput` of the formats, `OwlDateTimeFormats<TDisplay, TParse>`                                                                                                                                                                                                                | removed: `NgxDateTimeFormats<TDisplay>`                                                                                                                                                                              |
+| `getYearName(date)`                                                                                                                                                                                                                                                                | `getYearName(year)`                                                                                                                                                                                                  |
+| `this.setLocale(inject(OWL_DATE_TIME_LOCALE))` in the constructor                                                                                                                                                                                                                  | not needed: `DateTimeAdapter` takes the locale itself, so it is created by the injector                                                                                                                              |
+| the protected `_localeChanges`, `millisecondsInDay`, `milliseondsInMinute`, `useUtcForDisplay` of the pre-made adapters                                                                                                                                                            | removed. `localeChanges` emits on `setLocale()`                                                                                                                                                                      |
 
 `DateTimeAdapter` is the contract only: all its methods are abstract but the ones of the locale.
 `IntlDateTimeAdapter` is new, the base of the adapters that write and read the texts and give the names with `Intl`:
@@ -354,11 +353,11 @@ The `valueChanges` of a form control emits once for each typed text, as `ngModel
 
 The labels of `NgxDateTimeIntl` are one signal, `labels`, the `changes` stream is removed: the pickers show a change of the labels at once.
 
-| Before                                                   | After                                                                  |
-| :------------------------------------------------------- | :--------------------------------------------------------------------- |
-| `override cancelBtnLabel = 'Annuler';` in a subclass     | `override readonly labels = signal({ ...NGX_DATE_TIME_DEFAULT_LABELS, cancelBtnLabel: 'Annuler' });` |
-| `intl.cancelBtnLabel = 'Annuler'; intl.changes.next();`  | `intl.labels.update(labels => ({ ...labels, cancelBtnLabel: 'Annuler' }))`, or `intl.labels.set(allLabels)` |
-| `intl.cancelBtnLabel`                                    | `intl.labels().cancelBtnLabel`                                         |
+| Before                                                  | After                                                                                                       |
+| :------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------- |
+| `override cancelBtnLabel = 'Annuler';` in a subclass    | `override readonly labels = signal({ ...NGX_DATE_TIME_DEFAULT_LABELS, cancelBtnLabel: 'Annuler' });`        |
+| `intl.cancelBtnLabel = 'Annuler'; intl.changes.next();` | `intl.labels.update(labels => ({ ...labels, cancelBtnLabel: 'Annuler' }))`, or `intl.labels.set(allLabels)` |
+| `intl.cancelBtnLabel`                                   | `intl.labels().cancelBtnLabel`                                                                              |
 
 `NgxDateTimeLabels` is the type of the labels, `NGX_DATE_TIME_DEFAULT_LABELS` are the English ones, the default ones.
 The labels for screen readers of the timer inputs are new: `hourInputLabel`, `minuteInputLabel` and `secondInputLabel`.

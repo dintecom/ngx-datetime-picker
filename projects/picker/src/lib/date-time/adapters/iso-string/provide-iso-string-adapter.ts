@@ -1,12 +1,12 @@
 import { inject, Provider } from '@angular/core';
+import { NgxIntlFormats } from '../intl-format';
+import { provideIntlAdapter } from '../provide-adapter';
 import {
     IsoStringAdapter,
     NGX_ISO_STRING_ADAPTER_OPTIONS,
     NGX_ISO_STRING_ADAPTER_OPTIONS_SOURCE,
-    NgxIsoStringAdapterOptions
+    NgxIsoStringAdapterOptions,
 } from './iso-string-adapter';
-import { NgxIntlFormats } from '../intl-format';
-import { provideIntlAdapter } from '../provide-adapter';
 
 /**
  * Provides the adapter for the ISO 8601 strings and its formats.
@@ -26,7 +26,7 @@ import { provideIntlAdapter } from '../provide-adapter';
  */
 export function provideNgxIsoStringAdapter(
     formats: Partial<NgxIntlFormats> = {},
-    options?: NgxIsoStringAdapterOptions
+    options?: NgxIsoStringAdapterOptions,
 ): Provider[] {
     const providers = provideIntlAdapter(IsoStringAdapter, formats);
     if (options) {
@@ -38,7 +38,7 @@ export function provideNgxIsoStringAdapter(
         useFactory: () => {
             const current = inject(NGX_ISO_STRING_ADAPTER_OPTIONS, { optional: true }) ?? {};
             return () => current;
-        }
+        },
     });
     return providers;
 }

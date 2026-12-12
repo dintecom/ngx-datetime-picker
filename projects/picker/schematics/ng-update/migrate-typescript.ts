@@ -11,15 +11,15 @@ import {
     PACKAGE,
     PICKER_TYPE,
     PICKER_TYPES,
-    RENAMED_PROPERTIES,
     PROVIDE_OPTIONS,
     REMOVED_SYMBOLS,
     RENAMED_MEMBERS,
+    RENAMED_PROPERTIES,
     renamedSymbol,
     renameTokens,
     STRICT_FORMAT,
     TODO,
-    toNgx
+    toNgx,
 } from './data';
 import { applyEdits, TextEdit } from './edits';
 import { AngularCompiler, migrateTemplate } from './migrate-template';
@@ -47,9 +47,19 @@ export interface TypeScriptResult {
 }
 
 /** Migrates the imports of the library, the code that uses them, its strings and the inline templates */
-export function migrateTypeScript(fileName: string, text: string, ng: AngularCompiler): TypeScriptResult {
+export function migrateTypeScript(
+    fileName: string,
+    text: string,
+    ng: AngularCompiler,
+): TypeScriptResult {
     const newline = text.includes('\r\n') ? '\r\n' : '\n';
-    const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+    const source = ts.createSourceFile(
+        fileName,
+        text,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TS,
+    );
     const edits: TextEdit[] = [];
     const todos = new Map<number, string[]>();
     const plans = new Map<ts.NodeArray<ts.Node>, ListPlan>();
@@ -66,7 +76,11 @@ export function migrateTypeScript(fileName: string, text: string, ng: AngularCom
         if (bindings && ts.isNamedImports(bindings)) {
             for (const element of bindings.elements) {
                 const imported = (element.propertyName ?? element.name).text;
-                names.set(element.name.text, { imported, aliased: !!element.propertyName, remaining: 0 });
+                names.set(element.name.text, {
+                    imported,
+                    aliased: !!element.propertyName,
+                    remaining: 0,
+                });
             }
         }
     }
@@ -90,10 +104,15 @@ export function migrateTypeScript(fileName: string, text: string, ng: AngularCom
     };
 
     /** The array literal that has the node as an element, a spread element too */
-    const elementOf = (node: ts.Node): { list: ts.NodeArray<ts.Expression>; index: number } | null => {
+    const elementOf = (
+        node: ts.Node,
+    ): { list: ts.NodeArray<ts.Expression>; index: number } | null => {
         const element = node.parent && ts.isSpreadElement(node.parent) ? node.parent : node;
         if (!element.parent || !ts.isArrayLiteralExpression(element.parent)) return null;
-        return { list: element.parent.elements, index: element.parent.elements.indexOf(element as ts.Expression) };
+        return {
+            list: element.parent.elements,
+            index: element.parent.elements.indexOf(element as ts.Expression),
+        };
     };
 
     /** `importProvidersFrom(...)` that has the node as an argument */
@@ -121,15 +140,27 @@ export function migrateTypeScript(fileName: string, text: string, ng: AngularCom
      * A module in `importProvidersFrom()`: the call goes away when it has only the modules of the library,
      * the providers of the adapters take its place
      */
-    const migrateModuleArgument = (node: ts.Identifier, call: ts.CallExpression, provider: string | null): boolean => {
+    const migrateModuleArgument = (
+        node: ts.Identifier,
+        call: ts.CallExpression,
+        provider: string | null,
+    ): boolean => {
         const element = elementOf(call);
         const onlyModules = call.arguments.every(argument => {
-            const imported = ts.isIdentifier(argument) ? names.get(argument.text)?.imported : undefined;
-            return imported === DATE_TIME_MODULE || (!!imported && Object.hasOwn(ADAPTER_MODULES, imported));
+            const imported = ts.isIdentifier(argument)
+                ? names.get(argument.text)?.imported
+                : undefined;
+            return (
+                imported === DATE_TIME_MODULE ||
+                (!!imported && Object.hasOwn(ADAPTER_MODULES, imported))
+            );
         });
         if (onlyModules) {
             if (!element && !(call.arguments.length === 1 && provider)) return false;
-            callProviders.set(call, [...(callProviders.get(call) ?? []), ...(provider ? [provider] : [])]);
+            callProviders.set(call, [
+                ...(callProviders.get(call) ?? []),
+                ...(provider ? [provider] : []),
+            ]);
             return true;
         }
         if (provider && !element) return false;
@@ -173,13 +204,28 @@ export function migrateTypeScript(fileName: string, text: string, ng: AngularCom
         ) {
             return false;
         }
-        const providers = importsProperty.parent.properties.find(property => propertyName(property) === 'providers');
-        if (providers && !(ts.isPropertyAssignment(providers) && ts.isArrayLiteralExpression(providers.initializer))) {
+        const providers = importsProperty.parent.properties.find(
+            property => propertyName(property) === 'providers',
+        );
+        if (
+            providers &&
+            !(
+                ts.isPropertyAssignment(providers) &&
+                ts.isArrayLiteralExpression(providers.initializer)
+            )
+        ) {
             return false;
         }
         planOf(element.list).remove.add(element.index);
-        if (providers) planOf((providers.initializer as ts.ArrayLiteralExpression).elements).append.push(provider);
-        else newProviders.set(importsProperty, [...(newProviders.get(importsProperty) ?? []), provider]);
+        if (providers)
+            planOf((providers.initializer as ts.ArrayLiteralExpression).elements).append.push(
+                provider,
+            );
+        else
+            newProviders.set(importsProperty, [
+                ...(newProviders.get(importsProperty) ?? []),
+                provider,
+            ]);
         added.add(provide);
         return true;
     };
@@ -189,15 +235,24 @@ export function migrateTypeScript(fileName: string, text: string, ng: AngularCom
         const { imported } = name;
         if (imported === DATE_TIME_MODULE) {
             if (migrateDateTimeModule(node)) return true;
-            todo(node, `${DATE_TIME_MODULE} is removed: import ${DATE_TIME_MODULE_EXPORTS.join(', ')} where they are used.`);
+            todo(
+                node,
+                `${DATE_TIME_MODULE} is removed: import ${DATE_TIME_MODULE_EXPORTS.join(', ')} where they are used.`,
+            );
             return false;
         }
         if (Object.hasOwn(ADAPTER_MODULES, imported)) {
             if (migrateAdapterModule(node, ADAPTER_MODULES[imported])) return true;
-            todo(node, `${imported} is removed: add ${ADAPTER_MODULES[imported]}() to the providers.`);
+            todo(
+                node,
+                `${imported} is removed: add ${ADAPTER_MODULES[imported]}() to the providers.`,
+            );
             return false;
         }
-        const call = node.parent && ts.isCallExpression(node.parent) && node.parent.expression === node ? node.parent : null;
+        const call =
+            node.parent && ts.isCallExpression(node.parent) && node.parent.expression === node
+                ? node.parent
+                : null;
         if (Object.hasOwn(REMOVED_SYMBOLS, imported)) {
             if (removeElement(call ?? node)) return true;
             todo(call ?? node, REMOVED_SYMBOLS[imported]);
@@ -205,11 +260,16 @@ export function migrateTypeScript(fileName: string, text: string, ng: AngularCom
         }
         if (imported === PROVIDE_OPTIONS && call && call.arguments.length === 0) {
             if (removeElement(call)) return true;
-            todo(call, `${PROVIDE_OPTIONS}() without options is removed, the picker needs a date adapter only.`);
+            todo(
+                call,
+                `${PROVIDE_OPTIONS}() without options is removed, the picker needs a date adapter only.`,
+            );
         }
         const [options] = call && OPTIONS_PROVIDERS.includes(imported) ? call.arguments : [];
         if (options && ts.isObjectLiteralExpression(options)) {
-            const index = options.properties.findIndex(property => propertyName(property) === STRICT_FORMAT);
+            const index = options.properties.findIndex(
+                property => propertyName(property) === STRICT_FORMAT,
+            );
             if (index >= 0) planOf(options.properties).remove.add(index);
         }
         if (imported === OPTIONS_TOKENS) {
@@ -219,7 +279,11 @@ export function migrateTypeScript(fileName: string, text: string, ng: AngularCom
                 if (token === 'all' || token === 'multiYear') {
                     edit(access, OPTIONS_TOKEN);
                     added.add(OPTIONS_TOKEN);
-                    if (token === 'multiYear') todo(access, `the options of the multi-year view are in .multiYear of ${OPTIONS_TOKEN}.`);
+                    if (token === 'multiYear')
+                        todo(
+                            access,
+                            `the options of the multi-year view are in .multiYear of ${OPTIONS_TOKEN}.`,
+                        );
                     return true;
                 }
             }
@@ -239,7 +303,11 @@ export function migrateTypeScript(fileName: string, text: string, ng: AngularCom
 
     const visit = (node: ts.Node): void => {
         if (ts.isImportDeclaration(node) || skipped.has(node)) return;
-        if (ts.isExportDeclaration(node) && node.moduleSpecifier && isPackage(node.moduleSpecifier)) {
+        if (
+            ts.isExportDeclaration(node) &&
+            node.moduleSpecifier &&
+            isPackage(node.moduleSpecifier)
+        ) {
             migrateReExport(node);
             return;
         }
@@ -254,10 +322,19 @@ export function migrateTypeScript(fileName: string, text: string, ng: AngularCom
                 edit(node, RENAMED_PROPERTIES[node.text]);
             }
         }
-        if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression) && namespaces.has(node.expression.text) && ts.isIdentifier(node.name)) {
+        if (
+            ts.isPropertyAccessExpression(node) &&
+            ts.isIdentifier(node.expression) &&
+            namespaces.has(node.expression.text) &&
+            ts.isIdentifier(node.name)
+        ) {
             migrateNamespaceMember(node.name);
         }
-        if (ts.isQualifiedName(node) && ts.isIdentifier(node.left) && namespaces.has(node.left.text)) {
+        if (
+            ts.isQualifiedName(node) &&
+            ts.isIdentifier(node.left) &&
+            namespaces.has(node.left.text)
+        ) {
             migrateNamespaceMember(node.right);
         }
         if (
@@ -309,13 +386,20 @@ export function migrateTypeScript(fileName: string, text: string, ng: AngularCom
     /** The inline template of a component: its strings are migrated as a template */
     const migrateDecorator = (decorator: ts.Decorator) => {
         const call = decorator.expression;
-        if (!ts.isCallExpression(call) || !ts.isIdentifier(call.expression) || call.expression.text !== 'Component') return;
+        if (
+            !ts.isCallExpression(call) ||
+            !ts.isIdentifier(call.expression) ||
+            call.expression.text !== 'Component'
+        )
+            return;
         const [metadata] = call.arguments;
         if (!metadata || !ts.isObjectLiteralExpression(metadata)) return;
         for (const property of metadata.properties) {
-            if (!ts.isPropertyAssignment(property) || propertyName(property) !== 'template') continue;
+            if (!ts.isPropertyAssignment(property) || propertyName(property) !== 'template')
+                continue;
             const template = property.initializer;
-            if (!ts.isStringLiteral(template) && !ts.isNoSubstitutionTemplateLiteral(template)) continue;
+            if (!ts.isStringLiteral(template) && !ts.isNoSubstitutionTemplateLiteral(template))
+                continue;
             const raw = template.getText();
             const migrated = migrateTemplate(raw.slice(1, -1), ng);
             if (migrated !== raw.slice(1, -1)) edit(template, raw[0] + migrated + raw[0]);
@@ -328,7 +412,8 @@ export function migrateTypeScript(fileName: string, text: string, ng: AngularCom
     for (const [call, providers] of callProviders) {
         const element = elementOf(call);
         if (!element) edit(call, providers[0]);
-        else if (providers.length) planOf(element.list).replace.set(element.index, providers.join(', '));
+        else if (providers.length)
+            planOf(element.list).replace.set(element.index, providers.join(', '));
         else planOf(element.list).remove.add(element.index);
     }
     for (const plan of plans.values()) edits.push(...listEdits(plan));
@@ -336,14 +421,25 @@ export function migrateTypeScript(fileName: string, text: string, ng: AngularCom
         const lineStart = text.lastIndexOf('\n', property.getStart()) + 1;
         const indent = text.slice(lineStart, property.getStart());
         const separator = /^\s*$/.test(indent) ? `,${newline}${indent}` : ', ';
-        edits.push({ start: property.getEnd(), end: property.getEnd(), text: `${separator}providers: [${providers.join(', ')}]` });
+        edits.push({
+            start: property.getEnd(),
+            end: property.getEnd(),
+            text: `${separator}providers: [${providers.join(', ')}]`,
+        });
     }
     edits.push(...importEdits(source, names, added, newline));
     for (const [position, messages] of todos) {
-        edits.push({ start: position, end: position, text: messages.map(message => `/* ${TODO}: ${message} */ `).join('') });
+        edits.push({
+            start: position,
+            end: position,
+            text: messages.map(message => `/* ${TODO}: ${message} */ `).join(''),
+        });
     }
 
-    return { text: applyEdits(text, edits), todos: [...todos.values()].reduce((count, messages) => count + messages.length, 0) };
+    return {
+        text: applyEdits(text, edits),
+        todos: [...todos.values()].reduce((count, messages) => count + messages.length, 0),
+    };
 }
 
 /** The type of the values of pickerType, before and after the migration */
@@ -355,8 +451,10 @@ const PICKER_TYPE_TYPE = /\b(Ngx)?PickerType\b/;
  */
 function isPickerType(node: ts.Node): boolean {
     const parent = node.parent;
-    const namesPickerType = (expression: ts.Node) => /\bpickerType(\(\))?$/.test(expression.getText());
-    if (ts.isPropertyAssignment(parent)) return parent.initializer === node && propertyName(parent) === PICKER_TYPE;
+    const namesPickerType = (expression: ts.Node) =>
+        /\bpickerType(\(\))?$/.test(expression.getText());
+    if (ts.isPropertyAssignment(parent))
+        return parent.initializer === node && propertyName(parent) === PICKER_TYPE;
     if (ts.isBinaryExpression(parent)) {
         const other = parent.left === node ? parent.right : parent.left;
         return /^[!=]==?$/.test(parent.operatorToken.getText()) && namesPickerType(other);
@@ -369,10 +467,20 @@ function isPickerType(node: ts.Node): boolean {
             (parent.typeArguments?.some(type => PICKER_TYPE_TYPE.test(type.getText())) ?? false)
         );
     }
-    if (ts.isAsExpression(parent) || ts.isSatisfiesExpression(parent)) return PICKER_TYPE_TYPE.test(parent.type.getText());
-    if (ts.isConditionalExpression(parent) || ts.isParenthesizedExpression(parent)) return isPickerType(parent);
-    if (ts.isVariableDeclaration(parent) || ts.isPropertyDeclaration(parent) || ts.isParameter(parent)) {
-        return parent.initializer === node && !!parent.type && PICKER_TYPE_TYPE.test(parent.type.getText());
+    if (ts.isAsExpression(parent) || ts.isSatisfiesExpression(parent))
+        return PICKER_TYPE_TYPE.test(parent.type.getText());
+    if (ts.isConditionalExpression(parent) || ts.isParenthesizedExpression(parent))
+        return isPickerType(parent);
+    if (
+        ts.isVariableDeclaration(parent) ||
+        ts.isPropertyDeclaration(parent) ||
+        ts.isParameter(parent)
+    ) {
+        return (
+            parent.initializer === node &&
+            !!parent.type &&
+            PICKER_TYPE_TYPE.test(parent.type.getText())
+        );
     }
     return false;
 }
@@ -401,7 +509,9 @@ function isUsage(node: ts.Identifier): boolean {
     const parent = node.parent;
     if (!parent) return false;
     if (ts.isPropertyAccessExpression(parent) || ts.isQualifiedName(parent)) {
-        return ts.isPropertyAccessExpression(parent) ? parent.expression === node : parent.left === node;
+        return ts.isPropertyAccessExpression(parent)
+            ? parent.expression === node
+            : parent.left === node;
     }
     if (
         ts.isImportSpecifier(parent) ||
@@ -419,7 +529,12 @@ function isUsage(node: ts.Identifier): boolean {
     ) {
         return false;
     }
-    return !((ts.isVariableDeclaration(parent) || ts.isParameter(parent) || ts.isBindingElement(parent)) && parent.name === node);
+    return !(
+        (ts.isVariableDeclaration(parent) ||
+            ts.isParameter(parent) ||
+            ts.isBindingElement(parent)) &&
+        parent.name === node
+    );
 }
 
 /** The edits of an array literal or of the arguments of a call: the removed elements go with their commas */
@@ -433,16 +548,27 @@ function listEdits(plan: ListPlan): TextEdit[] {
         const element = list[index];
         const suffix = [...(after.get(index) ?? []), ...(index === lastKept ? append : [])];
         const tail = suffix.map(item => `, ${item}`).join('');
-        if (replace.has(index)) edits.push({ start: element.getStart(), end: element.getEnd(), text: replace.get(index)! + tail });
+        if (replace.has(index))
+            edits.push({
+                start: element.getStart(),
+                end: element.getEnd(),
+                text: replace.get(index)! + tail,
+            });
         else if (tail) edits.push({ start: element.getEnd(), end: element.getEnd(), text: tail });
     }
     for (const index of remove) {
-        if (index < lastKept) edits.push({ start: list[index].getStart(), end: list[index + 1].getStart(), text: '' });
+        if (index < lastKept)
+            edits.push({
+                start: list[index].getStart(),
+                end: list[index + 1].getStart(),
+                text: '',
+            });
     }
     if (list.length && lastKept < list.length - 1) {
         const start = lastKept >= 0 ? list[lastKept].getEnd() : list[0].getStart();
         // An emptied list loses its trailing comma too
-        const end = lastKept < 0 && list.hasTrailingComma ? list.end : list[list.length - 1].getEnd();
+        const end =
+            lastKept < 0 && list.hasTrailingComma ? list.end : list[list.length - 1].getEnd();
         edits.push({ start, end, text: lastKept >= 0 ? '' : append.join(', ') });
     } else if (!list.length && append.length) {
         edits.push({ start: list.pos, end: list.pos, text: append.join(', ') });
@@ -451,14 +577,29 @@ function listEdits(plan: ListPlan): TextEdit[] {
 }
 
 /** The local name of an import specifier: `type A as B` is `B` */
-const localOf = (specifier: string) => specifier.replace(/^type /, '').split(' as ').pop()!;
+const localOf = (specifier: string) =>
+    specifier
+        .replace(/^type /, '')
+        .split(' as ')
+        .pop()!;
 
 /**
  * The imports of the library take the new names, lose the removed ones and get the added ones.
  * Two old names may have one new name (DateView, DateViewType): the file imports it once, as a value when one is.
  */
-function importEdits(source: ts.SourceFile, names: Map<string, ImportedName>, added: Set<string>, newline: string): TextEdit[] {
-    const declarations: { bindings: ts.NamedImports; statement: ts.ImportDeclaration; hasDefault: boolean; typeOnly: boolean; specifiers: string[] }[] = [];
+function importEdits(
+    source: ts.SourceFile,
+    names: Map<string, ImportedName>,
+    added: Set<string>,
+    newline: string,
+): TextEdit[] {
+    const declarations: {
+        bindings: ts.NamedImports;
+        statement: ts.ImportDeclaration;
+        hasDefault: boolean;
+        typeOnly: boolean;
+        specifiers: string[];
+    }[] = [];
     let toAdd = [...added];
     for (const statement of source.statements) {
         if (!ts.isImportDeclaration(statement) || !isPackage(statement.moduleSpecifier)) continue;
@@ -492,8 +633,10 @@ function importEdits(source: ts.SourceFile, names: Map<string, ImportedName>, ad
 
     const values = new Set(
         declarations.flatMap(({ typeOnly, specifiers }) =>
-            typeOnly ? [] : specifiers.filter(specifier => !specifier.startsWith('type ')).map(localOf)
-        )
+            typeOnly
+                ? []
+                : specifiers.filter(specifier => !specifier.startsWith('type ')).map(localOf),
+        ),
     );
     const imported = new Set<string>();
     const edits: TextEdit[] = [];
@@ -507,19 +650,31 @@ function importEdits(source: ts.SourceFile, names: Map<string, ImportedName>, ad
         });
 
         const original = bindings.elements.map(element => element.getText());
-        if (unique.length === original.length && unique.every((specifier, index) => specifier === original[index])) continue;
+        if (
+            unique.length === original.length &&
+            unique.every((specifier, index) => specifier === original[index])
+        )
+            continue;
         if (!unique.length && !hasDefault) {
             const end = statement.getEnd();
-            edits.push({ start: statement.getStart(), end: source.text.startsWith(newline, end) ? end + newline.length : end, text: '' });
+            edits.push({
+                start: statement.getStart(),
+                end: source.text.startsWith(newline, end) ? end + newline.length : end,
+                text: '',
+            });
             continue;
         }
         const raw = bindings.getText();
         let replacement: string;
         if (raw.includes('\n')) {
             const first = bindings.elements[0];
-            const lineStart = source.text.lastIndexOf('\n', first ? first.getStart() : bindings.getStart()) + 1;
+            const lineStart =
+                source.text.lastIndexOf('\n', first ? first.getStart() : bindings.getStart()) + 1;
             const indent = first ? source.text.slice(lineStart, first.getStart()) : '  ';
-            const closing = source.text.slice(source.text.lastIndexOf('\n', bindings.getEnd() - 1) + 1, bindings.getEnd() - 1);
+            const closing = source.text.slice(
+                source.text.lastIndexOf('\n', bindings.getEnd() - 1) + 1,
+                bindings.getEnd() - 1,
+            );
             replacement = `{${newline}${unique.map(specifier => indent + specifier).join(`,${newline}`)}${newline}${closing}}`;
         } else {
             replacement = `{ ${unique.join(', ')} }`;

@@ -1,7 +1,7 @@
 import { Provider } from '@angular/core';
-import { UnixTimestampAdapter } from './unix-timestamp-adapter';
 import { NgxIntlFormats } from '../intl-format';
 import { provideIntlAdapter } from '../provide-adapter';
+import { UnixTimestampAdapter } from './unix-timestamp-adapter';
 
 /**
  * Provides the adapter for the Unix timestamps (milliseconds) and its formats.

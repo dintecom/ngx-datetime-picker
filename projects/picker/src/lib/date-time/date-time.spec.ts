@@ -1,21 +1,17 @@
-import { NgxDateTime } from './date-time';
-import { NgxDateTimeIntl } from './date-time-intl';
-import { ComponentFixture, inject, TestBed } from '@angular/core/testing';
+import { Dir, Direction } from '@angular/cdk/bidi';
+import { OverlayContainer } from '@angular/cdk/overlay';
 import {
     Component,
     FactoryProvider,
     Provider,
+    signal,
     Type,
     ValueProvider,
     viewChild,
-    signal
 } from '@angular/core';
-import { NgxDateTimeInput } from './date-time-input';
+import { ComponentFixture, inject, TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { OverlayContainer } from '@angular/cdk/overlay';
-import { Dir, Direction } from '@angular/cdk/bidi';
-import { toLocalFields } from './adapters/native-date/native-date-adapter';
-import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
+import { By } from '@angular/platform-browser';
 import {
     createKeyboardEvent,
     DEC,
@@ -30,12 +26,16 @@ import {
     JUN,
     mockAnimations,
     nextEmission,
-    NGX_DATE_TIME_IMPORTS
+    NGX_DATE_TIME_IMPORTS,
 } from '../../test-helpers';
-import { By } from '@angular/platform-browser';
-import { NgxDateTimeContainer } from './date-time-container';
-import { NgxDateTimeTrigger } from './date-time-trigger';
+import { toLocalFields } from './adapters/native-date/native-date-adapter';
+import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
+import { NgxDateTime } from './date-time';
 import { NgxCalendarView, NgxPickerMode, NgxPickerType, NgxSelectMode } from './date-time-base';
+import { NgxDateTimeContainer } from './date-time-container';
+import { NgxDateTimeInput } from './date-time-input';
+import { NgxDateTimeIntl } from './date-time-intl';
+import { NgxDateTimeTrigger } from './date-time-trigger';
 
 describe('NgxDateTime', () => {
     const SUPPORTS_INTL = typeof Intl !== 'undefined';
@@ -45,12 +45,12 @@ describe('NgxDateTime', () => {
         adapterProviders: Provider[] = [],
         providers: (FactoryProvider | ValueProvider)[] = [],
         entryComponents: Type<unknown>[] = [],
-        animationsEnabled = false
+        animationsEnabled = false,
     ): ComponentFixture<C> {
         TestBed.configureTestingModule({
             imports: [component, ...entryComponents],
             providers: [...adapterProviders, ...providers],
-            animationsEnabled
+            animationsEnabled,
         });
 
         TestBed.compileComponents();
@@ -69,9 +69,7 @@ describe('NgxDateTime', () => {
             let containerElement: HTMLElement;
 
             beforeEach(async () => {
-                fixture = createComponent(StandardDateTimePicker, [
-                    provideNgxNativeDateAdapter()
-                ]);
+                fixture = createComponent(StandardDateTimePicker, [provideNgxNativeDateAdapter()]);
                 fixture.detectChanges();
                 testComponent = fixture.componentInstance;
             });
@@ -84,23 +82,19 @@ describe('NgxDateTime', () => {
 
             it('should initialize with correct value shown in input', () => {
                 if (SUPPORTS_INTL) {
-                    expect(
-                        fixture.nativeElement.querySelector('input').value
-                    ).toBe('1/1/2020, 12:00 AM');
+                    expect(fixture.nativeElement.querySelector('input').value).toBe(
+                        '1/1/2020, 12:00 AM',
+                    );
                 }
             });
 
             it('should open popup when pickerMode is "popup"', () => {
-                expect(
-                    document.querySelector('.cdk-overlay-pane.ngx-dt-popup')
-                ).toBeNull();
+                expect(document.querySelector('.cdk-overlay-pane.ngx-dt-popup')).toBeNull();
 
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
 
-                expect(
-                    document.querySelector('.cdk-overlay-pane.ngx-dt-popup')
-                ).not.toBeNull();
+                expect(document.querySelector('.cdk-overlay-pane.ngx-dt-popup')).not.toBeNull();
             });
 
             it('should make the popup a modal dialog with the label of the picker', () => {
@@ -111,27 +105,25 @@ describe('NgxDateTime', () => {
                 expect(container.getAttribute('role')).toBe('dialog');
                 expect(container.getAttribute('aria-modal')).toBe('true');
                 expect(container.getAttribute('aria-label')).toBe('Date and time picker');
-                expect(container.querySelectorAll('.cdk-focus-trap-anchor[tabindex]')).toHaveLength(2);
-                expect(fixture.nativeElement.querySelector('input').getAttribute('aria-haspopup')).toBe('dialog');
+                expect(container.querySelectorAll('.cdk-focus-trap-anchor[tabindex]')).toHaveLength(
+                    2,
+                );
+                expect(
+                    fixture.nativeElement.querySelector('input').getAttribute('aria-haspopup'),
+                ).toBe('dialog');
             });
 
             it('should open dialog when pickerMode is "dialog"', () => {
                 testComponent.pickerMode.set('dialog');
                 fixture.detectChanges();
 
-                expect(
-                    document.querySelector(
-                        '.ngx-dt-dialog cdk-dialog-container'
-                    )
-                ).toBeNull();
+                expect(document.querySelector('.ngx-dt-dialog cdk-dialog-container')).toBeNull();
 
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
 
                 expect(
-                    document.querySelector(
-                        '.ngx-dt-dialog cdk-dialog-container'
-                    )
+                    document.querySelector('.ngx-dt-dialog cdk-dialog-container'),
                 ).not.toBeNull();
             });
 
@@ -140,9 +132,7 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                expect(
-                    document.querySelector('.ngx-dt-container')
-                ).not.toBeNull();
+                expect(document.querySelector('.ngx-dt-container')).not.toBeNull();
 
                 testComponent.opened.set(false);
                 fixture.detectChanges();
@@ -156,17 +146,13 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 expect(document.querySelector('.cdk-overlay-pane')).toBeNull();
-                expect(
-                    document.querySelector('ngx-date-time-container')
-                ).toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).toBeNull();
 
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
 
                 expect(document.querySelector('.cdk-overlay-pane')).toBeNull();
-                expect(
-                    document.querySelector('ngx-date-time-container')
-                ).toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).toBeNull();
             });
 
             it('disabled dateTimePicker input should open the picker panel if dateTimePicker is enabled', () => {
@@ -179,9 +165,7 @@ describe('NgxDateTime', () => {
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
 
-                expect(
-                    document.querySelector('.cdk-overlay-pane')
-                ).not.toBeNull();
+                expect(document.querySelector('.cdk-overlay-pane')).not.toBeNull();
             });
 
             it('should close popup when fn close is called', async () => {
@@ -191,9 +175,7 @@ describe('NgxDateTime', () => {
 
                 const popup = document.querySelector('.cdk-overlay-pane');
                 expect(popup).not.toBeNull();
-                expect(
-                    parseInt(getComputedStyle(popup!).height, 10)
-                ).not.toBe(0);
+                expect(parseInt(getComputedStyle(popup!).height, 10)).not.toBe(0);
 
                 testComponent.dateTimePicker().close();
                 fixture.detectChanges();
@@ -209,11 +191,15 @@ describe('NgxDateTime', () => {
                 await fixture.whenStable();
 
                 const intl = TestBed.inject(NgxDateTimeIntl);
-                intl.labels.update(labels => ({ ...labels, cancelBtnLabel: 'Annuler', setBtnLabel: 'Valider' }));
+                intl.labels.update(labels => ({
+                    ...labels,
+                    cancelBtnLabel: 'Annuler',
+                    setBtnLabel: 'Valider',
+                }));
                 fixture.detectChanges();
 
                 const buttons = Array.from(
-                    document.querySelectorAll('.cdk-overlay-pane .ngx-dt-container-control-button')
+                    document.querySelectorAll('.cdk-overlay-pane .ngx-dt-container-control-button'),
                 ).map(button => button.textContent.trim());
                 expect(buttons).toEqual(['Annuler', 'Valider']);
             });
@@ -223,17 +209,13 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                expect(testComponent.dateTimePicker().isOpen()).toBe(
-                    true
-                );
+                expect(testComponent.dateTimePicker().isOpen()).toBe(true);
 
                 dispatchKeyboardEvent(document.body, 'keydown', 'Escape');
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                expect(testComponent.dateTimePicker().isOpen()).toBe(
-                    false
-                );
+                expect(testComponent.dateTimePicker().isOpen()).toBe(false);
             });
 
             it('should close dialog when fn close is called', async () => {
@@ -244,75 +226,57 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                expect(
-                    document.querySelector('cdk-dialog-container')
-                ).not.toBeNull();
+                expect(document.querySelector('cdk-dialog-container')).not.toBeNull();
 
                 testComponent.dateTimePicker().close();
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                expect(
-                    document.querySelector('cdk-dialog-container')
-                ).toBeNull();
+                expect(document.querySelector('cdk-dialog-container')).toBeNull();
             });
 
             it('should close popup panel when cancel button clicked', async () => {
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
                 await fixture.whenStable();
-                expect(testComponent.dateTimePicker().isOpen()).toBe(
-                    true
-                );
+                expect(testComponent.dateTimePicker().isOpen()).toBe(true);
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(NgxDateTimeContainer)
+                    By.directive(NgxDateTimeContainer),
                 );
                 containerElement = containerDebugElement.nativeElement;
 
-                const btns = containerElement.querySelectorAll(
-                    '.ngx-dt-container-control-button'
-                );
+                const btns = containerElement.querySelectorAll('.ngx-dt-container-control-button');
                 dispatchMouseEvent(btns[0], 'click'); // 'Cancel' button
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                expect(testComponent.dateTimePicker().isOpen()).toBe(
-                    false
-                );
+                expect(testComponent.dateTimePicker().isOpen()).toBe(false);
             });
 
             it('should close popup panel and not update input value when cancel button clicked', async () => {
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
                 await fixture.whenStable();
-                expect(testComponent.dateTimePicker().isOpen()).toBe(
-                    true
-                );
+                expect(testComponent.dateTimePicker().isOpen()).toBe(true);
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(NgxDateTimeContainer)
+                    By.directive(NgxDateTimeContainer),
                 );
                 containerElement = containerDebugElement.nativeElement;
 
-                const monthCell = containerElement.querySelector(
-                    '[aria-label="January 2, 2020"]'
-                );
+                const monthCell = containerElement.querySelector('[aria-label="January 2, 2020"]');
                 (monthCell as HTMLElement).click();
                 fixture.detectChanges();
 
-                const btns = containerElement.querySelectorAll(
-                    '.ngx-dt-container-control-button'
-                );
+                const btns = containerElement.querySelectorAll('.ngx-dt-container-control-button');
                 dispatchMouseEvent(btns[0], 'click'); // 'Cancel' button
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                expect(testComponent.dateTimePicker().isOpen()).toBe(
-                    false
-                );
+                expect(testComponent.dateTimePicker().isOpen()).toBe(false);
                 expect(testComponent.dateTimePickerInput().currentValue()).toEqual(
-                    new Date(2020, JAN, 1)
+                    new Date(2020, JAN, 1),
                 ); // not update to clicked value
             });
 
@@ -320,30 +284,24 @@ describe('NgxDateTime', () => {
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
                 await fixture.whenStable();
-                expect(testComponent.dateTimePicker().isOpen()).toBe(
-                    true
-                );
+                expect(testComponent.dateTimePicker().isOpen()).toBe(true);
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(NgxDateTimeContainer)
+                    By.directive(NgxDateTimeContainer),
                 );
                 containerElement = containerDebugElement.nativeElement;
-                expect(
-                    containerDebugElement.componentInstance.pickerMoment()
-                ).toEqual(fields(2020, JAN, 1));
-
-                const btns = containerElement.querySelectorAll(
-                    '.ngx-dt-container-control-button'
+                expect(containerDebugElement.componentInstance.pickerMoment()).toEqual(
+                    fields(2020, JAN, 1),
                 );
+
+                const btns = containerElement.querySelectorAll('.ngx-dt-container-control-button');
                 dispatchMouseEvent(btns[1], 'click'); // 'Set' button
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                expect(testComponent.dateTimePicker().isOpen()).toBe(
-                    false
-                );
+                expect(testComponent.dateTimePicker().isOpen()).toBe(false);
                 expect(testComponent.dateTimePickerInput().currentValue()).toEqual(
-                    new Date(2020, JAN, 1)
+                    new Date(2020, JAN, 1),
                 );
             });
 
@@ -351,48 +309,37 @@ describe('NgxDateTime', () => {
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
                 await fixture.whenStable();
-                expect(testComponent.dateTimePicker().isOpen()).toBe(
-                    true
-                );
+                expect(testComponent.dateTimePicker().isOpen()).toBe(true);
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(NgxDateTimeContainer)
+                    By.directive(NgxDateTimeContainer),
                 );
                 containerElement = containerDebugElement.nativeElement;
-                expect(
-                    containerDebugElement.componentInstance.pickerMoment()
-                ).toEqual(fields(2020, JAN, 1));
-
-                const monthCell = containerElement.querySelector(
-                    '[aria-label="January 2, 2020"]'
+                expect(containerDebugElement.componentInstance.pickerMoment()).toEqual(
+                    fields(2020, JAN, 1),
                 );
+
+                const monthCell = containerElement.querySelector('[aria-label="January 2, 2020"]');
                 (monthCell as HTMLElement).click();
                 fixture.detectChanges();
 
-                const btns = containerElement.querySelectorAll(
-                    '.ngx-dt-container-control-button'
-                );
+                const btns = containerElement.querySelectorAll('.ngx-dt-container-control-button');
                 dispatchMouseEvent(btns[1], 'click'); // 'Set' button
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                expect(testComponent.dateTimePicker().isOpen()).toBe(
-                    false
-                );
+                expect(testComponent.dateTimePicker().isOpen()).toBe(false);
                 expect(testComponent.dateTimePickerInput().currentValue()).toEqual(
-                    new Date(2020, JAN, 2)
+                    new Date(2020, JAN, 2),
                 );
             });
 
             it('should set startAt fallback to input value', () => {
-                expect(testComponent.dateTimePicker().startDate()).toEqual(
-                    new Date(2020, JAN, 1)
-                );
+                expect(testComponent.dateTimePicker().startDate()).toEqual(new Date(2020, JAN, 1));
             });
 
             it('input should aria-owns ngx-date-time-container after opened in popup mode', async () => {
-                const inputEl = fixture.debugElement.query(By.css('input'))
-                    .nativeElement;
+                const inputEl = fixture.debugElement.query(By.css('input')).nativeElement;
                 expect(inputEl.getAttribute('aria-owns')).toBeNull();
 
                 testComponent.dateTimePicker().open();
@@ -406,7 +353,7 @@ describe('NgxDateTime', () => {
                 const ownedElement = document.getElementById(ownedElementId);
                 expect(ownedElement).not.toBeNull();
                 expect((ownedElement as Element).tagName.toLowerCase()).toBe(
-                    'ngx-date-time-container'
+                    'ngx-date-time-container',
                 );
             });
 
@@ -414,8 +361,7 @@ describe('NgxDateTime', () => {
                 testComponent.pickerMode.set('dialog');
                 fixture.detectChanges();
 
-                const inputEl = fixture.debugElement.query(By.css('input'))
-                    .nativeElement;
+                const inputEl = fixture.debugElement.query(By.css('input')).nativeElement;
                 expect(inputEl.getAttribute('aria-owns')).toBeNull();
 
                 testComponent.dateTimePicker().open();
@@ -429,7 +375,7 @@ describe('NgxDateTime', () => {
                 const ownedElement = document.getElementById(ownedElementId);
                 expect(ownedElement).not.toBeNull();
                 expect((ownedElement as Element).tagName.toLowerCase()).toBe(
-                    'ngx-date-time-container'
+                    'ngx-date-time-container',
                 );
             });
 
@@ -440,7 +386,9 @@ describe('NgxDateTime', () => {
 
                 expect(testComponent.dateTimePicker().isOpen()).toBe(true);
 
-                const event = createKeyboardEvent('keydown', 'ArrowUp', undefined, { altKey: true });
+                const event = createKeyboardEvent('keydown', 'ArrowUp', undefined, {
+                    altKey: true,
+                });
 
                 dispatchEvent(document.body, event);
                 fixture.detectChanges();
@@ -457,9 +405,7 @@ describe('NgxDateTime', () => {
 
                 it('should initialize with correct value shown in input', () => {
                     if (SUPPORTS_INTL) {
-                        expect(
-                            fixture.nativeElement.querySelector('input').value
-                        ).toBe('1/1/2020');
+                        expect(fixture.nativeElement.querySelector('input').value).toBe('1/1/2020');
                     }
                 });
 
@@ -467,16 +413,14 @@ describe('NgxDateTime', () => {
                     testComponent.dateTimePicker().open();
                     fixture.detectChanges();
                     await fixture.whenStable();
-                    expect(testComponent.dateTimePicker().isOpen()).toBe(
-                        true
-                    );
+                    expect(testComponent.dateTimePicker().isOpen()).toBe(true);
 
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(NgxDateTimeContainer)
+                        By.directive(NgxDateTimeContainer),
                     );
                     containerElement = containerDebugElement.nativeElement;
                     const btns = containerElement.querySelectorAll(
-                        '.ngx-dt-container-control-button'
+                        '.ngx-dt-container-control-button',
                     );
 
                     expect(btns.length).toBe(0);
@@ -486,104 +430,85 @@ describe('NgxDateTime', () => {
                     testComponent.dateTimePicker().open();
                     fixture.detectChanges();
                     await fixture.whenStable();
-                    expect(testComponent.dateTimePicker().isOpen()).toBe(
-                        true
-                    );
+                    expect(testComponent.dateTimePicker().isOpen()).toBe(true);
 
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(NgxDateTimeContainer)
+                        By.directive(NgxDateTimeContainer),
                     );
                     containerElement = containerDebugElement.nativeElement;
-                    expect(
-                        containerDebugElement.componentInstance.pickerMoment()
-                    ).toEqual(fields(2020, JAN, 1));
+                    expect(containerDebugElement.componentInstance.pickerMoment()).toEqual(
+                        fields(2020, JAN, 1),
+                    );
 
                     const dateCell = containerElement.querySelector(
-                        '[aria-label="January 2, 2020"]'
+                        '[aria-label="January 2, 2020"]',
                     );
                     dispatchMouseEvent(dateCell, 'click');
                     fixture.detectChanges();
                     await fixture.whenStable();
 
-                    expect(testComponent.dateTimePicker().isOpen()).toBe(
-                        false
-                    );
+                    expect(testComponent.dateTimePicker().isOpen()).toBe(false);
                     expect(testComponent.dateTimePickerInput().currentValue()).toEqual(
-                        new Date(2020, JAN, 2)
+                        new Date(2020, JAN, 2),
                     );
                 });
 
-                it('should update input value to clicked date value and close popup panel when date cell is clicked via pressing enter',
-                    async () => {
-                        testComponent.dateTimePicker().open();
-                        fixture.detectChanges();
-                        await fixture.whenStable();
-                        expect(testComponent.dateTimePicker().isOpen()).toBe(
-                            true
-                        );
+                it('should update input value to clicked date value and close popup panel when date cell is clicked via pressing enter', async () => {
+                    testComponent.dateTimePicker().open();
+                    fixture.detectChanges();
+                    await fixture.whenStable();
+                    expect(testComponent.dateTimePicker().isOpen()).toBe(true);
 
-                        const containerDebugElement = fixture.debugElement.query(
-                            By.directive(NgxDateTimeContainer)
-                        );
-                        containerElement = containerDebugElement.nativeElement;
-                        expect(
-                            containerDebugElement.componentInstance.pickerMoment()
-                        ).toEqual(fields(2020, JAN, 1));
+                    const containerDebugElement = fixture.debugElement.query(
+                        By.directive(NgxDateTimeContainer),
+                    );
+                    containerElement = containerDebugElement.nativeElement;
+                    expect(containerDebugElement.componentInstance.pickerMoment()).toEqual(
+                        fields(2020, JAN, 1),
+                    );
 
-                        const calendarBodyEl = containerElement.querySelector(
-                            '.ngx-dt-calendar-body'
-                        );
+                    const calendarBodyEl = containerElement.querySelector('.ngx-dt-calendar-body');
 
-                        dispatchKeyboardEvent(
-                            calendarBodyEl,
-                            'keydown',
-                            'ArrowRight'
-                        );
-                        fixture.detectChanges();
-                        await fixture.whenStable();
-                        dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'Enter');
-                        fixture.detectChanges();
-                        await fixture.whenStable();
+                    dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowRight');
+                    fixture.detectChanges();
+                    await fixture.whenStable();
+                    dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'Enter');
+                    fixture.detectChanges();
+                    await fixture.whenStable();
 
-                        expect(testComponent.dateTimePicker().isOpen()).toBe(
-                            false
-                        );
-                        expect(testComponent.dateTimePickerInput().currentValue()).toEqual(
-                            new Date(2020, JAN, 2)
-                        );
-                    });
+                    expect(testComponent.dateTimePicker().isOpen()).toBe(false);
+                    expect(testComponent.dateTimePickerInput().currentValue()).toEqual(
+                        new Date(2020, JAN, 2),
+                    );
+                });
 
                 it('should close popup panel when click on the selected date', async () => {
                     testComponent.dateTimePicker().open();
                     fixture.detectChanges();
                     await fixture.whenStable();
-                    expect(testComponent.dateTimePicker().isOpen()).toBe(
-                        true
-                    );
+                    expect(testComponent.dateTimePicker().isOpen()).toBe(true);
 
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(NgxDateTimeContainer)
+                        By.directive(NgxDateTimeContainer),
                     );
                     containerElement = containerDebugElement.nativeElement;
-                    expect(
-                        containerDebugElement.componentInstance.pickerMoment()
-                    ).toEqual(fields(2020, JAN, 1));
+                    expect(containerDebugElement.componentInstance.pickerMoment()).toEqual(
+                        fields(2020, JAN, 1),
+                    );
                     expect(testComponent.dateTimePicker().selected()).toEqual(
-                        new Date(2020, JAN, 1)
+                        new Date(2020, JAN, 1),
                     );
 
                     const dateCell = containerElement.querySelector(
-                        '[aria-label="January 1, 2020"]'
+                        '[aria-label="January 1, 2020"]',
                     );
                     dispatchMouseEvent(dateCell, 'click');
                     fixture.detectChanges();
                     await fixture.whenStable();
 
-                    expect(testComponent.dateTimePicker().isOpen()).toBe(
-                        false
-                    );
+                    expect(testComponent.dateTimePicker().isOpen()).toBe(false);
                     expect(testComponent.dateTimePickerInput().currentValue()).toEqual(
-                        new Date(2020, JAN, 1)
+                        new Date(2020, JAN, 1),
                     );
                 });
             });
@@ -596,9 +521,7 @@ describe('NgxDateTime', () => {
 
                 it('should initialize with correct value shown in input', () => {
                     if (SUPPORTS_INTL) {
-                        expect(
-                            fixture.nativeElement.querySelector('input').value
-                        ).toBe('12:00 AM');
+                        expect(fixture.nativeElement.querySelector('input').value).toBe('12:00 AM');
                     }
                 });
 
@@ -606,16 +529,14 @@ describe('NgxDateTime', () => {
                     testComponent.dateTimePicker().open();
                     fixture.detectChanges();
                     await fixture.whenStable();
-                    expect(testComponent.dateTimePicker().isOpen()).toBe(
-                        true
-                    );
+                    expect(testComponent.dateTimePicker().isOpen()).toBe(true);
 
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(NgxDateTimeContainer)
+                        By.directive(NgxDateTimeContainer),
                     );
                     containerElement = containerDebugElement.nativeElement;
                     const btns = containerElement.querySelectorAll(
-                        '.ngx-dt-container-control-button'
+                        '.ngx-dt-container-control-button',
                     );
 
                     expect(btns.length).toBe(2);
@@ -629,9 +550,7 @@ describe('NgxDateTime', () => {
             let containerElement: HTMLElement;
 
             beforeEach(async () => {
-                fixture = createComponent(RangeDateTimePicker, [
-                    provideNgxNativeDateAdapter()
-                ]);
+                fixture = createComponent(RangeDateTimePicker, [provideNgxNativeDateAdapter()]);
                 fixture.detectChanges();
                 testComponent = fixture.componentInstance;
             });
@@ -644,9 +563,9 @@ describe('NgxDateTime', () => {
 
             it('should initialize with correct value shown in input', () => {
                 if (SUPPORTS_INTL) {
-                    expect(
-                        fixture.nativeElement.querySelector('input').value
-                    ).toBe('1/1/2020, 12:00 AM - 2/1/2020, 12:00 AM');
+                    expect(fixture.nativeElement.querySelector('input').value).toBe(
+                        '1/1/2020, 12:00 AM - 2/1/2020, 12:00 AM',
+                    );
                 }
             });
 
@@ -655,11 +574,9 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(NgxDateTimeContainer)
+                    By.directive(NgxDateTimeContainer),
                 );
-                expect(
-                    containerDebugElement.componentInstance.activeSelectedIndex()
-                ).toBe(0);
+                expect(containerDebugElement.componentInstance.activeSelectedIndex()).toBe(0);
             });
 
             it('clicking the dateCell should set the rangeFrom value when both rangeFrom and rangeTo had NO value', async () => {
@@ -673,23 +590,19 @@ describe('NgxDateTime', () => {
                 expect(testComponent.dateTimePicker().selecteds().length).toBe(0);
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(NgxDateTimeContainer)
+                    By.directive(NgxDateTimeContainer),
                 );
                 containerElement = containerDebugElement.nativeElement;
 
-                const dateCell = containerElement.querySelector(
-                    '[aria-label="January 2, 2020"]'
-                );
+                const dateCell = containerElement.querySelector('[aria-label="January 2, 2020"]');
                 dispatchMouseEvent(dateCell, 'click');
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                expect(
-                    containerDebugElement.componentInstance.activeSelectedIndex()
-                ).toBe(0);
+                expect(containerDebugElement.componentInstance.activeSelectedIndex()).toBe(0);
                 expect(testComponent.dateTimePicker().selecteds().length).toBe(2);
                 expect(testComponent.dateTimePicker().selecteds()[0]).toEqual(
-                    new Date(2020, JAN, 2)
+                    new Date(2020, JAN, 2),
                 );
                 expect(testComponent.dateTimePicker().selecteds()[1]).toBe(null);
             });
@@ -702,59 +615,50 @@ describe('NgxDateTime', () => {
                 expect(testComponent.dateTimePicker().selecteds().length).toBe(2);
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(NgxDateTimeContainer)
+                    By.directive(NgxDateTimeContainer),
                 );
                 containerElement = containerDebugElement.nativeElement;
 
-                const dateCell = containerElement.querySelector(
-                    '[aria-label="January 2, 2020"]'
-                );
+                const dateCell = containerElement.querySelector('[aria-label="January 2, 2020"]');
                 dispatchMouseEvent(dateCell, 'click');
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                expect(
-                    containerDebugElement.componentInstance.activeSelectedIndex()
-                ).toBe(0);
+                expect(containerDebugElement.componentInstance.activeSelectedIndex()).toBe(0);
                 expect(testComponent.dateTimePicker().selecteds().length).toBe(2);
                 expect(testComponent.dateTimePicker().selecteds()[0]).toEqual(
-                    new Date(2020, JAN, 2)
+                    new Date(2020, JAN, 2),
                 );
                 expect(testComponent.dateTimePicker().selecteds()[1]).toBe(null);
             });
 
-            it('clicking the dateCell should set the rangeFrom value when dateCell value is before the old rangeFrom value',
-                async () => {
-                    testComponent.dates.set([new Date(2020, JAN, 2), null]);
-                    fixture.detectChanges();
+            it('clicking the dateCell should set the rangeFrom value when dateCell value is before the old rangeFrom value', async () => {
+                testComponent.dates.set([new Date(2020, JAN, 2), null]);
+                fixture.detectChanges();
 
-                    testComponent.dateTimePicker().open();
-                    fixture.detectChanges();
-                    await fixture.whenStable();
+                testComponent.dateTimePicker().open();
+                fixture.detectChanges();
+                await fixture.whenStable();
 
-                    expect(testComponent.dateTimePicker().selecteds().length).toBe(2);
+                expect(testComponent.dateTimePicker().selecteds().length).toBe(2);
 
-                    const containerDebugElement = fixture.debugElement.query(
-                        By.directive(NgxDateTimeContainer)
-                    );
-                    containerElement = containerDebugElement.nativeElement;
+                const containerDebugElement = fixture.debugElement.query(
+                    By.directive(NgxDateTimeContainer),
+                );
+                containerElement = containerDebugElement.nativeElement;
 
-                    const dateCell = containerElement.querySelector(
-                        '[aria-label="January 1, 2020"]'
-                    );
-                    dispatchMouseEvent(dateCell, 'click');
-                    fixture.detectChanges();
-                    await fixture.whenStable();
+                const dateCell = containerElement.querySelector('[aria-label="January 1, 2020"]');
+                dispatchMouseEvent(dateCell, 'click');
+                fixture.detectChanges();
+                await fixture.whenStable();
 
-                    expect(
-                        containerDebugElement.componentInstance.activeSelectedIndex()
-                    ).toBe(0);
-                    expect(testComponent.dateTimePicker().selecteds().length).toBe(2);
-                    expect(testComponent.dateTimePicker().selecteds()[0]).toEqual(
-                        new Date(2020, JAN, 1)
-                    );
-                    expect(testComponent.dateTimePicker().selecteds()[1]).toBe(null);
-                });
+                expect(containerDebugElement.componentInstance.activeSelectedIndex()).toBe(0);
+                expect(testComponent.dateTimePicker().selecteds().length).toBe(2);
+                expect(testComponent.dateTimePicker().selecteds()[0]).toEqual(
+                    new Date(2020, JAN, 1),
+                );
+                expect(testComponent.dateTimePicker().selecteds()[1]).toBe(null);
+            });
 
             it('clicking the dateCell should set the rangeTo value when rangeFrom already had value', async () => {
                 testComponent.dates.set([new Date(2020, JAN, 2), null]);
@@ -767,26 +671,22 @@ describe('NgxDateTime', () => {
                 expect(testComponent.dateTimePicker().selecteds().length).toBe(2);
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(NgxDateTimeContainer)
+                    By.directive(NgxDateTimeContainer),
                 );
                 containerElement = containerDebugElement.nativeElement;
 
-                const dateCell = containerElement.querySelector(
-                    '[aria-label="January 3, 2020"]'
-                );
+                const dateCell = containerElement.querySelector('[aria-label="January 3, 2020"]');
                 dispatchMouseEvent(dateCell, 'click');
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                expect(
-                    containerDebugElement.componentInstance.activeSelectedIndex()
-                ).toBe(1);
+                expect(containerDebugElement.componentInstance.activeSelectedIndex()).toBe(1);
                 expect(testComponent.dateTimePicker().selecteds().length).toBe(2);
                 expect(testComponent.dateTimePicker().selecteds()[0]).toEqual(
-                    new Date(2020, JAN, 2)
+                    new Date(2020, JAN, 2),
                 );
                 expect(testComponent.dateTimePicker().selecteds()[1]).toEqual(
-                    new Date(2020, JAN, 3)
+                    new Date(2020, JAN, 3),
                 );
             });
 
@@ -797,10 +697,11 @@ describe('NgxDateTime', () => {
                 await fixture.whenStable();
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(NgxDateTimeContainer)
+                    By.directive(NgxDateTimeContainer),
                 );
                 containerElement = containerDebugElement.nativeElement;
-                const timeCells = containerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
+                const timeCells =
+                    containerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
 
                 expect(timeCells[0].value).toEqual('09');
                 expect(timeCells[1].value).toEqual('33');
@@ -816,17 +717,16 @@ describe('NgxDateTime', () => {
                 await fixture.whenStable();
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(NgxDateTimeContainer)
+                    By.directive(NgxDateTimeContainer),
                 );
                 containerElement = containerDebugElement.nativeElement;
-                const dateCell = containerElement.querySelector(
-                    '[aria-label="January 20, 2020"]'
-                );
+                const dateCell = containerElement.querySelector('[aria-label="January 20, 2020"]');
                 dispatchMouseEvent(dateCell, 'click');
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                const timeCells = containerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
+                const timeCells =
+                    containerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
                 const meridiem = containerElement.querySelector('.ngx-dt-timer-hour12-box');
 
                 // The 12-hour clock of en-US
@@ -836,26 +736,27 @@ describe('NgxDateTime', () => {
             });
 
             it('auto select previous time if dates is selected', async () => {
-                testComponent.dates.set([new Date('1/19/2020, 09:33 AM'), new Date('1/22/2020, 10:44 PM')]);
+                testComponent.dates.set([
+                    new Date('1/19/2020, 09:33 AM'),
+                    new Date('1/22/2020, 10:44 PM'),
+                ]);
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(NgxDateTimeContainer)
+                    By.directive(NgxDateTimeContainer),
                 );
                 containerElement = containerDebugElement.nativeElement;
-                const dateCell = containerElement.querySelector(
-                    '[aria-label="January 20, 2020"]'
-                );
+                const dateCell = containerElement.querySelector('[aria-label="January 20, 2020"]');
                 dispatchMouseEvent(dateCell, 'click');
                 fixture.detectChanges();
                 await fixture.whenStable();
 
-                const timeInput = containerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
+                const timeInput =
+                    containerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
 
                 expect(timeInput[0].value).toEqual('09');
                 expect(timeInput[1].value).toEqual('33');
-
             });
 
             it('should have the container info row', () => {
@@ -863,13 +764,11 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(NgxDateTimeContainer)
+                    By.directive(NgxDateTimeContainer),
                 );
                 containerElement = containerDebugElement.nativeElement;
 
-                const infoRow = containerElement.querySelector(
-                    '.ngx-dt-container-info'
-                );
+                const infoRow = containerElement.querySelector('.ngx-dt-container-info');
 
                 expect(infoRow).toBeTruthy();
             });
@@ -879,23 +778,18 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 const containerDebugElement = fixture.debugElement.query(
-                    By.directive(NgxDateTimeContainer)
+                    By.directive(NgxDateTimeContainer),
                 );
                 containerElement = containerDebugElement.nativeElement;
 
-                const radioBtns = containerElement.querySelectorAll(
-                    '.ngx-dt-container-range'
-                );
+                const radioBtns = containerElement.querySelectorAll('.ngx-dt-container-range');
 
                 for (let i = 0; i < radioBtns.length; i++) {
                     dispatchMouseEvent(radioBtns[i], 'click');
                     fixture.detectChanges();
                     await fixture.whenStable();
 
-                    expect(
-                        containerDebugElement.componentInstance
-                            .activeSelectedIndex()
-                    ).toBe(i);
+                    expect(containerDebugElement.componentInstance.activeSelectedIndex()).toBe(i);
                 }
             });
 
@@ -907,9 +801,9 @@ describe('NgxDateTime', () => {
 
                 it('should initialize with correct value shown in input', () => {
                     if (SUPPORTS_INTL) {
-                        expect(
-                            fixture.nativeElement.querySelector('input').value
-                        ).toBe('1/1/2020 - 2/1/2020');
+                        expect(fixture.nativeElement.querySelector('input').value).toBe(
+                            '1/1/2020 - 2/1/2020',
+                        );
                     }
                 });
 
@@ -921,73 +815,58 @@ describe('NgxDateTime', () => {
                     fixture.detectChanges();
                     await fixture.whenStable();
 
-                    expect(testComponent.dateTimePicker().selecteds().length).toBe(
-                        0
-                    );
+                    expect(testComponent.dateTimePicker().selecteds().length).toBe(0);
 
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(NgxDateTimeContainer)
+                        By.directive(NgxDateTimeContainer),
                     );
                     containerElement = containerDebugElement.nativeElement;
 
                     const dateCell = containerElement.querySelector(
-                        '[aria-label="January 2, 2020"]'
+                        '[aria-label="January 2, 2020"]',
                     );
                     dispatchMouseEvent(dateCell, 'click');
                     fixture.detectChanges();
                     await fixture.whenStable();
 
-                    expect(testComponent.dateTimePicker().isOpen()).toBe(
-                        true
-                    );
+                    expect(testComponent.dateTimePicker().isOpen()).toBe(true);
                 });
 
-                it('should close the dateTimePicker popup panel when both the rangeFrom and the rangeTo value are selected',
-                    async () => {
-                        testComponent.dates.set([]);
-                        fixture.detectChanges();
+                it('should close the dateTimePicker popup panel when both the rangeFrom and the rangeTo value are selected', async () => {
+                    testComponent.dates.set([]);
+                    fixture.detectChanges();
 
-                        testComponent.dateTimePicker().open();
-                        fixture.detectChanges();
-                        await fixture.whenStable();
+                    testComponent.dateTimePicker().open();
+                    fixture.detectChanges();
+                    await fixture.whenStable();
 
-                        expect(testComponent.dateTimePicker().selecteds().length).toBe(
-                            0
-                        );
+                    expect(testComponent.dateTimePicker().selecteds().length).toBe(0);
 
-                        const containerDebugElement = fixture.debugElement.query(
-                            By.directive(NgxDateTimeContainer)
-                        );
-                        containerElement = containerDebugElement.nativeElement;
+                    const containerDebugElement = fixture.debugElement.query(
+                        By.directive(NgxDateTimeContainer),
+                    );
+                    containerElement = containerDebugElement.nativeElement;
 
-                        let dateCell = containerElement.querySelector(
-                            '[aria-label="January 2, 2020"]'
-                        );
-                        dispatchMouseEvent(dateCell, 'click');
-                        fixture.detectChanges();
-                        await fixture.whenStable();
+                    let dateCell = containerElement.querySelector('[aria-label="January 2, 2020"]');
+                    dispatchMouseEvent(dateCell, 'click');
+                    fixture.detectChanges();
+                    await fixture.whenStable();
 
-                        dateCell = containerElement.querySelector(
-                            '[aria-label="January 3, 2020"]'
-                        );
-                        dispatchMouseEvent(dateCell, 'click');
-                        fixture.detectChanges();
-                        await fixture.whenStable();
+                    dateCell = containerElement.querySelector('[aria-label="January 3, 2020"]');
+                    dispatchMouseEvent(dateCell, 'click');
+                    fixture.detectChanges();
+                    await fixture.whenStable();
 
-                        expect(testComponent.dateTimePicker().selecteds().length).toBe(
-                            2
-                        );
-                        expect(testComponent.dateTimePicker().isOpen()).toBe(
-                            false
-                        );
-                    });
+                    expect(testComponent.dateTimePicker().selecteds().length).toBe(2);
+                    expect(testComponent.dateTimePicker().isOpen()).toBe(false);
+                });
             });
         });
 
         describe('DateTimePicker with too many inputs', () => {
             it('should throw when multiple inputs registered', async () => {
                 const fixture = createComponent(MultiInputDateTimePicker, [
-                    provideNgxNativeDateAdapter()
+                    provideNgxNativeDateAdapter(),
                 ]);
                 expect(() => fixture.detectChanges()).toThrow();
             });
@@ -998,9 +877,7 @@ describe('NgxDateTime', () => {
             let testComponent: NoInputDateTimePicker;
 
             beforeEach(async () => {
-                fixture = createComponent(NoInputDateTimePicker, [
-                    provideNgxNativeDateAdapter()
-                ]);
+                fixture = createComponent(NoInputDateTimePicker, [provideNgxNativeDateAdapter()]);
                 fixture.detectChanges();
 
                 testComponent = fixture.componentInstance;
@@ -1012,9 +889,7 @@ describe('NgxDateTime', () => {
             });
 
             it('should NOT throw when accessing disabled property', () => {
-                expect(
-                    () => testComponent.dateTimePicker().isDisabled()
-                ).not.toThrow();
+                expect(() => testComponent.dateTimePicker().isDisabled()).not.toThrow();
             });
 
             it('should throw when opened with no registered inputs', async () => {
@@ -1028,7 +903,7 @@ describe('NgxDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithStartAt, [
-                    provideNgxNativeDateAdapter()
+                    provideNgxNativeDateAdapter(),
                 ]);
                 fixture.detectChanges();
 
@@ -1041,9 +916,7 @@ describe('NgxDateTime', () => {
             });
 
             it('should override input value by explicit startAt', () => {
-                expect(testComponent.dateTimePicker().startDate()).toEqual(
-                    new Date(2010, JAN, 1)
-                );
+                expect(testComponent.dateTimePicker().startDate()).toEqual(new Date(2010, JAN, 1));
             });
         });
 
@@ -1055,7 +928,7 @@ describe('NgxDateTime', () => {
 
             beforeEach(() => {
                 fixture = createComponent(DateTimePickerWithStartView, [
-                    provideNgxNativeDateAdapter()
+                    provideNgxNativeDateAdapter(),
                 ]);
                 fixture.detectChanges();
 
@@ -1078,30 +951,26 @@ describe('NgxDateTime', () => {
                     fixture.detectChanges();
 
                     containerDebugElement = fixture.debugElement.query(
-                        By.directive(NgxDateTimeContainer)
+                        By.directive(NgxDateTimeContainer),
                     );
                     containerElement = containerDebugElement.nativeElement;
                     const yearTable = containerElement.querySelector(
-                        'table.ngx-dt-calendar-year-table'
+                        'table.ngx-dt-calendar-year-table',
                     );
                     expect(yearTable).toBeTruthy();
                 });
 
                 it('should fire monthSelected when user selects calendar month in year view', async () => {
-                    expect(
-                        testComponent.onMonthSelection
-                    ).not.toHaveBeenCalled();
+                    expect(testComponent.onMonthSelection).not.toHaveBeenCalled();
 
                     testComponent.dateTimePicker().open();
                     fixture.detectChanges();
 
                     containerDebugElement = fixture.debugElement.query(
-                        By.directive(NgxDateTimeContainer)
+                        By.directive(NgxDateTimeContainer),
                     );
                     containerElement = containerDebugElement.nativeElement;
-                    const cells = containerElement.querySelectorAll(
-                        '.ngx-dt-calendar-cell'
-                    );
+                    const cells = containerElement.querySelectorAll('.ngx-dt-calendar-cell');
 
                     dispatchMouseEvent(cells[0], 'click');
                     fixture.detectChanges();
@@ -1122,30 +991,26 @@ describe('NgxDateTime', () => {
                     fixture.detectChanges();
 
                     containerDebugElement = fixture.debugElement.query(
-                        By.directive(NgxDateTimeContainer)
+                        By.directive(NgxDateTimeContainer),
                     );
                     containerElement = containerDebugElement.nativeElement;
                     const multiYearTable = containerElement.querySelector(
-                        'table.ngx-dt-calendar-multi-year-table'
+                        'table.ngx-dt-calendar-multi-year-table',
                     );
                     expect(multiYearTable).toBeTruthy();
                 });
 
                 it('should fire yearSelected when user selects calendar year in multi-years view', async () => {
-                    expect(
-                        testComponent.onYearSelection
-                    ).not.toHaveBeenCalled();
+                    expect(testComponent.onYearSelection).not.toHaveBeenCalled();
 
                     testComponent.dateTimePicker().open();
                     fixture.detectChanges();
 
                     containerDebugElement = fixture.debugElement.query(
-                        By.directive(NgxDateTimeContainer)
+                        By.directive(NgxDateTimeContainer),
                     );
                     containerElement = containerDebugElement.nativeElement;
-                    const cells = containerElement.querySelectorAll(
-                        '.ngx-dt-calendar-cell'
-                    );
+                    const cells = containerElement.querySelectorAll('.ngx-dt-calendar-cell');
 
                     dispatchMouseEvent(cells[0], 'click');
                     fixture.detectChanges();
@@ -1162,7 +1027,7 @@ describe('NgxDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithNgModel, [
-                    provideNgxNativeDateAdapter()
+                    provideNgxNativeDateAdapter(),
                 ]);
                 fixture.detectChanges();
                 fixture.whenStable().then(() => {
@@ -1188,9 +1053,7 @@ describe('NgxDateTime', () => {
                 await fixture.whenStable();
                 fixture.detectChanges();
 
-                expect(testComponent.dateTimePickerInput().currentValue()).toEqual(
-                    selected
-                );
+                expect(testComponent.dateTimePickerInput().currentValue()).toEqual(selected);
                 expect(testComponent.dateTimePicker().selected()).toEqual(selected);
             });
 
@@ -1208,14 +1071,11 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 expect(testComponent.moment()).toEqual(selected);
-                expect(testComponent.dateTimePickerInput().currentValue()).toEqual(
-                    selected
-                );
+                expect(testComponent.dateTimePickerInput().currentValue()).toEqual(selected);
             });
 
             it('should mark input dirty after input event', () => {
-                const inputEl = fixture.debugElement.query(By.css('input'))
-                    .nativeElement;
+                const inputEl = fixture.debugElement.query(By.css('input')).nativeElement;
 
                 expect(inputEl.classList).toContain('ng-pristine');
 
@@ -1227,8 +1087,7 @@ describe('NgxDateTime', () => {
             });
 
             it('should mark input dirty after date selected', async () => {
-                const inputEl = fixture.debugElement.query(By.css('input'))
-                    .nativeElement;
+                const inputEl = fixture.debugElement.query(By.css('input')).nativeElement;
 
                 expect(inputEl.classList).toContain('ng-pristine');
 
@@ -1244,8 +1103,7 @@ describe('NgxDateTime', () => {
             });
 
             it('should not mark dirty after model change', async () => {
-                const inputEl = fixture.debugElement.query(By.css('input'))
-                    .nativeElement;
+                const inputEl = fixture.debugElement.query(By.css('input')).nativeElement;
 
                 expect(inputEl.classList).toContain('ng-pristine');
 
@@ -1258,8 +1116,7 @@ describe('NgxDateTime', () => {
             });
 
             it('should mark input touched on blur', () => {
-                const inputEl = fixture.debugElement.query(By.css('input'))
-                    .nativeElement;
+                const inputEl = fixture.debugElement.query(By.css('input')).nativeElement;
 
                 expect(inputEl.classList).toContain('ng-untouched');
 
@@ -1275,8 +1132,7 @@ describe('NgxDateTime', () => {
             });
 
             it('should not reformat invalid dates on blur', () => {
-                const inputEl = fixture.debugElement.query(By.css('input'))
-                    .nativeElement;
+                const inputEl = fixture.debugElement.query(By.css('input')).nativeElement;
 
                 inputEl.value = 'very-valid-date';
                 dispatchFakeEvent(inputEl, 'input');
@@ -1289,8 +1145,7 @@ describe('NgxDateTime', () => {
             });
 
             it('should mark input touched on calendar selection', async () => {
-                const inputEl = fixture.debugElement.query(By.css('input'))
-                    .nativeElement;
+                const inputEl = fixture.debugElement.query(By.css('input')).nativeElement;
 
                 expect(inputEl.classList).toContain('ng-untouched');
 
@@ -1309,18 +1164,12 @@ describe('NgxDateTime', () => {
                 beforeEach(() => {
                     testComponent.selectMode.set('range');
                     fixture.detectChanges();
-                    expect(testComponent.dateTimePicker().selectMode()).toBe(
-                        'range'
-                    );
+                    expect(testComponent.dateTimePicker().selectMode()).toBe('range');
                 });
 
                 it('should update dateTimePicker when model changes', async () => {
-                    expect(
-                        testComponent.dateTimePickerInput().currentValues().length
-                    ).toBe(0);
-                    expect(testComponent.dateTimePicker().selecteds().length).toBe(
-                        0
-                    );
+                    expect(testComponent.dateTimePickerInput().currentValues().length).toBe(0);
+                    expect(testComponent.dateTimePicker().selecteds().length).toBe(0);
 
                     const from = new Date(2017, JAN, 1);
                     const to = new Date(2017, JAN, 3);
@@ -1329,31 +1178,17 @@ describe('NgxDateTime', () => {
                     await fixture.whenStable();
                     fixture.detectChanges();
 
-                    expect(
-                        testComponent.dateTimePickerInput().currentValues().length
-                    ).toBe(2);
-                    expect(testComponent.dateTimePickerInput().currentValues()[0]).toEqual(
-                        from
-                    );
-                    expect(testComponent.dateTimePickerInput().currentValues()[1]).toEqual(
-                        to
-                    );
-                    expect(testComponent.dateTimePicker().selecteds().length).toBe(
-                        2
-                    );
-                    expect(testComponent.dateTimePicker().selecteds()[0]).toEqual(
-                        from
-                    );
-                    expect(testComponent.dateTimePicker().selecteds()[1]).toEqual(
-                        to
-                    );
+                    expect(testComponent.dateTimePickerInput().currentValues().length).toBe(2);
+                    expect(testComponent.dateTimePickerInput().currentValues()[0]).toEqual(from);
+                    expect(testComponent.dateTimePickerInput().currentValues()[1]).toEqual(to);
+                    expect(testComponent.dateTimePicker().selecteds().length).toBe(2);
+                    expect(testComponent.dateTimePicker().selecteds()[0]).toEqual(from);
+                    expect(testComponent.dateTimePicker().selecteds()[1]).toEqual(to);
                 });
 
                 it('should update model when date is selected', async () => {
                     expect(testComponent.moment()).toBeNull();
-                    expect(
-                        testComponent.dateTimePickerInput().currentValues().length
-                    ).toBe(0);
+                    expect(testComponent.dateTimePickerInput().currentValues().length).toBe(0);
 
                     const from = new Date(2017, JAN, 1);
                     const to = new Date(2017, JAN, 3);
@@ -1367,15 +1202,9 @@ describe('NgxDateTime', () => {
 
                     expect((testComponent.moment() as Date[])[0]).toEqual(from);
                     expect((testComponent.moment() as Date[])[1]).toEqual(to);
-                    expect(
-                        testComponent.dateTimePickerInput().currentValues().length
-                    ).toBe(2);
-                    expect(testComponent.dateTimePickerInput().currentValues()[0]).toEqual(
-                        from
-                    );
-                    expect(testComponent.dateTimePickerInput().currentValues()[1]).toEqual(
-                        to
-                    );
+                    expect(testComponent.dateTimePickerInput().currentValues().length).toBe(2);
+                    expect(testComponent.dateTimePickerInput().currentValues()[0]).toEqual(from);
+                    expect(testComponent.dateTimePickerInput().currentValues()[1]).toEqual(to);
                 });
             });
 
@@ -1383,18 +1212,12 @@ describe('NgxDateTime', () => {
                 beforeEach(() => {
                     testComponent.selectMode.set('rangeFrom');
                     fixture.detectChanges();
-                    expect(testComponent.dateTimePicker().selectMode()).toBe(
-                        'rangeFrom'
-                    );
+                    expect(testComponent.dateTimePicker().selectMode()).toBe('rangeFrom');
                 });
 
                 it('should update dateTimePicker when model changes', async () => {
-                    expect(
-                        testComponent.dateTimePickerInput().currentValues().length
-                    ).toBe(0);
-                    expect(testComponent.dateTimePicker().selecteds().length).toBe(
-                        0
-                    );
+                    expect(testComponent.dateTimePickerInput().currentValues().length).toBe(0);
+                    expect(testComponent.dateTimePicker().selecteds().length).toBe(0);
 
                     const from = new Date(2017, JAN, 1);
                     testComponent.moment.set([from]);
@@ -1402,18 +1225,10 @@ describe('NgxDateTime', () => {
                     await fixture.whenStable();
                     fixture.detectChanges();
 
-                    expect(testComponent.dateTimePickerInput().currentValues()[0]).toEqual(
-                        from
-                    );
-                    expect(
-                        testComponent.dateTimePickerInput().currentValues()[1]
-                    ).toBeFalsy();
-                    expect(testComponent.dateTimePicker().selecteds()[0]).toEqual(
-                        from
-                    );
-                    expect(
-                        testComponent.dateTimePicker().selecteds()[1]
-                    ).toBeFalsy();
+                    expect(testComponent.dateTimePickerInput().currentValues()[0]).toEqual(from);
+                    expect(testComponent.dateTimePickerInput().currentValues()[1]).toBeFalsy();
+                    expect(testComponent.dateTimePicker().selecteds()[0]).toEqual(from);
+                    expect(testComponent.dateTimePicker().selecteds()[1]).toBeFalsy();
                 });
 
                 it('should only update fromValue when date is selected', async () => {
@@ -1430,9 +1245,11 @@ describe('NgxDateTime', () => {
 
                     const newSelectedFrom = new Date(2017, JAN, 2);
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(NgxDateTimeContainer)
+                        By.directive(NgxDateTimeContainer),
                     );
-                    containerDebugElement.componentInstance.dateSelected(toLocalFields(newSelectedFrom));
+                    containerDebugElement.componentInstance.dateSelected(
+                        toLocalFields(newSelectedFrom),
+                    );
                     fixture.detectChanges();
                     await fixture.whenStable();
                     testComponent.dateTimePicker().confirmSelect();
@@ -1440,18 +1257,12 @@ describe('NgxDateTime', () => {
                     await fixture.whenStable();
                     fixture.detectChanges();
 
-                    expect(testComponent.dateTimePicker().selecteds()[0]).toEqual(
-                        newSelectedFrom
-                    );
-                    expect(testComponent.dateTimePicker().selecteds()[1]).toEqual(
-                        to
-                    );
+                    expect(testComponent.dateTimePicker().selecteds()[0]).toEqual(newSelectedFrom);
+                    expect(testComponent.dateTimePicker().selecteds()[1]).toEqual(to);
                     expect(testComponent.dateTimePickerInput().currentValues()[0]).toEqual(
-                        newSelectedFrom
+                        newSelectedFrom,
                     );
-                    expect(testComponent.dateTimePickerInput().currentValues()[1]).toEqual(
-                        to
-                    );
+                    expect(testComponent.dateTimePickerInput().currentValues()[1]).toEqual(to);
                     expect((testComponent.moment() as Date[])[0]).toEqual(newSelectedFrom);
                     expect((testComponent.moment() as Date[])[1]).toEqual(to);
                 });
@@ -1470,9 +1281,11 @@ describe('NgxDateTime', () => {
 
                     const newSelectedFrom = new Date(2017, JAN, 4);
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(NgxDateTimeContainer)
+                        By.directive(NgxDateTimeContainer),
                     );
-                    containerDebugElement.componentInstance.dateSelected(toLocalFields(newSelectedFrom));
+                    containerDebugElement.componentInstance.dateSelected(
+                        toLocalFields(newSelectedFrom),
+                    );
                     fixture.detectChanges();
                     await fixture.whenStable();
                     testComponent.dateTimePicker().confirmSelect();
@@ -1480,18 +1293,12 @@ describe('NgxDateTime', () => {
                     await fixture.whenStable();
                     fixture.detectChanges();
 
-                    expect(testComponent.dateTimePicker().selecteds()[0]).toEqual(
-                        newSelectedFrom
-                    );
-                    expect(
-                        testComponent.dateTimePicker().selecteds()[1]
-                    ).toBeFalsy();
+                    expect(testComponent.dateTimePicker().selecteds()[0]).toEqual(newSelectedFrom);
+                    expect(testComponent.dateTimePicker().selecteds()[1]).toBeFalsy();
                     expect(testComponent.dateTimePickerInput().currentValues()[0]).toEqual(
-                        newSelectedFrom
+                        newSelectedFrom,
                     );
-                    expect(
-                        testComponent.dateTimePickerInput().currentValues()[1]
-                    ).toBeFalsy();
+                    expect(testComponent.dateTimePickerInput().currentValues()[1]).toBeFalsy();
                     expect((testComponent.moment() as Date[])[0]).toEqual(newSelectedFrom);
                     expect((testComponent.moment() as Date[])[1]).toBeFalsy();
                 });
@@ -1501,18 +1308,12 @@ describe('NgxDateTime', () => {
                 beforeEach(() => {
                     testComponent.selectMode.set('rangeTo');
                     fixture.detectChanges();
-                    expect(testComponent.dateTimePicker().selectMode()).toBe(
-                        'rangeTo'
-                    );
+                    expect(testComponent.dateTimePicker().selectMode()).toBe('rangeTo');
                 });
 
                 it('should update dateTimePicker when model changes', async () => {
-                    expect(
-                        testComponent.dateTimePickerInput().currentValues().length
-                    ).toBe(0);
-                    expect(testComponent.dateTimePicker().selecteds().length).toBe(
-                        0
-                    );
+                    expect(testComponent.dateTimePickerInput().currentValues().length).toBe(0);
+                    expect(testComponent.dateTimePicker().selecteds().length).toBe(0);
 
                     const to = new Date(2017, JAN, 3);
                     testComponent.moment.set([null, to]);
@@ -1520,18 +1321,10 @@ describe('NgxDateTime', () => {
                     await fixture.whenStable();
                     fixture.detectChanges();
 
-                    expect(
-                        testComponent.dateTimePickerInput().currentValues()[0]
-                    ).toBeFalsy();
-                    expect(testComponent.dateTimePickerInput().currentValues()[1]).toEqual(
-                        to
-                    );
-                    expect(
-                        testComponent.dateTimePicker().selecteds()[0]
-                    ).toBeFalsy();
-                    expect(testComponent.dateTimePicker().selecteds()[1]).toEqual(
-                        to
-                    );
+                    expect(testComponent.dateTimePickerInput().currentValues()[0]).toBeFalsy();
+                    expect(testComponent.dateTimePickerInput().currentValues()[1]).toEqual(to);
+                    expect(testComponent.dateTimePicker().selecteds()[0]).toBeFalsy();
+                    expect(testComponent.dateTimePicker().selecteds()[1]).toEqual(to);
                 });
 
                 it('should only update toValue when date is selected', async () => {
@@ -1548,9 +1341,11 @@ describe('NgxDateTime', () => {
 
                     const newSelectedTo = new Date(2017, JAN, 4);
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(NgxDateTimeContainer)
+                        By.directive(NgxDateTimeContainer),
                     );
-                    containerDebugElement.componentInstance.dateSelected(toLocalFields(newSelectedTo));
+                    containerDebugElement.componentInstance.dateSelected(
+                        toLocalFields(newSelectedTo),
+                    );
                     fixture.detectChanges();
                     await fixture.whenStable();
                     testComponent.dateTimePicker().confirmSelect();
@@ -1558,17 +1353,11 @@ describe('NgxDateTime', () => {
                     await fixture.whenStable();
                     fixture.detectChanges();
 
-                    expect(testComponent.dateTimePicker().selecteds()[0]).toEqual(
-                        from
-                    );
-                    expect(testComponent.dateTimePicker().selecteds()[1]).toEqual(
-                        newSelectedTo
-                    );
-                    expect(testComponent.dateTimePickerInput().currentValues()[0]).toEqual(
-                        from
-                    );
+                    expect(testComponent.dateTimePicker().selecteds()[0]).toEqual(from);
+                    expect(testComponent.dateTimePicker().selecteds()[1]).toEqual(newSelectedTo);
+                    expect(testComponent.dateTimePickerInput().currentValues()[0]).toEqual(from);
                     expect(testComponent.dateTimePickerInput().currentValues()[1]).toEqual(
-                        newSelectedTo
+                        newSelectedTo,
                     );
                     expect((testComponent.moment() as Date[])[0]).toEqual(from);
                     expect((testComponent.moment() as Date[])[1]).toEqual(newSelectedTo);
@@ -1588,9 +1377,11 @@ describe('NgxDateTime', () => {
 
                     const newSelectedTo = new Date(2017, JAN, 1);
                     const containerDebugElement = fixture.debugElement.query(
-                        By.directive(NgxDateTimeContainer)
+                        By.directive(NgxDateTimeContainer),
                     );
-                    containerDebugElement.componentInstance.dateSelected(toLocalFields(newSelectedTo));
+                    containerDebugElement.componentInstance.dateSelected(
+                        toLocalFields(newSelectedTo),
+                    );
                     fixture.detectChanges();
                     await fixture.whenStable();
                     testComponent.dateTimePicker().confirmSelect();
@@ -1598,17 +1389,11 @@ describe('NgxDateTime', () => {
                     await fixture.whenStable();
                     fixture.detectChanges();
 
-                    expect(
-                        testComponent.dateTimePicker().selecteds()[0]
-                    ).toBeFalsy();
-                    expect(testComponent.dateTimePicker().selecteds()[1]).toEqual(
-                        newSelectedTo
-                    );
-                    expect(
-                        testComponent.dateTimePickerInput().currentValues()[0]
-                    ).toBeFalsy();
+                    expect(testComponent.dateTimePicker().selecteds()[0]).toBeFalsy();
+                    expect(testComponent.dateTimePicker().selecteds()[1]).toEqual(newSelectedTo);
+                    expect(testComponent.dateTimePickerInput().currentValues()[0]).toBeFalsy();
                     expect(testComponent.dateTimePickerInput().currentValues()[1]).toEqual(
-                        newSelectedTo
+                        newSelectedTo,
                     );
                     expect((testComponent.moment() as Date[])[0]).toBeFalsy();
                     expect((testComponent.moment() as Date[])[1]).toEqual(newSelectedTo);
@@ -1622,7 +1407,7 @@ describe('NgxDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithFormControl, [
-                    provideNgxNativeDateAdapter()
+                    provideNgxNativeDateAdapter(),
                 ]);
                 fixture.detectChanges();
 
@@ -1642,9 +1427,7 @@ describe('NgxDateTime', () => {
                 testComponent.formControl.setValue(selected);
                 fixture.detectChanges();
 
-                expect(testComponent.dateTimePickerInput().currentValue()).toEqual(
-                    selected
-                );
+                expect(testComponent.dateTimePickerInput().currentValue()).toEqual(selected);
                 expect(testComponent.dateTimePicker().selected()).toEqual(selected);
             });
 
@@ -1662,14 +1445,11 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 expect(testComponent.formControl.value).toEqual(selected);
-                expect(testComponent.dateTimePickerInput().currentValue()).toEqual(
-                    selected
-                );
+                expect(testComponent.dateTimePickerInput().currentValue()).toEqual(selected);
             });
 
             it('should disable input when form control disabled', () => {
-                const inputEl = fixture.debugElement.query(By.css('input'))
-                    .nativeElement;
+                const inputEl = fixture.debugElement.query(By.css('input')).nativeElement;
 
                 expect(inputEl.disabled).toBe(false);
 
@@ -1691,11 +1471,15 @@ describe('NgxDateTime', () => {
 
         describe('DateTimePicker with a FormControl disabled from the start', () => {
             it('should keep the input that is its own trigger disabled', () => {
-                const fixture = createComponent(DateTimePickerWithFormControl, [provideNgxNativeDateAdapter()]);
+                const fixture = createComponent(DateTimePickerWithFormControl, [
+                    provideNgxNativeDateAdapter(),
+                ]);
                 fixture.componentInstance.formControl.disable();
                 fixture.detectChanges();
 
-                expect(fixture.debugElement.query(By.css('input')).nativeElement.disabled).toBe(true);
+                expect(fixture.debugElement.query(By.css('input')).nativeElement.disabled).toBe(
+                    true,
+                );
             });
         });
 
@@ -1705,7 +1489,7 @@ describe('NgxDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithTrigger, [
-                    provideNgxNativeDateAdapter()
+                    provideNgxNativeDateAdapter(),
                 ]);
                 fixture.detectChanges();
 
@@ -1719,27 +1503,27 @@ describe('NgxDateTime', () => {
             });
 
             it('should open the picker when trigger clicked', () => {
-                expect(
-                    document.querySelector('ngx-date-time-container')
-                ).toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).toBeNull();
 
                 const toggle = fixture.debugElement.query(By.css('button'));
                 dispatchMouseEvent(toggle.nativeElement, 'click');
                 fixture.detectChanges();
 
-                expect(
-                    document.querySelector('ngx-date-time-container')
-                ).not.toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).not.toBeNull();
             });
 
             it('should tell that the trigger opens a dialog, and whether the picker is open', async () => {
                 const triggers: HTMLElement[] = fixture.debugElement
                     .queryAll(By.directive(NgxDateTimeTrigger))
                     .map(trigger => trigger.nativeElement);
-                const expanded = () => triggers.map(trigger => trigger.getAttribute('aria-expanded'));
+                const expanded = () =>
+                    triggers.map(trigger => trigger.getAttribute('aria-expanded'));
 
                 expect(triggers.map(trigger => trigger.localName)).toEqual(['button', 'span']);
-                expect(triggers.map(trigger => trigger.getAttribute('aria-haspopup'))).toEqual(['dialog', 'dialog']);
+                expect(triggers.map(trigger => trigger.getAttribute('aria-haspopup'))).toEqual([
+                    'dialog',
+                    'dialog',
+                ]);
                 expect(expanded()).toEqual(['false', 'false']);
 
                 testComponent.dateTimePicker().open();
@@ -1756,21 +1540,16 @@ describe('NgxDateTime', () => {
             it('should not open the picker when trigger clicked if dateTimePicker is disabled', () => {
                 testComponent.disabled.set(true);
                 fixture.detectChanges();
-                const toggle = fixture.debugElement.query(By.css('button'))
-                    .nativeElement;
+                const toggle = fixture.debugElement.query(By.css('button')).nativeElement;
 
                 expect(toggle.classList).toContain('ngx-dt-trigger-disabled');
                 expect(toggle.hasAttribute('disabled')).toBe(true);
-                expect(
-                    document.querySelector('ngx-date-time-container')
-                ).toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).toBeNull();
 
                 dispatchMouseEvent(toggle, 'click');
                 fixture.detectChanges();
 
-                expect(
-                    document.querySelector('ngx-date-time-container')
-                ).toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).toBeNull();
             });
 
             it('should not open the picker when trigger clicked if input is disabled', () => {
@@ -1778,21 +1557,16 @@ describe('NgxDateTime', () => {
 
                 testComponent.dateTimePickerInput().setDisabledState(true);
                 fixture.detectChanges();
-                const toggle = fixture.debugElement.query(By.css('button'))
-                    .nativeElement;
+                const toggle = fixture.debugElement.query(By.css('button')).nativeElement;
 
                 expect(toggle.classList).toContain('ngx-dt-trigger-disabled');
                 expect(toggle.hasAttribute('disabled')).toBe(true);
-                expect(
-                    document.querySelector('ngx-date-time-container')
-                ).toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).toBeNull();
 
                 dispatchMouseEvent(toggle, 'click');
                 fixture.detectChanges();
 
-                expect(
-                    document.querySelector('ngx-date-time-container')
-                ).toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).toBeNull();
             });
         });
 
@@ -1802,7 +1576,7 @@ describe('NgxDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithTrigger, [
-                    provideNgxNativeDateAdapter()
+                    provideNgxNativeDateAdapter(),
                 ]);
                 fixture.detectChanges();
 
@@ -1860,18 +1634,15 @@ describe('NgxDateTime', () => {
         });
 
         describe('DateTimePicker with min and max validation', () => {
-            let fixture: ComponentFixture<
-                DateTimePickerWithMinAndMaxValidation
-            >;
+            let fixture: ComponentFixture<DateTimePickerWithMinAndMaxValidation>;
             let testComponent: DateTimePickerWithMinAndMaxValidation;
             let minMoment: Date;
             let maxMoment: Date;
 
             beforeEach(async () => {
-                fixture = createComponent(
-                    DateTimePickerWithMinAndMaxValidation,
-                    [provideNgxNativeDateAdapter()]
-                );
+                fixture = createComponent(DateTimePickerWithMinAndMaxValidation, [
+                    provideNgxNativeDateAdapter(),
+                ]);
                 fixture.detectChanges();
 
                 testComponent = fixture.componentInstance;
@@ -1890,12 +1661,8 @@ describe('NgxDateTime', () => {
             });
 
             it('should use min and max dates specified by the input', () => {
-                expect(testComponent.dateTimePicker().minDateTime()).toEqual(
-                    minMoment
-                );
-                expect(testComponent.dateTimePicker().maxDateTime()).toEqual(
-                    maxMoment
-                );
+                expect(testComponent.dateTimePicker().minDateTime()).toEqual(minMoment);
+                expect(testComponent.dateTimePicker().maxDateTime()).toEqual(maxMoment);
             });
 
             it('should mark invalid when value is before minMoment', async () => {
@@ -1905,8 +1672,7 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 expect(
-                    fixture.debugElement.query(By.css('input')).nativeElement
-                        .classList
+                    fixture.debugElement.query(By.css('input')).nativeElement.classList,
                 ).toContain('ng-invalid');
             });
 
@@ -1918,8 +1684,7 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 expect(
-                    fixture.debugElement.query(By.css('input')).nativeElement
-                        .classList
+                    fixture.debugElement.query(By.css('input')).nativeElement.classList,
                 ).toContain('ng-invalid');
             });
 
@@ -1930,8 +1695,7 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 expect(
-                    fixture.debugElement.query(By.css('input')).nativeElement
-                        .classList
+                    fixture.debugElement.query(By.css('input')).nativeElement.classList,
                 ).not.toContain('ng-invalid');
             });
 
@@ -1942,8 +1706,7 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 expect(
-                    fixture.debugElement.query(By.css('input')).nativeElement
-                        .classList
+                    fixture.debugElement.query(By.css('input')).nativeElement.classList,
                 ).not.toContain('ng-invalid');
             });
 
@@ -1954,8 +1717,7 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 expect(
-                    fixture.debugElement.query(By.css('input')).nativeElement
-                        .classList
+                    fixture.debugElement.query(By.css('input')).nativeElement.classList,
                 ).not.toContain('ng-invalid');
             });
 
@@ -1970,18 +1732,18 @@ describe('NgxDateTime', () => {
                 await fixture.whenStable();
                 fixture.detectChanges();
                 const calendarDebugElement = fixture.debugElement.query(
-                    By.directive(NgxDateTimeContainer)
+                    By.directive(NgxDateTimeContainer),
                 );
                 const calendarElement = calendarDebugElement.nativeElement;
 
                 const decreaseHourBtn = calendarElement.querySelector(
-                    '[aria-label="Minus an hour"]'
+                    '[aria-label="Minus an hour"]',
                 );
                 const decreaseMinuteBtn = calendarElement.querySelector(
-                    '[aria-label="Minus a minute"]'
+                    '[aria-label="Minus a minute"]',
                 );
                 const decreaseSecondBtn = calendarElement.querySelector(
-                    '[aria-label="Minus a second"]'
+                    '[aria-label="Minus a second"]',
                 );
                 expect(decreaseHourBtn.hasAttribute('disabled')).toBe(true);
                 expect(decreaseMinuteBtn.hasAttribute('disabled')).toBe(true);
@@ -1999,18 +1761,16 @@ describe('NgxDateTime', () => {
                 await fixture.whenStable();
                 fixture.detectChanges();
                 const calendarDebugElement = fixture.debugElement.query(
-                    By.directive(NgxDateTimeContainer)
+                    By.directive(NgxDateTimeContainer),
                 );
                 const calendarElement = calendarDebugElement.nativeElement;
 
-                const increaseHourBtn = calendarElement.querySelector(
-                    '[aria-label="Add an hour"]'
-                );
+                const increaseHourBtn = calendarElement.querySelector('[aria-label="Add an hour"]');
                 const increaseMinuteBtn = calendarElement.querySelector(
-                    '[aria-label="Add a minute"]'
+                    '[aria-label="Add a minute"]',
                 );
                 const increaseSecondBtn = calendarElement.querySelector(
-                    '[aria-label="Add a second"]'
+                    '[aria-label="Add a second"]',
                 );
                 expect(increaseHourBtn.hasAttribute('disabled')).toBe(true);
                 expect(increaseMinuteBtn.hasAttribute('disabled')).toBe(true);
@@ -2024,7 +1784,7 @@ describe('NgxDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithFilterValidation, [
-                    provideNgxNativeDateAdapter()
+                    provideNgxNativeDateAdapter(),
                 ]);
                 fixture.detectChanges();
                 testComponent = fixture.componentInstance;
@@ -2043,8 +1803,7 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 expect(
-                    fixture.debugElement.query(By.css('input')).nativeElement
-                        .classList
+                    fixture.debugElement.query(By.css('input')).nativeElement.classList,
                 ).toContain('ng-invalid');
 
                 testComponent.date.set(new Date(2017, JAN, 2));
@@ -2053,8 +1812,7 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 expect(
-                    fixture.debugElement.query(By.css('input')).nativeElement
-                        .classList
+                    fixture.debugElement.query(By.css('input')).nativeElement.classList,
                 ).not.toContain('ng-invalid');
             });
 
@@ -2081,43 +1839,28 @@ describe('NgxDateTime', () => {
                 await fixture.whenStable();
                 fixture.detectChanges();
 
-                expect(
-                    document.querySelector('ngx-date-time-container')
-                ).not.toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).not.toBeNull();
 
-                const cellOne = document.querySelector(
-                    '[aria-label="January 1, 2017"]'
-                );
-                const cellTwo = document.querySelector(
-                    '[aria-label="January 2, 2017"]'
-                );
+                const cellOne = document.querySelector('[aria-label="January 1, 2017"]');
+                const cellTwo = document.querySelector('[aria-label="January 2, 2017"]');
 
-                expect(cellOne!.classList).toContain(
-                    'ngx-dt-calendar-cell-disabled'
-                );
-                expect(cellTwo!.classList).not.toContain(
-                    'ngx-dt-calendar-cell-disabled'
-                );
+                expect(cellOne!.classList).toContain('ngx-dt-calendar-cell-disabled');
+                expect(cellTwo!.classList).not.toContain('ngx-dt-calendar-cell-disabled');
             });
         });
 
         describe('DateTimePicker with change and input events', () => {
-            let fixture: ComponentFixture<
-                DateTimePickerWithChangeAndInputEvents
-            >;
+            let fixture: ComponentFixture<DateTimePickerWithChangeAndInputEvents>;
             let testComponent: DateTimePickerWithChangeAndInputEvents;
             let inputEl: HTMLInputElement;
 
             beforeEach(async () => {
-                fixture = createComponent(
-                    DateTimePickerWithChangeAndInputEvents,
-                    [provideNgxNativeDateAdapter()]
-                );
+                fixture = createComponent(DateTimePickerWithChangeAndInputEvents, [
+                    provideNgxNativeDateAdapter(),
+                ]);
                 fixture.detectChanges();
                 testComponent = fixture.componentInstance;
-                inputEl = fixture.debugElement.query(By.css('input'))
-                    .nativeElement;
-
+                inputEl = fixture.debugElement.query(By.css('input')).nativeElement;
             });
 
             afterEach(async () => {
@@ -2128,35 +1871,25 @@ describe('NgxDateTime', () => {
 
             it('should fire input and dateTimeInput events when user types input', () => {
                 expect(testComponent.handleChange).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeChange
-                ).not.toHaveBeenCalled();
+                expect(testComponent.handleDateTimeChange).not.toHaveBeenCalled();
                 expect(testComponent.handleInput).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeInput
-                ).not.toHaveBeenCalled();
+                expect(testComponent.handleDateTimeInput).not.toHaveBeenCalled();
 
                 inputEl.value = '1/1/2001, 12:00:00 AM';
                 dispatchFakeEvent(inputEl, 'input');
                 fixture.detectChanges();
 
                 expect(testComponent.handleChange).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeChange
-                ).not.toHaveBeenCalled();
+                expect(testComponent.handleDateTimeChange).not.toHaveBeenCalled();
                 expect(testComponent.handleInput).toHaveBeenCalled();
                 expect(testComponent.handleDateTimeInput).toHaveBeenCalled();
             });
 
             it('should fire change and dateTimeChange events when user commits typed input', () => {
                 expect(testComponent.handleChange).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeChange
-                ).not.toHaveBeenCalled();
+                expect(testComponent.handleDateTimeChange).not.toHaveBeenCalled();
                 expect(testComponent.handleInput).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeInput
-                ).not.toHaveBeenCalled();
+                expect(testComponent.handleDateTimeInput).not.toHaveBeenCalled();
 
                 dispatchFakeEvent(inputEl, 'change');
                 fixture.detectChanges();
@@ -2164,31 +1897,21 @@ describe('NgxDateTime', () => {
                 expect(testComponent.handleChange).toHaveBeenCalled();
                 expect(testComponent.handleDateTimeChange).toHaveBeenCalled();
                 expect(testComponent.handleInput).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeInput
-                ).not.toHaveBeenCalled();
+                expect(testComponent.handleDateTimeInput).not.toHaveBeenCalled();
             });
 
             it('should fire dateTimeChange and dateTimeInput events when user selects calendar date', async () => {
                 expect(testComponent.handleChange).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeChange
-                ).not.toHaveBeenCalled();
+                expect(testComponent.handleDateTimeChange).not.toHaveBeenCalled();
                 expect(testComponent.handleInput).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeInput
-                ).not.toHaveBeenCalled();
+                expect(testComponent.handleDateTimeInput).not.toHaveBeenCalled();
 
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
 
-                expect(
-                    document.querySelector('ngx-date-time-container')
-                ).not.toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).not.toBeNull();
 
-                const cells = document.querySelectorAll(
-                    '.ngx-dt-calendar-cell'
-                );
+                const cells = document.querySelectorAll('.ngx-dt-calendar-cell');
                 dispatchMouseEvent(cells[0], 'click');
                 fixture.detectChanges();
                 await fixture.whenStable();
@@ -2205,24 +1928,16 @@ describe('NgxDateTime', () => {
 
             it('should fire dateTimeChange and dateTimeInput events when user change hour', async () => {
                 expect(testComponent.handleChange).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeChange
-                ).not.toHaveBeenCalled();
+                expect(testComponent.handleDateTimeChange).not.toHaveBeenCalled();
                 expect(testComponent.handleInput).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeInput
-                ).not.toHaveBeenCalled();
+                expect(testComponent.handleDateTimeInput).not.toHaveBeenCalled();
 
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
 
-                expect(
-                    document.querySelector('ngx-date-time-container')
-                ).not.toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).not.toBeNull();
 
-                const increaseHourBtn = document.querySelector(
-                    '[aria-label="Add an hour"]'
-                );
+                const increaseHourBtn = document.querySelector('[aria-label="Add an hour"]');
                 dispatchMouseEvent(increaseHourBtn, 'click');
                 fixture.detectChanges();
                 await fixture.whenStable();
@@ -2234,9 +1949,7 @@ describe('NgxDateTime', () => {
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
 
-                const decreaseHourBtn = document.querySelector(
-                    '[aria-label="Minus an hour"]'
-                );
+                const decreaseHourBtn = document.querySelector('[aria-label="Minus an hour"]');
                 dispatchMouseEvent(decreaseHourBtn, 'click');
                 fixture.detectChanges();
                 await fixture.whenStable();
@@ -2246,35 +1959,23 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 expect(testComponent.handleChange).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeChange
-                ).toHaveBeenCalledTimes(2);
+                expect(testComponent.handleDateTimeChange).toHaveBeenCalledTimes(2);
                 expect(testComponent.handleInput).not.toHaveBeenCalled();
-                expect(testComponent.handleDateTimeInput).toHaveBeenCalledTimes(
-                    2
-                );
+                expect(testComponent.handleDateTimeInput).toHaveBeenCalledTimes(2);
             });
 
             it('should fire dateTimeChange and dateTimeInput events when user change minute', async () => {
                 expect(testComponent.handleChange).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeChange
-                ).not.toHaveBeenCalled();
+                expect(testComponent.handleDateTimeChange).not.toHaveBeenCalled();
                 expect(testComponent.handleInput).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeInput
-                ).not.toHaveBeenCalled();
+                expect(testComponent.handleDateTimeInput).not.toHaveBeenCalled();
 
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
 
-                expect(
-                    document.querySelector('ngx-date-time-container')
-                ).not.toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).not.toBeNull();
 
-                const increaseMinuteBtn = document.querySelector(
-                    '[aria-label="Add a minute"]'
-                );
+                const increaseMinuteBtn = document.querySelector('[aria-label="Add a minute"]');
                 dispatchMouseEvent(increaseMinuteBtn, 'click');
                 fixture.detectChanges();
                 await fixture.whenStable();
@@ -2286,9 +1987,7 @@ describe('NgxDateTime', () => {
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
 
-                const decreaseMinuteBtn = document.querySelector(
-                    '[aria-label="Minus a minute"]'
-                );
+                const decreaseMinuteBtn = document.querySelector('[aria-label="Minus a minute"]');
                 dispatchMouseEvent(decreaseMinuteBtn, 'click');
                 fixture.detectChanges();
                 await fixture.whenStable();
@@ -2298,35 +1997,23 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 expect(testComponent.handleChange).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeChange
-                ).toHaveBeenCalledTimes(2);
+                expect(testComponent.handleDateTimeChange).toHaveBeenCalledTimes(2);
                 expect(testComponent.handleInput).not.toHaveBeenCalled();
-                expect(testComponent.handleDateTimeInput).toHaveBeenCalledTimes(
-                    2
-                );
+                expect(testComponent.handleDateTimeInput).toHaveBeenCalledTimes(2);
             });
 
             it('should fire dateTimeChange and dateTimeInput events when user change second', async () => {
                 expect(testComponent.handleChange).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeChange
-                ).not.toHaveBeenCalled();
+                expect(testComponent.handleDateTimeChange).not.toHaveBeenCalled();
                 expect(testComponent.handleInput).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeInput
-                ).not.toHaveBeenCalled();
+                expect(testComponent.handleDateTimeInput).not.toHaveBeenCalled();
 
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
 
-                expect(
-                    document.querySelector('ngx-date-time-container')
-                ).not.toBeNull();
+                expect(document.querySelector('ngx-date-time-container')).not.toBeNull();
 
-                const increaseSecondBtn = document.querySelector(
-                    '[aria-label="Add a second"]'
-                );
+                const increaseSecondBtn = document.querySelector('[aria-label="Add a second"]');
                 dispatchMouseEvent(increaseSecondBtn, 'click');
                 fixture.detectChanges();
                 await fixture.whenStable();
@@ -2338,9 +2025,7 @@ describe('NgxDateTime', () => {
                 testComponent.dateTimePicker().open();
                 fixture.detectChanges();
 
-                const decreaseSecondBtn = document.querySelector(
-                    '[aria-label="Minus a second"]'
-                );
+                const decreaseSecondBtn = document.querySelector('[aria-label="Minus a second"]');
                 dispatchMouseEvent(decreaseSecondBtn, 'click');
                 fixture.detectChanges();
                 await fixture.whenStable();
@@ -2350,33 +2035,23 @@ describe('NgxDateTime', () => {
                 fixture.detectChanges();
 
                 expect(testComponent.handleChange).not.toHaveBeenCalled();
-                expect(
-                    testComponent.handleDateTimeChange
-                ).toHaveBeenCalledTimes(2);
+                expect(testComponent.handleDateTimeChange).toHaveBeenCalledTimes(2);
                 expect(testComponent.handleInput).not.toHaveBeenCalled();
-                expect(testComponent.handleDateTimeInput).toHaveBeenCalledTimes(
-                    2
-                );
+                expect(testComponent.handleDateTimeInput).toHaveBeenCalledTimes(2);
             });
 
             it('should NOT fire the dateTimeInput event if the value has not changed', () => {
-                expect(
-                    testComponent.handleDateTimeInput
-                ).not.toHaveBeenCalled();
+                expect(testComponent.handleDateTimeInput).not.toHaveBeenCalled();
 
                 inputEl.value = '12/12/2012, 12:00:00 AM';
                 dispatchFakeEvent(inputEl, 'input');
                 fixture.detectChanges();
 
-                expect(testComponent.handleDateTimeInput).toHaveBeenCalledTimes(
-                    1
-                );
+                expect(testComponent.handleDateTimeInput).toHaveBeenCalledTimes(1);
                 dispatchFakeEvent(inputEl, 'input');
                 fixture.detectChanges();
 
-                expect(testComponent.handleDateTimeInput).toHaveBeenCalledTimes(
-                    1
-                );
+                expect(testComponent.handleDateTimeInput).toHaveBeenCalledTimes(1);
             });
         });
 
@@ -2386,7 +2061,7 @@ describe('NgxDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithISOStrings, [
-                    provideNgxNativeDateAdapter()
+                    provideNgxNativeDateAdapter(),
                 ]);
                 fixture.detectChanges();
                 testComponent = fixture.componentInstance;
@@ -2403,27 +2078,22 @@ describe('NgxDateTime', () => {
                 await fixture.whenStable();
                 fixture.detectChanges();
 
-                expect(testComponent.dateTimePicker().startAt()).toEqual(
-                    new Date(2017, JUL, 1)
-                );
+                expect(testComponent.dateTimePicker().startAt()).toEqual(new Date(2017, JUL, 1));
                 expect(testComponent.dateTimePickerInput().currentValue()).toEqual(
-                    new Date(2017, JUN, 1)
+                    new Date(2017, JUN, 1),
                 );
-                expect(testComponent.dateTimePickerInput().min()).toEqual(
-                    new Date(2017, JAN, 1)
-                );
-                expect(testComponent.dateTimePickerInput().max()).toEqual(
-                    new Date(2017, DEC, 31)
-                );
+                expect(testComponent.dateTimePickerInput().min()).toEqual(new Date(2017, JAN, 1));
+                expect(testComponent.dateTimePickerInput().max()).toEqual(new Date(2017, DEC, 31));
             });
         });
-
 
         describe('DateTimePicker in a right-to-left place', () => {
             let fixture: ComponentFixture<RightToLeftDateTimePicker>;
 
             beforeEach(() => {
-                fixture = createComponent(RightToLeftDateTimePicker, [provideNgxNativeDateAdapter()]);
+                fixture = createComponent(RightToLeftDateTimePicker, [
+                    provideNgxNativeDateAdapter(),
+                ]);
                 fixture.detectChanges();
             });
 
@@ -2434,7 +2104,10 @@ describe('NgxDateTime', () => {
 
             /** The direction of the open picker: the overlay puts it on an element around the pane */
             function pickerDirection(): string | null {
-                return document.querySelector('.ngx-dt-container')!.closest('[dir]')!.getAttribute('dir');
+                return document
+                    .querySelector('.ngx-dt-container')!
+                    .closest('[dir]')!
+                    .getAttribute('dir');
             }
 
             it('should open the popup right to left', () => {
@@ -2463,7 +2136,7 @@ describe('NgxDateTime', () => {
             it('should take the panel class of each opening', async () => {
                 TestBed.configureTestingModule({
                     imports: [DateTimePickerWithPanelClass],
-                    providers: [provideNgxNativeDateAdapter()]
+                    providers: [provideNgxNativeDateAdapter()],
                 });
                 const fixture = TestBed.createComponent(DateTimePickerWithPanelClass);
                 fixture.detectChanges();
@@ -2472,7 +2145,9 @@ describe('NgxDateTime', () => {
                 picker.open();
                 fixture.detectChanges();
                 await fixture.whenStable();
-                expect(document.querySelector('.cdk-overlay-pane')!.classList).toContain('first-panel');
+                expect(document.querySelector('.cdk-overlay-pane')!.classList).toContain(
+                    'first-panel',
+                );
 
                 picker.close();
                 fixture.detectChanges();
@@ -2498,7 +2173,7 @@ describe('NgxDateTime', () => {
 
             beforeEach(async () => {
                 fixture = createComponent(DateTimePickerWithEvents, [
-                    provideNgxNativeDateAdapter()
+                    provideNgxNativeDateAdapter(),
                 ]);
                 fixture.detectChanges();
                 testComponent = fixture.componentInstance;
@@ -2558,13 +2233,14 @@ describe('NgxDateTime', () => {
 
                 expect(testComponent.closedSpy).toHaveBeenCalledWith(null);
             });
-
         });
     });
 
     describe('DateTimePicker that opens on focus', () => {
         it('should give the focus back to the input and stay closed', async () => {
-            const fixture = createComponent(DateTimePickerOpenOnFocus, [provideNgxNativeDateAdapter()]);
+            const fixture = createComponent(DateTimePickerOpenOnFocus, [
+                provideNgxNativeDateAdapter(),
+            ]);
             fixture.detectChanges();
             const input: HTMLInputElement = fixture.nativeElement.querySelector('input');
             const picker = fixture.componentInstance.dateTimePicker();
@@ -2590,7 +2266,13 @@ describe('NgxDateTime', () => {
 
         beforeEach(() => {
             animations = mockAnimations();
-            fixture = createComponent(DateTimePickerWithEvents, [provideNgxNativeDateAdapter()], [], [], true);
+            fixture = createComponent(
+                DateTimePickerWithEvents,
+                [provideNgxNativeDateAdapter()],
+                [],
+                [],
+                true,
+            );
             fixture.detectChanges();
             testComponent = fixture.componentInstance;
         });
@@ -2629,7 +2311,9 @@ describe('NgxDateTime', () => {
             // The container is still there while it fades out
             expect(testComponent.beforeCloseSpy).toHaveBeenCalledTimes(1);
             expect(testComponent.closedSpy).not.toHaveBeenCalled();
-            expect(document.querySelector('.cdk-overlay-pane ngx-date-time-container')).not.toBeNull();
+            expect(
+                document.querySelector('.cdk-overlay-pane ngx-date-time-container'),
+            ).not.toBeNull();
             expect(picker.closing).toBe(true);
 
             animations.finish();
@@ -2656,7 +2340,9 @@ describe('NgxDateTime', () => {
             expect(testComponent.closedSpy).toHaveBeenCalledTimes(1);
             expect(picker.closing).toBe(false);
             expect(picker.opening).toBe(true);
-            expect(document.querySelectorAll('.cdk-overlay-pane ngx-date-time-container')).toHaveLength(1);
+            expect(
+                document.querySelectorAll('.cdk-overlay-pane ngx-date-time-container'),
+            ).toHaveLength(1);
 
             // The end of the old leave animation does not close the new picker
             const openedAgain = nextEmission(picker.afterPickerOpen);
@@ -2667,7 +2353,9 @@ describe('NgxDateTime', () => {
 
             expect(picker.isOpen()).toBe(true);
             expect(testComponent.closedSpy).toHaveBeenCalledTimes(1);
-            expect(document.querySelector('.cdk-overlay-pane ngx-date-time-container')).not.toBeNull();
+            expect(
+                document.querySelector('.cdk-overlay-pane ngx-date-time-container'),
+            ).not.toBeNull();
         });
 
         it('should close while it is opening', async () => {
@@ -2700,7 +2388,7 @@ describe('NgxDateTime', () => {
     describe('with missing DateTimeAdapter and NGX_DATE_TIME_FORMATS', () => {
         it('should throw when created', () => {
             expect(() => createComponent(StandardDateTimePicker)).toThrow(
-                /NgxDateTimePicker: No provider found for .*/
+                /NgxDateTimePicker: No provider found for .*/,
             );
         });
     });
@@ -2709,12 +2397,15 @@ describe('NgxDateTime', () => {
 @Component({
     imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [ngxDateTime]="dt" [value]="date()">
-        <ngx-date-time [opened]="opened()"
-                       [disabled]="disabled()"
-                       [pickerType]="pickerType()"
-                       [pickerMode]="pickerMode()" #dt />
-    `
+        <input [ngxDateTime]="dt" [value]="date()" />
+        <ngx-date-time
+            [opened]="opened()"
+            [disabled]="disabled()"
+            [pickerType]="pickerType()"
+            [pickerMode]="pickerMode()"
+            #dt
+        />
+    `,
 })
 class StandardDateTimePicker {
     readonly date = signal<Date | null>(new Date(2020, JAN, 1));
@@ -2729,13 +2420,15 @@ class StandardDateTimePicker {
 @Component({
     imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [ngxDateTime]="dt" [selectMode]="selectMode()" [values]="dates()">
-        <ngx-date-time [startAt]="startAt()" [endAt]="endAt()"
-                       [pickerType]="pickerType()" #dt />
-    `
+        <input [ngxDateTime]="dt" [selectMode]="selectMode()" [values]="dates()" />
+        <ngx-date-time [startAt]="startAt()" [endAt]="endAt()" [pickerType]="pickerType()" #dt />
+    `,
 })
 class RangeDateTimePicker {
-    readonly dates = signal<(Date | null)[] | null>([new Date(2020, JAN, 1), new Date(2020, FEB, 1)]);
+    readonly dates = signal<(Date | null)[] | null>([
+        new Date(2020, JAN, 1),
+        new Date(2020, FEB, 1),
+    ]);
     readonly selectMode = signal<NgxSelectMode>('range');
     readonly pickerType = signal<NgxPickerType>('dateTime');
     readonly startAt = signal(new Date(2020, JAN, 1));
@@ -2747,18 +2440,18 @@ class RangeDateTimePicker {
 @Component({
     imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [ngxDateTime]="dt">
-        <input [ngxDateTime]="dt">
+        <input [ngxDateTime]="dt" />
+        <input [ngxDateTime]="dt" />
         <ngx-date-time #dt />
-    `
+    `,
 })
-class MultiInputDateTimePicker { }
+class MultiInputDateTimePicker {}
 
 @Component({
     imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
         <ngx-date-time #dt />
-    `
+    `,
 })
 class NoInputDateTimePicker {
     readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
@@ -2767,9 +2460,9 @@ class NoInputDateTimePicker {
 @Component({
     imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [ngxDateTime]="dt" [value]="date()">
+        <input [ngxDateTime]="dt" [value]="date()" />
         <ngx-date-time #dt [startAt]="startDate()" />
-    `
+    `,
 })
 class DateTimePickerWithStartAt {
     readonly date = signal(new Date(2020, JAN, 1));
@@ -2780,11 +2473,14 @@ class DateTimePickerWithStartAt {
 @Component({
     imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [ngxDateTime]="dt" [value]="date()">
-        <ngx-date-time #dt [startView]="startView()"
-                       (monthSelected)="onMonthSelection()"
-                       (yearSelected)="onYearSelection()" />
-    `
+        <input [ngxDateTime]="dt" [value]="date()" />
+        <ngx-date-time
+            #dt
+            [startView]="startView()"
+            (monthSelected)="onMonthSelection()"
+            (yearSelected)="onYearSelection()"
+        />
+    `,
 })
 class DateTimePickerWithStartView {
     readonly date = signal(new Date(2020, JAN, 1));
@@ -2798,9 +2494,9 @@ class DateTimePickerWithStartView {
 @Component({
     imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [(ngModel)]="moment" [selectMode]="selectMode()" [ngxDateTime]="dt">
+        <input [(ngModel)]="moment" [selectMode]="selectMode()" [ngxDateTime]="dt" />
         <ngx-date-time #dt />
-    `
+    `,
 })
 class DateTimePickerWithNgModel {
     readonly moment = signal<(Date | null)[] | Date | null>(null);
@@ -2812,11 +2508,9 @@ class DateTimePickerWithNgModel {
 @Component({
     imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [formControl]="formControl"
-               [ngxDateTime]="dt"
-               [ngxDateTimeTrigger]="dt">
+        <input [formControl]="formControl" [ngxDateTime]="dt" [ngxDateTimeTrigger]="dt" />
         <ngx-date-time #dt />
-    `
+    `,
 })
 class DateTimePickerWithFormControl {
     readonly formControl = new FormControl<Date | null>(null);
@@ -2828,11 +2522,11 @@ class DateTimePickerWithFormControl {
 @Component({
     imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [ngxDateTime]="dt">
+        <input [ngxDateTime]="dt" />
         <button [ngxDateTimeTrigger]="dt" [disabled]="triggerDisabled()">Icon</button>
         <span [ngxDateTimeTrigger]="dt" [disabled]="triggerDisabled()">Icon</span>
         <ngx-date-time [disabled]="disabled()" #dt />
-    `
+    `,
 })
 class DateTimePickerWithTrigger {
     readonly disabled = signal<boolean | undefined>(undefined);
@@ -2844,11 +2538,15 @@ class DateTimePickerWithTrigger {
 @Component({
     imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [(ngModel)]="date" [min]="min()" [max]="max()"
-               [ngxDateTime]="dt"
-               [ngxDateTimeTrigger]="dt">
+        <input
+            [(ngModel)]="date"
+            [min]="min()"
+            [max]="max()"
+            [ngxDateTime]="dt"
+            [ngxDateTimeTrigger]="dt"
+        />
         <ngx-date-time [showSecondsTimer]="true" #dt />
-    `
+    `,
 })
 class DateTimePickerWithMinAndMaxValidation {
     readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
@@ -2863,12 +2561,14 @@ class DateTimePickerWithMinAndMaxValidation {
 @Component({
     imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [(ngModel)]="date"
-               [ngxDateTimeFilter]="filter"
-               [ngxDateTime]="dt"
-               [ngxDateTimeTrigger]="dt">
+        <input
+            [(ngModel)]="date"
+            [ngxDateTimeFilter]="filter"
+            [ngxDateTime]="dt"
+            [ngxDateTimeTrigger]="dt"
+        />
         <ngx-date-time [showSecondsTimer]="true" #dt />
-    `
+    `,
 })
 class DateTimePickerWithFilterValidation {
     readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
@@ -2881,14 +2581,16 @@ class DateTimePickerWithFilterValidation {
 @Component({
     imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-        <input [ngxDateTime]="dt"
-               [ngxDateTimeTrigger]="dt"
-               (change)="handleChange()"
-               (input)="handleInput()"
-               (dateTimeChange)="handleDateTimeChange()"
-               (dateTimeInput)="handleDateTimeInput()">
+        <input
+            [ngxDateTime]="dt"
+            [ngxDateTimeTrigger]="dt"
+            (change)="handleChange()"
+            (input)="handleInput()"
+            (dateTimeChange)="handleDateTimeChange()"
+            (dateTimeInput)="handleDateTimeInput()"
+        />
         <ngx-date-time [showSecondsTimer]="true" #dt />
-    `
+    `,
 })
 class DateTimePickerWithChangeAndInputEvents {
     readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
@@ -2904,9 +2606,9 @@ class DateTimePickerWithChangeAndInputEvents {
 @Component({
     imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-    <input [ngxDateTime]="dt" [(ngModel)]="value" [min]="min()" [max]="max()">
-    <ngx-date-time #dt [startAt]="startAt()" />
-  `
+        <input [ngxDateTime]="dt" [(ngModel)]="value" [min]="min()" [max]="max()" />
+        <ngx-date-time #dt [startAt]="startAt()" />
+    `,
 })
 class DateTimePickerWithISOStrings {
     readonly value = signal(new Date(2017, JUN, 1).toISOString());
@@ -2920,12 +2622,15 @@ class DateTimePickerWithISOStrings {
 @Component({
     imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
     template: `
-    <input [(ngModel)]="selected" [ngxDateTime]="dt">
-    <ngx-date-time (beforePickerOpen)="beforeOpenSpy()"
-                   (afterPickerOpen)="openedSpy()"
-                   (beforePickerClose)="beforeCloseSpy()"
-                   (afterPickerClosed)="closedSpy($event)" #dt />
-  `
+        <input [(ngModel)]="selected" [ngxDateTime]="dt" />
+        <ngx-date-time
+            (beforePickerOpen)="beforeOpenSpy()"
+            (afterPickerOpen)="openedSpy()"
+            (beforePickerClose)="beforeCloseSpy()"
+            (afterPickerClosed)="closedSpy($event)"
+            #dt
+        />
+    `,
 })
 class DateTimePickerWithEvents {
     readonly selected = signal<Date | null>(null);
@@ -2938,10 +2643,10 @@ class DateTimePickerWithEvents {
 
 @Component({
     template: `
-        <input [ngxDateTime]="dt" (focus)="dt.open()">
+        <input [ngxDateTime]="dt" (focus)="dt.open()" />
         <ngx-date-time #dt />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class DateTimePickerOpenOnFocus {
     readonly dateTimePicker = viewChild.required<NgxDateTime<Date>>('dt');
@@ -2949,10 +2654,10 @@ class DateTimePickerOpenOnFocus {
 
 @Component({
     template: `
-        <input [ngxDateTime]="dt">
+        <input [ngxDateTime]="dt" />
         <ngx-date-time [panelClass]="panelClass()" #dt />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class DateTimePickerWithPanelClass {
     readonly panelClass = signal('first-panel');
@@ -2962,11 +2667,11 @@ class DateTimePickerWithPanelClass {
 @Component({
     template: `
         <div [dir]="direction()">
-            <input [ngxDateTime]="dt">
+            <input [ngxDateTime]="dt" />
             <ngx-date-time [pickerMode]="pickerMode()" #dt />
         </div>
     `,
-    imports: [NGX_DATE_TIME_IMPORTS, Dir]
+    imports: [NGX_DATE_TIME_IMPORTS, Dir],
 })
 class RightToLeftDateTimePicker {
     readonly direction = signal<Direction>('rtl');

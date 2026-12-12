@@ -1,6 +1,6 @@
 import { Directive } from '@angular/core';
-import { UnixTimestampAdapter } from './unix-timestamp-adapter';
 import { provideNgxAdapter } from '../provide-adapter';
+import { UnixTimestampAdapter } from './unix-timestamp-adapter';
 
 /**
  * Gives the adapter of the Unix timestamps to the pickers inside the element, their popups and dialogs too.
@@ -18,6 +18,6 @@ import { provideNgxAdapter } from '../provide-adapter';
  */
 @Directive({
     selector: '[ngxUnixTimestampAdapter]',
-    providers: provideNgxAdapter(UnixTimestampAdapter)
+    providers: provideNgxAdapter(UnixTimestampAdapter),
 })
 export class NgxUnixTimestampAdapter {}

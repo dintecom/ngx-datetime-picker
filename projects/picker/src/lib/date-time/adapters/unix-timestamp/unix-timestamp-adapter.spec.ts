@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { createFields } from '../../../utils/date-fields';
 import { NGX_DATE_TIME_LOCALE } from '../date-time-adapter';
 import { NativeDateAdapter } from '../native-date/native-date-adapter';
 import { UnixTimestampAdapter } from './unix-timestamp-adapter';
-import { createFields } from '../../../utils/date-fields';
 
 describe('UnixTimestampAdapter', () => {
     let adapter: UnixTimestampAdapter;
@@ -16,8 +16,8 @@ describe('UnixTimestampAdapter', () => {
             providers: [
                 NativeDateAdapter,
                 UnixTimestampAdapter,
-                { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' }
-            ]
+                { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' },
+            ],
         });
         adapter = TestBed.inject(UnixTimestampAdapter);
         native = TestBed.inject(NativeDateAdapter);
@@ -32,7 +32,11 @@ describe('UnixTimestampAdapter', () => {
     });
 
     it('should format and name like the native adapter', () => {
-        const format: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'numeric', day: 'numeric' };
+        const format: Intl.DateTimeFormatOptions = {
+            year: 'numeric',
+            month: 'numeric',
+            day: 'numeric',
+        };
         expect(adapter.format(adapter.toFields(time), format)).toBe('1/31/2020');
         expect(adapter.getYearName(2020)).toBe('2020');
         expect(adapter.getMonthNames('long')).toEqual(native.getMonthNames('long'));
@@ -52,7 +56,11 @@ describe('UnixTimestampAdapter', () => {
     });
 
     it('should read a typed text', () => {
-        const format: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'numeric', day: 'numeric' };
+        const format: Intl.DateTimeFormatOptions = {
+            year: 'numeric',
+            month: 'numeric',
+            day: 'numeric',
+        };
         expect(adapter.parse('1/31/2020', format, fields)).toEqual(createFields(2020, 0, 31));
         expect(adapter.parse('31.01.2020', format, fields)).toBeNull();
         expect(adapter.parse('2020-01-31T13:05:09', format, fields)).toBeNull();

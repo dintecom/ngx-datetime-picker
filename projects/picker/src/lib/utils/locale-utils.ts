@@ -1,4 +1,11 @@
-import { addDays, compareFields, createFields, differenceInDays, getDayOfWeek, toUtcTime } from './date-fields';
+import {
+    addDays,
+    compareFields,
+    createFields,
+    differenceInDays,
+    getDayOfWeek,
+    toUtcTime,
+} from './date-fields';
 
 /**
  * The text without the directionality characters that Intl adds in some locales (ar, he, fa):
@@ -49,7 +56,7 @@ export function localeDigits(locale: string): LocaleDigits {
                 const text = formatter.format(value);
                 return zero.repeat(Math.max(0, minDigits - text.length)) + text;
             },
-            toLatin: latinDigitsOf(options.locale, options.numberingSystem)
+            toLatin: latinDigitsOf(options.locale, options.numberingSystem),
         };
     });
 }
@@ -61,7 +68,7 @@ export function latinDigitsOf(locale: string, numberingSystem: string): (text: s
     }
 
     const digits = Array.from(
-        new Intl.NumberFormat(locale, { numberingSystem, useGrouping: false }).format(9876543210)
+        new Intl.NumberFormat(locale, { numberingSystem, useGrouping: false }).format(9876543210),
     ).reverse();
     if (digits.length !== 10) {
         return text => text;
@@ -88,9 +95,50 @@ type LocaleWithWeekInfo = Intl.Locale & { getWeekInfo?(): WeekInfo };
  * of CLDR. The week 1 of the other regions is the week of January 1.
  */
 const FOUR_DAY_FIRST_WEEK_REGIONS = new Set([
-    'AD', 'AN', 'AT', 'AX', 'BE', 'BG', 'CH', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FJ', 'FO', 'FR',
-    'GB', 'GF', 'GG', 'GI', 'GP', 'GR', 'HU', 'IE', 'IM', 'IS', 'IT', 'JE', 'LI', 'LT', 'LU', 'MC',
-    'MQ', 'NL', 'NO', 'PL', 'PT', 'RE', 'RU', 'SE', 'SJ', 'SK', 'SM', 'VA'
+    'AD',
+    'AN',
+    'AT',
+    'AX',
+    'BE',
+    'BG',
+    'CH',
+    'CZ',
+    'DE',
+    'DK',
+    'EE',
+    'ES',
+    'FI',
+    'FJ',
+    'FO',
+    'FR',
+    'GB',
+    'GF',
+    'GG',
+    'GI',
+    'GP',
+    'GR',
+    'HU',
+    'IE',
+    'IM',
+    'IS',
+    'IT',
+    'JE',
+    'LI',
+    'LT',
+    'LU',
+    'MC',
+    'MQ',
+    'NL',
+    'NO',
+    'PL',
+    'PT',
+    'RE',
+    'RU',
+    'SE',
+    'SJ',
+    'SK',
+    'SM',
+    'VA',
 ]);
 
 // What the functions below gave for a locale. The day period names have AM or PM before the locale.
@@ -106,7 +154,8 @@ const hour12Locales = new Map<string, boolean>();
 export function getFirstDayOfWeek(locale: string): number {
     return cached(firstDaysOfWeek, locale, () => {
         try {
-            const firstDay = (new Intl.Locale(locale) as LocaleWithWeekInfo).getWeekInfo?.().firstDay;
+            const firstDay = (new Intl.Locale(locale) as LocaleWithWeekInfo).getWeekInfo?.()
+                .firstDay;
             // Intl counts the days from 1 (Monday) to 7 (Sunday)
             return firstDay ? firstDay % 7 : 0;
         } catch {
@@ -142,10 +191,16 @@ export function getDayPeriodName(locale: string, isPM: boolean): string {
     const fallback = isPM ? 'PM' : 'AM';
     return cached(dayPeriodNames, `${fallback} ${locale}`, () => {
         try {
-            const parts = new Intl.DateTimeFormat(locale, { hour: 'numeric', hour12: true, timeZone: 'UTC' })
-                .formatToParts(toUtcTime(createFields(2017, 0, 1, isPM ? 13 : 1)));
+            const parts = new Intl.DateTimeFormat(locale, {
+                hour: 'numeric',
+                hour12: true,
+                timeZone: 'UTC',
+            }).formatToParts(toUtcTime(createFields(2017, 0, 1, isPM ? 13 : 1)));
             // Without the directionality characters, as in the text of the input
-            return stripDirectionality(parts.find(part => part.type === 'dayPeriod')?.value ?? '') || fallback;
+            return (
+                stripDirectionality(parts.find(part => part.type === 'dayPeriod')?.value ?? '') ||
+                fallback
+            );
         } catch {
             // Not a locale
             return fallback;
@@ -157,7 +212,9 @@ export function getDayPeriodName(locale: string, isPM: boolean): string {
 export function isHour12Locale(locale: string): boolean {
     return cached(hour12Locales, locale, () => {
         try {
-            return isHour12Cycle(new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle);
+            return isHour12Cycle(
+                new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle,
+            );
         } catch {
             return false;
         }
@@ -175,7 +232,7 @@ export function getWeekNumber(
     month: number,
     date: number,
     firstDay: number,
-    minimalDays: number
+    minimalDays: number,
 ): number {
     const day = createFields(year, month, date);
     const weekStart = addDays(day, -((getDayOfWeek(day) - firstDay + 7) % 7));

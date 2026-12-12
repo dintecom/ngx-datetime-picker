@@ -1,16 +1,16 @@
 import { Component, computed, forwardRef, inject, input, model } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { getDayPeriodName, isHour12Locale } from '../utils/locale-utils';
 import { DateTimeAdapter } from './adapters/date-time-adapter';
-import { NgxDateTimeIntl } from './date-time-intl';
 import {
     adapterLocale,
     hour12TimerInput,
     hourInOtherDayPeriod,
     hourOf12Clock,
     hourOfDay,
-    numberInput
+    numberInput,
 } from './date-time-base';
-import { getDayPeriodName, isHour12Locale } from '../utils/locale-utils';
+import { NgxDateTimeIntl } from './date-time-intl';
 import { NGX_DATE_TIME_OPTIONS } from './options';
 import { NgxTimerBox } from './timer-box';
 
@@ -21,9 +21,11 @@ import { NgxTimerBox } from './timer-box';
     templateUrl: './hour-input.html',
     imports: [NgxTimerBox],
     host: {
-        class: 'ngx-hour-input'
+        class: 'ngx-hour-input',
     },
-    providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => NgxHourInput), multi: true }]
+    providers: [
+        { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => NgxHourInput), multi: true },
+    ],
 })
 export class NgxHourInput implements ControlValueAccessor {
     protected readonly pickerIntl = inject(NgxDateTimeIntl);
@@ -40,13 +42,17 @@ export class NgxHourInput implements ControlValueAccessor {
     readonly step = input(this.options.stepHour, { transform: numberInput(this.options.stepHour) });
 
     /** Whether the input has the 12-hour clock, null takes it from the locale. Defaults to the hour12Timer global option. */
-    readonly hour12Timer = input<boolean | null, unknown>(this.options.hour12Timer, { transform: hour12TimerInput });
+    readonly hour12Timer = input<boolean | null, unknown>(this.options.hour12Timer, {
+        transform: hour12TimerInput,
+    });
 
     /** The locale of the date adapter, it works without one too */
     private readonly locale = adapterLocale(inject(DateTimeAdapter, { optional: true }));
 
     /** Whether the 12-hour clock is in use: the hour12Timer input, or the clock of the locale */
-    protected readonly hour12Clock = computed(() => this.hour12Timer() ?? isHour12Locale(this.locale()));
+    protected readonly hour12Clock = computed(
+        () => this.hour12Timer() ?? isHour12Locale(this.locale()),
+    );
 
     /** The hour, from 0 to 23 */
     readonly value = model<number>();
@@ -58,7 +64,10 @@ export class NgxHourInput implements ControlValueAccessor {
     protected readonly hour12ButtonLabel = computed(() => {
         const labels = this.pickerIntl.labels();
         const isPM = this.isPM();
-        return (isPM ? labels.hour12PMLabel : labels.hour12AMLabel) ?? getDayPeriodName(this.locale(), isPM);
+        return (
+            (isPM ? labels.hour12PMLabel : labels.hour12AMLabel) ??
+            getDayPeriodName(this.locale(), isPM)
+        );
     });
 
     /** The value the box shows: the hour of the 12-hour clock in the hour12Timer mode */

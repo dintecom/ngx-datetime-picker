@@ -2,19 +2,25 @@ import { Component, DebugElement, Injectable, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import { dispatchFakeEvent, dispatchKeyboardEvent, FEB, JAN, NGX_DATE_TIME_IMPORTS, fields } from '../../test-helpers';
+import {
+    dispatchFakeEvent,
+    dispatchKeyboardEvent,
+    FEB,
+    fields,
+    JAN,
+    NGX_DATE_TIME_IMPORTS,
+} from '../../test-helpers';
 import { NgxDateTimeFields } from '../utils/date-fields';
+import { DateTimeAdapter, NGX_DATE_TIME_LOCALE } from './adapters/date-time-adapter';
+import { NGX_DATE_TIME_FORMATS } from './adapters/date-time-format';
+import { IntlDateTimeAdapter } from './adapters/intl-date-time-adapter';
+import { NGX_INTL_FORMATS } from './adapters/intl-format';
 import { provideNgxIsoStringAdapter } from './adapters/iso-string/provide-iso-string-adapter';
 import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
-import { NgxDateTimeIntl } from './date-time-intl';
-import { DateTimeAdapter, NGX_DATE_TIME_LOCALE } from './adapters/date-time-adapter';
-import { IntlDateTimeAdapter } from './adapters/intl-date-time-adapter';
-import { NGX_DATE_TIME_FORMATS } from './adapters/date-time-format';
-import { NGX_INTL_FORMATS } from './adapters/intl-format';
 import { NgxDateTimeInline } from './date-time-inline';
+import { NgxDateTimeIntl } from './date-time-intl';
 import { NgxHourInput } from './hour-input';
 import { NgxTimer } from './timer';
-
 
 /** Types the text into the box of the timer, as the user does */
 function typeInto(input: HTMLInputElement, text: string): void {
@@ -27,7 +33,7 @@ describe('NgxTimer', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
             imports: [StandardTimer],
-            providers: [provideNgxNativeDateAdapter()]
+            providers: [provideNgxNativeDateAdapter()],
         });
     });
 
@@ -42,18 +48,14 @@ describe('NgxTimer', () => {
             fixture = TestBed.createComponent(StandardTimer);
             fixture.detectChanges();
 
-            timerDebugElement = fixture.debugElement.query(
-                By.directive(NgxTimer)
-            );
+            timerDebugElement = fixture.debugElement.query(By.directive(NgxTimer));
             timerElement = timerDebugElement.nativeElement;
             testComponent = fixture.componentInstance;
             timerInstance = timerDebugElement.componentInstance;
         });
 
         it('should have two timer boxes if showSecondsTimer set to false', () => {
-            const timerBoxes = timerElement.querySelectorAll(
-                'ngx-date-time-timer-box'
-            );
+            const timerBoxes = timerElement.querySelectorAll('ngx-date-time-timer-box');
             expect(timerInstance.showSecondsTimer()).toBeFalsy();
             expect(timerBoxes.length).toBe(2);
         });
@@ -62,17 +64,13 @@ describe('NgxTimer', () => {
             testComponent.showSecondsTimer.set(true);
             fixture.detectChanges();
 
-            const timerBoxes = timerElement.querySelectorAll(
-                'ngx-date-time-timer-box'
-            );
+            const timerBoxes = timerElement.querySelectorAll('ngx-date-time-timer-box');
             expect(timerInstance.showSecondsTimer()).toBeTruthy();
             expect(timerBoxes.length).toBe(3);
         });
 
         it('should NOT have the hour12 toggle button if hour12Timer set to false', () => {
-            const toggleBtn = timerElement.querySelector(
-                'button.ngx-dt-timer-hour12-box'
-            );
+            const toggleBtn = timerElement.querySelector('button.ngx-dt-timer-hour12-box');
             expect(timerInstance.hour12Timer()).toBeFalsy();
             expect(toggleBtn).toBeFalsy();
         });
@@ -81,9 +79,7 @@ describe('NgxTimer', () => {
             testComponent.hour12Timer.set(true);
             fixture.detectChanges();
 
-            const toggleBtn = timerElement.querySelector(
-                'button.ngx-dt-timer-hour12-box'
-            );
+            const toggleBtn = timerElement.querySelector('button.ngx-dt-timer-hour12-box');
             expect(timerInstance.hour12Timer()).toBeTruthy();
             expect(toggleBtn).toBeTruthy();
         });
@@ -93,13 +89,19 @@ describe('NgxTimer', () => {
             fixture.detectChanges();
 
             const intl = TestBed.inject(NgxDateTimeIntl);
-            intl.labels.update(labels => ({ ...labels, hour12PMLabel: 'p.m.', upHourLabel: 'Plus an hour' }));
+            intl.labels.update(labels => ({
+                ...labels,
+                hour12PMLabel: 'p.m.',
+                upHourLabel: 'Plus an hour',
+            }));
             fixture.detectChanges();
 
             // The picker moment is 12:30, in the afternoon
             const toggleBtn = timerElement.querySelector('button.ngx-dt-timer-hour12-box');
             expect(toggleBtn!.textContent.trim()).toBe('p.m.');
-            const upHourBtn = timerElement.querySelector('ngx-date-time-timer-box .ngx-dt-control-arrow-button');
+            const upHourBtn = timerElement.querySelector(
+                'ngx-date-time-timer-box .ngx-dt-control-arrow-button',
+            );
             expect(upHourBtn!.getAttribute('aria-label')).toBe('Plus an hour');
         });
 
@@ -128,7 +130,7 @@ describe('NgxTimer', () => {
             fixture.detectChanges();
 
             const arrowBtns = timerElement.querySelectorAll<HTMLButtonElement>(
-                'button.ngx-dt-control-arrow-button'
+                'button.ngx-dt-control-arrow-button',
             );
             expect(arrowBtns.length).toBe(6);
 
@@ -149,7 +151,7 @@ describe('NgxTimer', () => {
             fixture.detectChanges();
 
             const toggleBtn = timerElement.querySelector<HTMLButtonElement>(
-                'button.ngx-dt-timer-hour12-box'
+                'button.ngx-dt-timer-hour12-box',
             );
 
             toggleBtn!.click();
@@ -163,23 +165,19 @@ describe('NgxTimer', () => {
             expect(timerInstance.stepHour()).toBe(1);
 
             const arrowBtns = timerElement.querySelectorAll<HTMLButtonElement>(
-                'button.ngx-dt-control-arrow-button'
+                'button.ngx-dt-control-arrow-button',
             );
             expect(arrowBtns.length).toBe(4);
 
             arrowBtns[0].click();
             fixture.detectChanges();
             await fixture.whenStable();
-            expect(testComponent.pickerMoment()).toEqual(
-                fields(2018, JAN, 31, 13, 30, 30)
-            );
+            expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 31, 13, 30, 30));
 
             arrowBtns[1].click();
             fixture.detectChanges();
             await fixture.whenStable();
-            expect(testComponent.pickerMoment()).toEqual(
-                fields(2018, JAN, 31, 12, 30, 30)
-            );
+            expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 31, 12, 30, 30));
 
             testComponent.stepHour.set(2);
             fixture.detectChanges();
@@ -188,39 +186,31 @@ describe('NgxTimer', () => {
             arrowBtns[0].click();
             fixture.detectChanges();
             await fixture.whenStable();
-            expect(testComponent.pickerMoment()).toEqual(
-                fields(2018, JAN, 31, 14, 30, 30)
-            );
+            expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 31, 14, 30, 30));
 
             arrowBtns[1].click();
             fixture.detectChanges();
             await fixture.whenStable();
-            expect(testComponent.pickerMoment()).toEqual(
-                fields(2018, JAN, 31, 12, 30, 30)
-            );
+            expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 31, 12, 30, 30));
         });
 
         it('should add or minus stepMinute minutes when minute arrow button clicked', async () => {
             expect(timerInstance.stepMinute()).toBe(1);
 
             const arrowBtns = timerElement.querySelectorAll<HTMLButtonElement>(
-                'button.ngx-dt-control-arrow-button'
+                'button.ngx-dt-control-arrow-button',
             );
             expect(arrowBtns.length).toBe(4);
 
             arrowBtns[2].click();
             fixture.detectChanges();
             await fixture.whenStable();
-            expect(testComponent.pickerMoment()).toEqual(
-                fields(2018, JAN, 31, 12, 31, 30)
-            );
+            expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 31, 12, 31, 30));
 
             arrowBtns[3].click();
             fixture.detectChanges();
             await fixture.whenStable();
-            expect(testComponent.pickerMoment()).toEqual(
-                fields(2018, JAN, 31, 12, 30, 30)
-            );
+            expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 31, 12, 30, 30));
 
             testComponent.stepMinute.set(2);
             fixture.detectChanges();
@@ -229,16 +219,12 @@ describe('NgxTimer', () => {
             arrowBtns[2].click();
             fixture.detectChanges();
             await fixture.whenStable();
-            expect(testComponent.pickerMoment()).toEqual(
-                fields(2018, JAN, 31, 12, 32, 30)
-            );
+            expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 31, 12, 32, 30));
 
             arrowBtns[3].click();
             fixture.detectChanges();
             await fixture.whenStable();
-            expect(testComponent.pickerMoment()).toEqual(
-                fields(2018, JAN, 31, 12, 30, 30)
-            );
+            expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 31, 12, 30, 30));
         });
 
         it('should add or minus stepSecond seconds when second arrow button clicked', async () => {
@@ -247,23 +233,19 @@ describe('NgxTimer', () => {
             testComponent.showSecondsTimer.set(true);
             fixture.detectChanges();
             const arrowBtns = timerElement.querySelectorAll<HTMLButtonElement>(
-                'button.ngx-dt-control-arrow-button'
+                'button.ngx-dt-control-arrow-button',
             );
             expect(arrowBtns.length).toBe(6);
 
             arrowBtns[4].click();
             fixture.detectChanges();
             await fixture.whenStable();
-            expect(testComponent.pickerMoment()).toEqual(
-                fields(2018, JAN, 31, 12, 30, 31)
-            );
+            expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 31, 12, 30, 31));
 
             arrowBtns[5].click();
             fixture.detectChanges();
             await fixture.whenStable();
-            expect(testComponent.pickerMoment()).toEqual(
-                fields(2018, JAN, 31, 12, 30, 30)
-            );
+            expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 31, 12, 30, 30));
 
             testComponent.stepSecond.set(2);
             fixture.detectChanges();
@@ -272,16 +254,12 @@ describe('NgxTimer', () => {
             arrowBtns[4].click();
             fixture.detectChanges();
             await fixture.whenStable();
-            expect(testComponent.pickerMoment()).toEqual(
-                fields(2018, JAN, 31, 12, 30, 32)
-            );
+            expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 31, 12, 30, 32));
 
             arrowBtns[5].click();
             fixture.detectChanges();
             await fixture.whenStable();
-            expect(testComponent.pickerMoment()).toEqual(
-                fields(2018, JAN, 31, 12, 30, 30)
-            );
+            expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 31, 12, 30, 30));
         });
 
         it('should toggle between PM and AM when hour12 toggle button clicked', async () => {
@@ -289,7 +267,7 @@ describe('NgxTimer', () => {
             fixture.detectChanges();
 
             const toggleBtn = timerElement.querySelector<HTMLButtonElement>(
-                'button.ngx-dt-timer-hour12-box'
+                'button.ngx-dt-timer-hour12-box',
             );
             expect(toggleBtn!.innerHTML).toContain('PM');
 
@@ -298,9 +276,7 @@ describe('NgxTimer', () => {
             await fixture.whenStable();
 
             expect(toggleBtn!.innerHTML).toContain('AM');
-            expect(testComponent.pickerMoment()).toEqual(
-                fields(2018, JAN, 31, 0, 30, 30)
-            );
+            expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 31, 0, 30, 30));
         });
 
         describe('around a change of the clock of the machine', () => {
@@ -308,7 +284,10 @@ describe('NgxTimer', () => {
             const HAS_US_DST = new Date(2026, 2, 8, 2, 30).getHours() !== 2;
 
             function clickArrow(index: number): void {
-                timerElement.querySelectorAll<HTMLButtonElement>('button.ngx-dt-control-arrow-button')[index].click();
+                const arrows = timerElement.querySelectorAll<HTMLButtonElement>(
+                    'button.ngx-dt-control-arrow-button',
+                );
+                arrows[index].click();
                 fixture.detectChanges();
             }
 
@@ -319,29 +298,38 @@ describe('NgxTimer', () => {
                 fixture.detectChanges();
             }
 
-            it.skipIf(!HAS_US_DST)('should step the hour down over the hour that the clock skips', () => {
-                start(fields(2026, 2, 8, 3, 15));
+            it.skipIf(!HAS_US_DST)(
+                'should step the hour down over the hour that the clock skips',
+                () => {
+                    start(fields(2026, 2, 8, 3, 15));
 
-                clickArrow(1);
+                    clickArrow(1);
 
-                expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 1, 15));
-            });
+                    expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 1, 15));
+                },
+            );
 
-            it.skipIf(!HAS_US_DST)('should step the hour up over the hour that the clock skips', () => {
-                start(fields(2026, 2, 8, 1, 15));
+            it.skipIf(!HAS_US_DST)(
+                'should step the hour up over the hour that the clock skips',
+                () => {
+                    start(fields(2026, 2, 8, 1, 15));
 
-                clickArrow(0);
+                    clickArrow(0);
 
-                expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 3, 15));
-            });
+                    expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 3, 15));
+                },
+            );
 
-            it.skipIf(!HAS_US_DST)('should step the minute down over the hour that the clock skips', () => {
-                start(fields(2026, 2, 8, 3, 0));
+            it.skipIf(!HAS_US_DST)(
+                'should step the minute down over the hour that the clock skips',
+                () => {
+                    start(fields(2026, 2, 8, 3, 0));
 
-                clickArrow(3);
+                    clickArrow(3);
 
-                expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 1, 59));
-            });
+                    expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 1, 59));
+                },
+            );
 
             it('should step by the clock past the hour that the clock repeats', () => {
                 start(fields(2026, 10, 1, 1, 30));
@@ -363,7 +351,9 @@ describe('NgxTimer', () => {
                 testComponent.maxDateTime.set(fields(2018, JAN, 31, 23, 30));
                 testComponent.pickerMoment.set(fields(2018, JAN, 31, 23, 0));
                 fixture.detectChanges();
-                const hourUp = timerElement.querySelectorAll<HTMLButtonElement>('button.ngx-dt-control-arrow-button')[0];
+                const hourUp = timerElement.querySelectorAll<HTMLButtonElement>(
+                    'button.ngx-dt-control-arrow-button',
+                )[0];
 
                 expect(hourUp.disabled).toBe(false);
                 hourUp.click();
@@ -375,7 +365,9 @@ describe('NgxTimer', () => {
                 testComponent.maxDateTime.set(fields(2018, JAN, 31, 11, 30));
                 testComponent.pickerMoment.set(fields(2018, JAN, 31, 11, 0));
                 fixture.detectChanges();
-                const minuteDown = timerElement.querySelectorAll<HTMLButtonElement>('button.ngx-dt-control-arrow-button')[3];
+                const minuteDown = timerElement.querySelectorAll<HTMLButtonElement>(
+                    'button.ngx-dt-control-arrow-button',
+                )[3];
 
                 expect(minuteDown.disabled).toBe(true);
             });
@@ -385,7 +377,7 @@ describe('NgxTimer', () => {
             testComponent.showSecondsTimer.set(true);
             fixture.detectChanges();
             const arrowBtns = timerElement.querySelectorAll<HTMLButtonElement>(
-                'button.ngx-dt-control-arrow-button'
+                'button.ngx-dt-control-arrow-button',
             );
             expect(arrowBtns.length).toBe(6);
 
@@ -407,7 +399,7 @@ describe('NgxTimer', () => {
             testComponent.showSecondsTimer.set(true);
             fixture.detectChanges();
             const arrowBtns = timerElement.querySelectorAll<HTMLButtonElement>(
-                'button.ngx-dt-control-arrow-button'
+                'button.ngx-dt-control-arrow-button',
             );
             expect(arrowBtns.length).toBe(6);
 
@@ -426,7 +418,8 @@ describe('NgxTimer', () => {
         });
 
         it('should not reformat input text while field is focused', async () => {
-            const timeCells = timerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
+            const timeCells =
+                timerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
 
             dispatchFakeEvent(timeCells[0], 'focusin');
             timeCells[0].value = '5';
@@ -445,7 +438,8 @@ describe('NgxTimer', () => {
 
         it('should ignore a typed letter', () => {
             vi.spyOn(testComponent, 'handleSelectedChange');
-            const [hourCell, minuteCell] = timerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
+            const [hourCell, minuteCell] =
+                timerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
 
             typeInto(minuteCell, 'x');
             fixture.detectChanges();
@@ -462,7 +456,8 @@ describe('NgxTimer', () => {
 
         it('should not set the time when the focus passes a box without typing', () => {
             vi.spyOn(testComponent, 'handleSelectedChange');
-            const [hourCell, minuteCell] = timerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
+            const [hourCell, minuteCell] =
+                timerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
 
             for (const cell of [hourCell, minuteCell]) {
                 dispatchFakeEvent(cell, 'focusin');
@@ -478,8 +473,11 @@ describe('NgxTimer', () => {
             try {
                 testComponent.pickerMoment.set(fields(2018, JAN, 31, 12, 59, 30));
                 fixture.detectChanges();
-                const hourCell = timerElement.querySelector<HTMLInputElement>('.ngx-dt-timer-input')!;
-                const minuteUp = timerElement.querySelectorAll<HTMLButtonElement>('button.ngx-dt-control-arrow-button')[2];
+                const hourCell =
+                    timerElement.querySelector<HTMLInputElement>('.ngx-dt-timer-input')!;
+                const minuteUp = timerElement.querySelectorAll<HTMLButtonElement>(
+                    'button.ngx-dt-control-arrow-button',
+                )[2];
 
                 typeInto(hourCell, '5');
                 dispatchFakeEvent(hourCell, 'focusout');
@@ -501,14 +499,18 @@ describe('NgxTimer', () => {
         it('should take the AM/PM labels of the locale unless they are given', () => {
             testComponent.hour12Timer.set(true);
             fixture.detectChanges();
-            const meridiem = () => timerElement.querySelector('button.ngx-dt-timer-hour12-box')!.textContent.trim();
+            const meridiem = () =>
+                timerElement.querySelector('button.ngx-dt-timer-hour12-box')!.textContent.trim();
             expect(meridiem()).toBe('PM');
 
             TestBed.inject(DateTimeAdapter).setLocale('ar-EG');
             fixture.detectChanges();
             expect(meridiem()).toBe('م');
 
-            TestBed.inject(NgxDateTimeIntl).labels.update(labels => ({ ...labels, hour12PMLabel: 'p.m.' }));
+            TestBed.inject(NgxDateTimeIntl).labels.update(labels => ({
+                ...labels,
+                hour12PMLabel: 'p.m.',
+            }));
             fixture.detectChanges();
             expect(meridiem()).toBe('p.m.');
         });
@@ -535,7 +537,8 @@ describe('NgxTimer', () => {
             TestBed.inject(DateTimeAdapter).setLocale('ar-EG');
             testComponent.pickerMoment.set(fields(2018, JAN, 31, 7, 5));
             fixture.detectChanges();
-            const [hourCell, minuteCell] = timerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
+            const [hourCell, minuteCell] =
+                timerElement.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input');
 
             expect(hourCell.value).toBe('٠٧');
             expect(minuteCell.value).toBe('٠٥');
@@ -629,21 +632,29 @@ describe('NgxTimer', () => {
 
         it('should take the clock of the locale without a date adapter', () => {
             TestBed.resetTestingModule();
-            TestBed.configureTestingModule({ providers: [{ provide: NGX_DATE_TIME_LOCALE, useValue: 'ru-RU' }] });
+            TestBed.configureTestingModule({
+                providers: [{ provide: NGX_DATE_TIME_LOCALE, useValue: 'ru-RU' }],
+            });
             const russian = TestBed.createComponent(NgxHourInput);
             russian.componentRef.setInput('value', 15);
             russian.detectChanges();
 
-            expect(russian.nativeElement.querySelector('button.ngx-dt-timer-hour12-box')).toBeNull();
+            expect(
+                russian.nativeElement.querySelector('button.ngx-dt-timer-hour12-box'),
+            ).toBeNull();
             expect(russian.nativeElement.querySelector('.ngx-dt-timer-input').value).toBe('15');
 
             TestBed.resetTestingModule();
-            TestBed.configureTestingModule({ providers: [{ provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' }] });
+            TestBed.configureTestingModule({
+                providers: [{ provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' }],
+            });
             const american = TestBed.createComponent(NgxHourInput);
             american.componentRef.setInput('value', 15);
             american.detectChanges();
 
-            expect(american.nativeElement.querySelector('button.ngx-dt-timer-hour12-box')).not.toBeNull();
+            expect(
+                american.nativeElement.querySelector('button.ngx-dt-timer-hour12-box'),
+            ).not.toBeNull();
             expect(american.nativeElement.querySelector('.ngx-dt-timer-input').value).toBe('03');
         });
 
@@ -714,7 +725,8 @@ class SkippingClockAdapter extends IntlDateTimeAdapter<NgxDateTimeFields> {
     }
 
     fromFields(date: NgxDateTimeFields): NgxDateTimeFields {
-        const skipped = date.year === 2026 && date.month === 2 && date.date === 8 && date.hours === 2;
+        const skipped =
+            date.year === 2026 && date.month === 2 && date.date === 8 && date.hours === 2;
         return skipped ? { ...date, hours: 2 + this.shift } : date;
     }
 
@@ -729,7 +741,7 @@ class SkippingClockAdapter extends IntlDateTimeAdapter<NgxDateTimeFields> {
 
 @Component({
     template: '<ngx-date-time-inline [formControl]="control" />',
-    imports: [ReactiveFormsModule, NgxDateTimeInline]
+    imports: [ReactiveFormsModule, NgxDateTimeInline],
 })
 class InlineOnSkippingClock {
     readonly control = new FormControl<NgxDateTimeFields | null>(fields(2026, 2, 7, 2, 30));
@@ -744,8 +756,8 @@ describe('NgxTimer on a clock that skips an hour', () => {
             imports: [StandardTimer],
             providers: [
                 { provide: DateTimeAdapter, useClass: SkippingClockAdapter },
-                { provide: NGX_DATE_TIME_FORMATS, useValue: NGX_INTL_FORMATS }
-            ]
+                { provide: NGX_DATE_TIME_FORMATS, useValue: NGX_INTL_FORMATS },
+            ],
         });
     });
 
@@ -779,50 +791,54 @@ describe('NgxTimer on a clock that skips an hour', () => {
 
     // The adapter may move a skipped time forward or back: a step goes over it both ways
     for (const shift of [1, -1]) {
-        describe(shift > 0 ? 'with a skipped time moved forward' : 'with a skipped time moved back', () => {
-            it('should step the hour up over the skipped hour', () => {
-                start(fields(2026, 2, 8, 1, 30), shift);
+        describe(
+            shift > 0 ? 'with a skipped time moved forward' : 'with a skipped time moved back',
+            () => {
+                it('should step the hour up over the skipped hour', () => {
+                    start(fields(2026, 2, 8, 1, 30), shift);
 
-                clickArrow(0);
+                    clickArrow(0);
 
-                expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 3, 30));
-            });
+                    expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 3, 30));
+                });
 
-            it('should step the hour down over the skipped hour', () => {
-                start(fields(2026, 2, 8, 3, 15), shift);
+                it('should step the hour down over the skipped hour', () => {
+                    start(fields(2026, 2, 8, 3, 15), shift);
 
-                clickArrow(1);
+                    clickArrow(1);
 
-                expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 1, 15));
-            });
+                    expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 1, 15));
+                });
 
-            it('should step the minute up over the skipped hour', () => {
-                start(fields(2026, 2, 8, 1, 59), shift);
+                it('should step the minute up over the skipped hour', () => {
+                    start(fields(2026, 2, 8, 1, 59), shift);
 
-                clickArrow(2);
+                    clickArrow(2);
 
-                expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 3, 0));
-            });
+                    expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 3, 0));
+                });
 
-            it('should step the minute down over the skipped hour', () => {
-                start(fields(2026, 2, 8, 3, 0), shift);
+                it('should step the minute down over the skipped hour', () => {
+                    start(fields(2026, 2, 8, 3, 0), shift);
 
-                clickArrow(3);
+                    clickArrow(3);
 
-                expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 1, 59));
-            });
+                    expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 1, 59));
+                });
 
-            it('should give a typed hour that the clock skips as the adapter has it', () => {
-                start(fields(2026, 2, 8, 5, 15), shift);
-                const hourBox: HTMLInputElement = fixture.nativeElement.querySelector('.ngx-dt-timer-input');
+                it('should give a typed hour that the clock skips as the adapter has it', () => {
+                    start(fields(2026, 2, 8, 5, 15), shift);
+                    const hourBox: HTMLInputElement =
+                        fixture.nativeElement.querySelector('.ngx-dt-timer-input');
 
-                typeInto(hourBox, '2');
-                dispatchFakeEvent(hourBox, 'focusout');
-                fixture.detectChanges();
+                    typeInto(hourBox, '2');
+                    dispatchFakeEvent(hourBox, 'focusout');
+                    fixture.detectChanges();
 
-                expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 2 + shift, 15));
-            });
-        });
+                    expect(testComponent.pickerMoment()).toEqual(fields(2026, 2, 8, 2 + shift, 15));
+                });
+            },
+        );
     }
 });
 
@@ -834,7 +850,7 @@ describe('NgxTimer with the adapter of the ISO 8601 strings', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
             imports: [StandardTimer],
-            providers: [provideNgxIsoStringAdapter(undefined, { kind: 'time' })]
+            providers: [provideNgxIsoStringAdapter(undefined, { kind: 'time' })],
         });
         fixture = TestBed.createComponent(StandardTimer);
         testComponent = fixture.componentInstance;
@@ -866,7 +882,7 @@ describe('NgxTimer with the adapter of the ISO 8601 strings', () => {
 
 @Component({
     template: '<ngx-hour-input [formControl]="control" [hour12Timer]="true" />',
-    imports: [ReactiveFormsModule, NgxHourInput]
+    imports: [ReactiveFormsModule, NgxHourInput],
 })
 class HourInputWithControl {
     readonly control = new FormControl<number | null>(null);
@@ -875,18 +891,19 @@ class HourInputWithControl {
 @Component({
     template: `
         <ngx-date-time-timer
-                [hour12Timer]="hour12Timer()"
-                [showSecondsTimer]="showSecondsTimer()"
-                [pickerMoment]="pickerMoment()"
-                [stepHour]="stepHour()"
-                [stepMinute]="stepMinute()"
-                [stepSecond]="stepSecond()"
-                [minDateTime]="minDateTime()"
-                [maxDateTime]="maxDateTime()"
-                [wrapTimer]="wrapTimer()"
-                (selectedChange)="handleSelectedChange($event)" />
+            [hour12Timer]="hour12Timer()"
+            [showSecondsTimer]="showSecondsTimer()"
+            [pickerMoment]="pickerMoment()"
+            [stepHour]="stepHour()"
+            [stepMinute]="stepMinute()"
+            [stepSecond]="stepSecond()"
+            [minDateTime]="minDateTime()"
+            [maxDateTime]="maxDateTime()"
+            [wrapTimer]="wrapTimer()"
+            (selectedChange)="handleSelectedChange($event)"
+        />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class StandardTimer {
     readonly stepHour = signal(1);

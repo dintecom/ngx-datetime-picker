@@ -1,12 +1,12 @@
 import { computed, Directive, inject, input } from '@angular/core';
+import { withDefined } from '../../../utils/object-utils';
+import { provideNgxAdapter } from '../provide-adapter';
 import {
     IsoStringAdapter,
     NGX_ISO_STRING_ADAPTER_OPTIONS,
     NGX_ISO_STRING_ADAPTER_OPTIONS_SOURCE,
-    NgxIsoStringAdapterOptions
+    NgxIsoStringAdapterOptions,
 } from './iso-string-adapter';
-import { provideNgxAdapter } from '../provide-adapter';
-import { withDefined } from '../../../utils/object-utils';
 
 /**
  * Gives the adapter of the ISO 8601 strings to the pickers inside the element, their popups and dialogs too.
@@ -26,15 +26,18 @@ import { withDefined } from '../../../utils/object-utils';
     selector: '[ngxIsoStringAdapter]',
     providers: [
         ...provideNgxAdapter(IsoStringAdapter),
-        { provide: NGX_ISO_STRING_ADAPTER_OPTIONS_SOURCE, useFactory: () => inject(NgxIsoStringAdapter).options }
-    ]
+        {
+            provide: NGX_ISO_STRING_ADAPTER_OPTIONS_SOURCE,
+            useFactory: () => inject(NgxIsoStringAdapter).options,
+        },
+    ],
 })
 export class NgxIsoStringAdapter {
     /** The options of the adapter, over the ones of NGX_ISO_STRING_ADAPTER_OPTIONS. They may change. */
-    readonly ngxIsoStringAdapter = input<NgxIsoStringAdapterOptions, NgxIsoStringAdapterOptions | '' | null | undefined>(
-        {},
-        { transform: value => value || {} }
-    );
+    readonly ngxIsoStringAdapter = input<
+        NgxIsoStringAdapterOptions,
+        NgxIsoStringAdapterOptions | '' | null | undefined
+    >({}, { transform: value => value || {} });
 
     private readonly defaults = inject(NGX_ISO_STRING_ADAPTER_OPTIONS, { optional: true }) ?? {};
 
@@ -43,6 +46,6 @@ export class NgxIsoStringAdapter {
      * @docs-private
      */
     readonly options = computed<NgxIsoStringAdapterOptions>(() =>
-        withDefined(this.defaults, this.ngxIsoStringAdapter())
+        withDefined(this.defaults, this.ngxIsoStringAdapter()),
     );
 }

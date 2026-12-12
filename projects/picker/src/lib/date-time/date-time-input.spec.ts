@@ -2,21 +2,21 @@ import { Component, Injectable, Provider, signal, Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
-import { NativeDateAdapter, toLocalFields } from './adapters/native-date/native-date-adapter';
-import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
-import { provideNgxUnixTimestampAdapter } from './adapters/unix-timestamp/provide-unix-timestamp-adapter';
-import { DateTimeAdapter, NGX_DATE_TIME_LOCALE } from './adapters/date-time-adapter';
-import { NGX_DATE_TIME_FORMATS } from './adapters/date-time-format';
-import { NGX_INTL_FORMATS } from './adapters/intl-format';
-import { NgxPickerType } from './date-time-base';
 import {
     dispatchFakeEvent,
     dispatchKeyboardEvent,
     dispatchMouseEvent,
     fields,
-    NGX_DATE_TIME_IMPORTS
+    NGX_DATE_TIME_IMPORTS,
 } from '../../test-helpers';
+import { DateTimeAdapter, NGX_DATE_TIME_LOCALE } from './adapters/date-time-adapter';
+import { NGX_DATE_TIME_FORMATS } from './adapters/date-time-format';
+import { NGX_INTL_FORMATS } from './adapters/intl-format';
+import { NativeDateAdapter, toLocalFields } from './adapters/native-date/native-date-adapter';
+import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
+import { provideNgxUnixTimestampAdapter } from './adapters/unix-timestamp/provide-unix-timestamp-adapter';
 import { NgxDateTime } from './date-time';
+import { NgxPickerType } from './date-time-base';
 import { NgxDateTimeContainer } from './date-time-container';
 import { NgxDateTimeInputEvent } from './date-time-input';
 import { provideNgxDateTime } from './options';
@@ -28,11 +28,11 @@ describe('NgxDateTimeInput', () => {
     function createComponent<C>(
         component: Type<C>,
         providers: Provider[] = [],
-        setup?: (instance: C) => void
+        setup?: (instance: C) => void,
     ): ComponentFixture<C> {
         TestBed.configureTestingModule({
             imports: [component],
-            providers: [provideNgxNativeDateAdapter(), ...providers]
+            providers: [provideNgxNativeDateAdapter(), ...providers],
         });
 
         const fixture = TestBed.createComponent(component);
@@ -110,7 +110,9 @@ describe('NgxDateTimeInput', () => {
         it('should take the hundred years around the current one for a 2-digit year', () => {
             const year = new Date().getFullYear();
             const fixture = createComponent(SingleInput, [
-                provideNgxNativeDateAdapter({ datePickerInput: { year: '2-digit', month: 'numeric', day: 'numeric' } })
+                provideNgxNativeDateAdapter({
+                    datePickerInput: { year: '2-digit', month: 'numeric', day: 'numeric' },
+                }),
             ]);
             const control = fixture.componentInstance.control;
 
@@ -118,7 +120,11 @@ describe('NgxDateTimeInput', () => {
             expect(picker(fixture).maxDateTime()).toEqual(new Date(year + 50, 11, 31, 23, 59, 59));
 
             // Every year of them is read back as it is shown
-            for (const value of [new Date(year - 49, 0, 1), new Date(year, 5, 15), new Date(year + 50, 11, 31)]) {
+            for (const value of [
+                new Date(year - 49, 0, 1),
+                new Date(year, 5, 15),
+                new Date(year + 50, 11, 31),
+            ]) {
                 control.setValue(value);
                 const text = getInput(fixture).value;
                 control.setValue(null);
@@ -163,7 +169,9 @@ describe('NgxDateTimeInput', () => {
     });
 
     describe('popup', () => {
-        async function open(fixture: ComponentFixture<unknown>): Promise<NgxDateTimeContainer<Date>> {
+        async function open(
+            fixture: ComponentFixture<unknown>,
+        ): Promise<NgxDateTimeContainer<Date>> {
             fixture.debugElement.query(By.directive(NgxDateTime)).componentInstance.open();
             fixture.detectChanges();
             await fixture.whenStable();
@@ -171,17 +179,27 @@ describe('NgxDateTimeInput', () => {
         }
 
         function clickDay(label: string): void {
-            dispatchMouseEvent(document.querySelector(`.ngx-dt-calendar-cell[aria-label="${label}"]`), 'click');
+            dispatchMouseEvent(
+                document.querySelector(`.ngx-dt-calendar-cell[aria-label="${label}"]`),
+                'click',
+            );
         }
 
         async function clickSet(fixture: ComponentFixture<unknown>): Promise<void> {
-            dispatchMouseEvent(document.querySelectorAll('.ngx-dt-container-control-button')[1], 'click');
+            dispatchMouseEvent(
+                document.querySelectorAll('.ngx-dt-container-control-button')[1],
+                'click',
+            );
             fixture.detectChanges();
             await fixture.whenStable();
         }
 
         function pressKey(key: string): void {
-            dispatchKeyboardEvent(document.querySelector('.ngx-dt-calendar-month-table tbody'), 'keydown', key);
+            dispatchKeyboardEvent(
+                document.querySelector('.ngx-dt-calendar-month-table tbody'),
+                'keydown',
+                key,
+            );
         }
 
         it('should keep a range in order when both ends are the same day', async () => {
@@ -198,7 +216,10 @@ describe('NgxDateTimeInput', () => {
             await clickSet(fixture);
 
             // The 'to' keeps its 09:00 only while it is not before the 'from'
-            expect(fixture.componentInstance.control.value).toEqual([new Date(2026, 0, 5, 18), new Date(2026, 0, 5, 18)]);
+            expect(fixture.componentInstance.control.value).toEqual([
+                new Date(2026, 0, 5, 18),
+                new Date(2026, 0, 5, 18),
+            ]);
             expect(fixture.componentInstance.control.valid).toBe(true);
         });
 
@@ -215,7 +236,10 @@ describe('NgxDateTimeInput', () => {
             fixture.detectChanges();
             // May 17, 2026 is a Sunday
             for (let month = 0; month < 3; month++) {
-                dispatchMouseEvent(document.querySelector('button[aria-label="Next month"]'), 'click');
+                dispatchMouseEvent(
+                    document.querySelector('button[aria-label="Next month"]'),
+                    'click',
+                );
                 fixture.detectChanges();
             }
             await clickSet(fixture);
@@ -233,7 +257,9 @@ describe('NgxDateTimeInput', () => {
             await open(fixture);
 
             // The hour of the 'from' up
-            document.querySelector<HTMLButtonElement>('.ngx-dt-timer .ngx-dt-control-arrow-button')!.click();
+            document
+                .querySelector<HTMLButtonElement>('.ngx-dt-timer .ngx-dt-control-arrow-button')!
+                .click();
             fixture.detectChanges();
             await clickSet(fixture);
 
@@ -312,22 +338,33 @@ describe('NgxDateTimeInput', () => {
         });
 
         it('should give the timer the clock of a format that has its own one', async () => {
-            const fixture = createComponent(SingleInput, [{
-                provide: NGX_DATE_TIME_FORMATS,
-                useValue: {
-                    ...NGX_INTL_FORMATS,
-                    dateTimePickerInput: { ...NGX_INTL_FORMATS.dateTimePickerInput, hour12: false }
-                }
-            }], c => {
-                c.pickerType.set('dateTime');
-                c.control.setValue(new Date(2026, 0, 9, 15, 5));
-            });
+            const fixture = createComponent(
+                SingleInput,
+                [
+                    {
+                        provide: NGX_DATE_TIME_FORMATS,
+                        useValue: {
+                            ...NGX_INTL_FORMATS,
+                            dateTimePickerInput: {
+                                ...NGX_INTL_FORMATS.dateTimePickerInput,
+                                hour12: false,
+                            },
+                        },
+                    },
+                ],
+                c => {
+                    c.pickerType.set('dateTime');
+                    c.control.setValue(new Date(2026, 0, 9, 15, 5));
+                },
+            );
             await open(fixture);
 
             // en-US has the 12-hour clock, the format has the 24-hour one
             expect(getInput(fixture).value).toBe('1/9/2026, 15:05');
             expect(document.querySelector('.ngx-dt-timer-hour12')).toBeNull();
-            expect(document.querySelector<HTMLInputElement>('.ngx-dt-timer-input')!.value).toBe('15');
+            expect(document.querySelector<HTMLInputElement>('.ngx-dt-timer-input')!.value).toBe(
+                '15',
+            );
 
             // The hour12Timer input is for the timer, the format keeps its clock
             fixture.componentInstance.hour12Timer.set(true);
@@ -344,7 +381,9 @@ describe('NgxDateTimeInput', () => {
             fixture.componentInstance.show.set(true);
             fixture.detectChanges();
 
-            const picker: NgxDateTime<Date> = fixture.debugElement.query(By.directive(NgxDateTime)).componentInstance;
+            const picker: NgxDateTime<Date> = fixture.debugElement.query(
+                By.directive(NgxDateTime),
+            ).componentInstance;
             expect(picker.dtInput?.elementRef.nativeElement).toBe(getInput(fixture));
         });
 
@@ -371,7 +410,11 @@ describe('NgxDateTimeInput', () => {
             });
             await open(fixture);
 
-            dispatchKeyboardEvent(document.querySelector('.ngx-dt-calendar-year-table tbody'), 'keydown', 'Enter');
+            dispatchKeyboardEvent(
+                document.querySelector('.ngx-dt-calendar-year-table tbody'),
+                'keydown',
+                'Enter',
+            );
             fixture.detectChanges();
             await fixture.whenStable();
 
@@ -386,7 +429,11 @@ describe('NgxDateTimeInput', () => {
             });
             await open(fixture);
 
-            dispatchKeyboardEvent(document.querySelector('.ngx-dt-calendar-multi-year-table tbody'), 'keydown', 'Enter');
+            dispatchKeyboardEvent(
+                document.querySelector('.ngx-dt-calendar-multi-year-table tbody'),
+                'keydown',
+                'Enter',
+            );
             fixture.detectChanges();
             await fixture.whenStable();
 
@@ -399,7 +446,9 @@ describe('NgxDateTimeInput', () => {
         const UNIX = provideNgxUnixTimestampAdapter();
 
         function openPicker(fixture: ComponentFixture<unknown>): NgxDateTime<number> {
-            const picker: NgxDateTime<number> = fixture.debugElement.query(By.directive(NgxDateTime)).componentInstance;
+            const picker: NgxDateTime<number> = fixture.debugElement.query(
+                By.directive(NgxDateTime),
+            ).componentInstance;
             picker.open();
             fixture.detectChanges();
             return picker;
@@ -440,11 +489,12 @@ describe('NgxDateTimeInput', () => {
             await fixture.whenStable();
 
             const container: NgxDateTimeContainer<number> = fixture.debugElement.query(
-                By.directive(NgxDateTimeContainer)
+                By.directive(NgxDateTimeContainer),
             ).componentInstance;
             expect(container.pickerMoment()).toEqual(toLocalFields(new Date(0)));
-            expect(document.querySelector('.ngx-dt-calendar-cell-selected')!.textContent!.trim())
-                .toBe(String(new Date(0).getDate()));
+            expect(
+                document.querySelector('.ngx-dt-calendar-cell-selected')!.textContent!.trim(),
+            ).toBe(String(new Date(0).getDate()));
         });
 
         it('should take undefined as no value', () => {
@@ -459,7 +509,9 @@ describe('NgxDateTimeInput', () => {
 
         it('should take a range with an end of 0 and an end that is undefined', async () => {
             const fixture = createComponent(RangeInput, UNIX);
-            const control = fixture.componentInstance.control as unknown as FormControl<(number | undefined)[]>;
+            const control = fixture.componentInstance.control as unknown as FormControl<
+                (number | undefined)[]
+            >;
 
             control.setValue([0, undefined]);
             fixture.detectChanges();
@@ -471,17 +523,24 @@ describe('NgxDateTimeInput', () => {
             fixture.detectChanges();
             expect(getInput(fixture).value).toBe(`${new Date(0).toLocaleDateString('en-US')} - `);
 
-            const picker: NgxDateTime<number> = fixture.debugElement.query(By.directive(NgxDateTime)).componentInstance;
+            const picker: NgxDateTime<number> = fixture.debugElement.query(
+                By.directive(NgxDateTime),
+            ).componentInstance;
             picker.open();
             fixture.detectChanges();
             await fixture.whenStable();
             const container: NgxDateTimeContainer<number> = fixture.debugElement.query(
-                By.directive(NgxDateTimeContainer)
+                By.directive(NgxDateTimeContainer),
             ).componentInstance;
             expect(container.pickerMoment()).toEqual(toLocalFields(new Date(0)));
-            expect(document.querySelector('.ngx-dt-container-from .ngx-dt-container-info-value')!.textContent)
-                .toBe(new Date(0).toLocaleDateString('en-US'));
-            expect(document.querySelector('.ngx-dt-container-to .ngx-dt-container-info-value')!.textContent).toBe('');
+            expect(
+                document.querySelector('.ngx-dt-container-from .ngx-dt-container-info-value')!
+                    .textContent,
+            ).toBe(new Date(0).toLocaleDateString('en-US'));
+            expect(
+                document.querySelector('.ngx-dt-container-to .ngx-dt-container-info-value')!
+                    .textContent,
+            ).toBe('');
         });
 
         it('should give the timestamp 0 selected in the picker to the control', async () => {
@@ -499,8 +558,11 @@ describe('NgxDateTimeInput', () => {
 
     describe('with a format of the Intl styles', () => {
         const withFormat = (dateTimePickerInput: Intl.DateTimeFormatOptions): Provider[] => [
-            { provide: NGX_DATE_TIME_FORMATS, useValue: { ...NGX_INTL_FORMATS, dateTimePickerInput } },
-            provideNgxDateTime({ showSecondsTimer: true })
+            {
+                provide: NGX_DATE_TIME_FORMATS,
+                useValue: { ...NGX_INTL_FORMATS, dateTimePickerInput },
+            },
+            provideNgxDateTime({ showSecondsTimer: true }),
         ];
         const setup = (component: SingleInput): void => {
             component.pickerType.set('dateTime');
@@ -508,7 +570,11 @@ describe('NgxDateTimeInput', () => {
         };
 
         it('should write the seconds of the timer with the time style', () => {
-            const fixture = createComponent(SingleInput, withFormat({ dateStyle: 'short', timeStyle: 'short' }), setup);
+            const fixture = createComponent(
+                SingleInput,
+                withFormat({ dateStyle: 'short', timeStyle: 'short' }),
+                setup,
+            );
 
             expect(getInput(fixture).value).toMatch(/^1\/5\/26, 1:04:09\sPM$/);
         });
@@ -521,16 +587,24 @@ describe('NgxDateTimeInput', () => {
     });
 
     it('should give one format to the pickers with the same timer', () => {
-        const fixture = createComponent(SingleInput, [provideNgxDateTime({ showSecondsTimer: true })], c =>
-            c.pickerType.set('dateTime')
+        const fixture = createComponent(
+            SingleInput,
+            [provideNgxDateTime({ showSecondsTimer: true })],
+            c => c.pickerType.set('dateTime'),
         );
-        const picker: NgxDateTime<Date> = fixture.debugElement.query(By.directive(NgxDateTime)).componentInstance;
+        const picker: NgxDateTime<Date> = fixture.debugElement.query(
+            By.directive(NgxDateTime),
+        ).componentInstance;
         const format = picker.formatString();
         expect(format).toEqual({ ...NGX_INTL_FORMATS.dateTimePickerInput, second: 'numeric' });
 
         fixture.componentInstance.hour12Timer.set(true);
         fixture.detectChanges();
-        expect(picker.formatString()).toEqual({ ...NGX_INTL_FORMATS.dateTimePickerInput, second: 'numeric', hour12: true });
+        expect(picker.formatString()).toEqual({
+            ...NGX_INTL_FORMATS.dateTimePickerInput,
+            second: 'numeric',
+            hour12: true,
+        });
 
         fixture.componentInstance.hour12Timer.set(null);
         fixture.detectChanges();
@@ -556,8 +630,10 @@ describe('NgxDateTimeInput', () => {
                 }
             }
             const filter = vi.fn(() => false);
-            const fixture = createComponent(RangeInput, [{ provide: DateTimeAdapter, useClass: ArrayAdapter }], c =>
-                c.filter.set(filter)
+            const fixture = createComponent(
+                RangeInput,
+                [{ provide: DateTimeAdapter, useClass: ArrayAdapter }],
+                c => c.filter.set(filter),
             );
             const control = fixture.componentInstance.control;
 
@@ -604,7 +680,7 @@ describe('NgxDateTimeInput', () => {
 
             expect(values).toEqual([
                 [new Date(2026, 1, 1), new Date(2026, 1, 13)],
-                [new Date(2026, 1, 1), null]
+                [new Date(2026, 1, 1), null],
             ]);
         });
     });
@@ -727,7 +803,9 @@ describe('NgxDateTimeInput', () => {
         });
 
         it('should show and parse a date of a locale that has another calendar in the Gregorian one', () => {
-            const fixture = createComponent(SingleInput, [{ provide: NGX_DATE_TIME_LOCALE, useValue: 'fa' }]);
+            const fixture = createComponent(SingleInput, [
+                { provide: NGX_DATE_TIME_LOCALE, useValue: 'fa' },
+            ]);
             const control = fixture.componentInstance.control;
 
             control.setValue(new Date(2026, 1, 13));
@@ -808,10 +886,20 @@ describe('NgxDateTimeInput', () => {
         });
 
         it('should take the date format for a month or a year when the formats have none', () => {
-            const fixture = createComponent(SingleInput, [{
-                provide: NGX_DATE_TIME_FORMATS,
-                useValue: { ...NGX_INTL_FORMATS, monthPickerInput: undefined, yearPickerInput: undefined }
-            }], c => c.yearOnly.set(true));
+            const fixture = createComponent(
+                SingleInput,
+                [
+                    {
+                        provide: NGX_DATE_TIME_FORMATS,
+                        useValue: {
+                            ...NGX_INTL_FORMATS,
+                            monthPickerInput: undefined,
+                            yearPickerInput: undefined,
+                        },
+                    },
+                ],
+                c => c.yearOnly.set(true),
+            );
             fixture.componentInstance.control.setValue(new Date(2026, 8, 15));
             fixture.detectChanges();
 
@@ -820,7 +908,9 @@ describe('NgxDateTimeInput', () => {
 
         it('should parse back the text that the picker shows', () => {
             for (const providers of [[], [RU]]) {
-                const fixture = createComponent(SingleInput, providers, c => c.pickerType.set('dateTime'));
+                const fixture = createComponent(SingleInput, providers, c =>
+                    c.pickerType.set('dateTime'),
+                );
                 const control = fixture.componentInstance.control;
                 const value = new Date(2026, 1, 13, 13, 5);
                 control.setValue(value);
@@ -929,12 +1019,23 @@ describe('NgxDateTimeInput', () => {
 
 @Component({
     template: `
-        <input [formControl]="control" [ngxDateTime]="d" [min]="min()" [max]="max()" [ngxDateTimeFilter]="filter()"
-               (dateTimeInput)="addInput($event.value)">
-        <ngx-date-time [pickerType]="pickerType()" [yearOnly]="yearOnly()" [multiYearOnly]="multiYearOnly()"
-                       [hour12Timer]="hour12Timer()" #d />
+        <input
+            [formControl]="control"
+            [ngxDateTime]="d"
+            [min]="min()"
+            [max]="max()"
+            [ngxDateTimeFilter]="filter()"
+            (dateTimeInput)="addInput($event.value)"
+        />
+        <ngx-date-time
+            [pickerType]="pickerType()"
+            [yearOnly]="yearOnly()"
+            [multiYearOnly]="multiYearOnly()"
+            [hour12Timer]="hour12Timer()"
+            #d
+        />
     `,
-    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS]
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
 })
 class SingleInput {
     readonly control = new FormControl<Date | null>(null);
@@ -955,10 +1056,16 @@ class SingleInput {
 
 @Component({
     template: `
-        <input [formControl]="control" [ngxDateTime]="d" selectMode="range" [max]="max()" [ngxDateTimeFilter]="filter()">
+        <input
+            [formControl]="control"
+            [ngxDateTime]="d"
+            selectMode="range"
+            [max]="max()"
+            [ngxDateTimeFilter]="filter()"
+        />
         <ngx-date-time [pickerType]="pickerType()" #d />
     `,
-    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS]
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
 })
 class RangeInput {
     readonly control = new FormControl<(Date | null)[] | null>(null);
@@ -969,10 +1076,10 @@ class RangeInput {
 
 @Component({
     template: `
-        <input [formControl]="control" [ngxDateTime]="d" [min]="min()">
+        <input [formControl]="control" [ngxDateTime]="d" [min]="min()" />
         <ngx-date-time pickerType="date" #d />
     `,
-    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS]
+    imports: [FormsModule, ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
 })
 class UnixInput {
     readonly control = new FormControl<number | null>(null);
@@ -982,13 +1089,12 @@ class UnixInput {
 @Component({
     template: `
         @if (show()) {
-            <input [ngxDateTime]="d">
+            <input [ngxDateTime]="d" />
         }
         <ngx-date-time #d />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class ToggledInput {
     readonly show = signal(true);
 }
-

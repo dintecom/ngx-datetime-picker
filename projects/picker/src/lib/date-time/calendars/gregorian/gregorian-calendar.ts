@@ -1,6 +1,12 @@
 import { Injectable } from '@angular/core';
+import {
+    addMonths,
+    addYears,
+    createFields,
+    getDaysInMonth,
+    NgxDateTimeFields,
+} from '../../../utils/date-fields';
 import { DateTimeCalendar, NgxCalendarDate } from '../date-time-calendar';
-import { addMonths, addYears, createFields, getDaysInMonth, NgxDateTimeFields } from '../../../utils/date-fields';
 
 /** The Gregorian calendar, the one of NgxDateTimeFields: the default calendar of the pickers */
 @Injectable({ providedIn: 'root' })

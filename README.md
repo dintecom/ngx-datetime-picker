@@ -9,16 +9,16 @@ A date and time picker for Angular: popup, dialog and inline modes, ranges, loca
 
 ## Breaking Changes
 
--   22.4.0: the prefix is `Ngx` instead of `Owl`: `NgxDateTime`, `provideNgxDateTime`, `<ngx-date-time>`, `[ngxDateTime]`, the classes `ngx-dt-*`, and the types `NgxCalendarView`, `NgxPickerType`, `NgxSelectMode` … The input `multiyearOnly` is `multiYearOnly`, the view `multi-years` is `multi-year`, `(pickerClosing)` is `(beforePickerClose)`, the `pickerType` values `both`, `calendar`, `timer` are `dateTime`, `date`, `time` and the format `fullPickerInput` is `dateTimePickerInput`. `ng update @dintecom/ngx-datetime-picker` renames them in the code, the templates and the styles, see [Update](#update).
--   The modules (`OwlDateTimeModule`, `OwlNativeDateTimeModule`) are removed, the inputs are signal inputs and the options are set with `provideNgxDateTime`. A date adapter of your own has four methods to write, see [Another date library](#another-date-library). See [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md).
--   22.3.0 and later: Angular 22. The earlier 22.x.x: Angular 22 and 21.
--   21.x.x: Angular 21 and 20.
--   20.x.x: Angular 20 and 19.
--   19.x.x: Angular 19, for Angular 18 use 18.x.x.
--   18.x.x: Angular 18, for Angular 17 use 17.x.x.
--   17.x.x: Angular 17, for Angular 16–13 use 16.x.x.
--   14.x.x: Angular 13 and later, for View Engine use 13.x.x.
--   For Angular 8: https://github.com/DanielYKPan/date-time-picker
+- 22.4.0: the prefix is `Ngx` instead of `Owl`: `NgxDateTime`, `provideNgxDateTime`, `<ngx-date-time>`, `[ngxDateTime]`, the classes `ngx-dt-*`, and the types `NgxCalendarView`, `NgxPickerType`, `NgxSelectMode` … The input `multiyearOnly` is `multiYearOnly`, the view `multi-years` is `multi-year`, `(pickerClosing)` is `(beforePickerClose)`, the `pickerType` values `both`, `calendar`, `timer` are `dateTime`, `date`, `time` and the format `fullPickerInput` is `dateTimePickerInput`. `ng update @dintecom/ngx-datetime-picker` renames them in the code, the templates and the styles, see [Update](#update).
+- The modules (`OwlDateTimeModule`, `OwlNativeDateTimeModule`) are removed, the inputs are signal inputs and the options are set with `provideNgxDateTime`. A date adapter of your own has four methods to write, see [Another date library](#another-date-library). See [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md).
+- 22.3.0 and later: Angular 22. The earlier 22.x.x: Angular 22 and 21.
+- 21.x.x: Angular 21 and 20.
+- 20.x.x: Angular 20 and 19.
+- 19.x.x: Angular 19, for Angular 18 use 18.x.x.
+- 18.x.x: Angular 18, for Angular 17 use 17.x.x.
+- 17.x.x: Angular 17, for Angular 16–13 use 16.x.x.
+- 14.x.x: Angular 13 and later, for View Engine use 13.x.x.
+- For Angular 8: https://github.com/DanielYKPan/date-time-picker
 
 ## Installation
 
@@ -71,10 +71,10 @@ import { provideNgxNativeDateAdapter } from '@dintecom/ngx-datetime-picker';
 import { App } from './app/app';
 
 bootstrapApplication(App, {
-  providers: [
-    provideNgxNativeDateAdapter(),
-    //...
-  ]
+    providers: [
+        provideNgxNativeDateAdapter(),
+        //...
+    ],
 });
 ```
 
@@ -85,31 +85,23 @@ Import the components and directives where they are used:
 ```typescript
 import { Component } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import {
-  NgxDateTime,
-  NgxDateTimeTrigger,
-  NgxDateTimeInput
-} from '@dintecom/ngx-datetime-picker';
+import { NgxDateTime, NgxDateTimeTrigger, NgxDateTimeInput } from '@dintecom/ngx-datetime-picker';
 
 @Component({
-  selector: 'app-example',
-  imports: [
-    ReactiveFormsModule,
-    NgxDateTime,
-    NgxDateTimeTrigger,
-    NgxDateTimeInput
-  ],
-  template: `
-    <input
-      [formControl]="selectedDate"
-      [ngxDateTime]="dt1"
-      [ngxDateTimeTrigger]="dt1"
-      placeholder="Date Time">
-    <ngx-date-time #dt1 />
-  `
+    selector: 'app-example',
+    imports: [ReactiveFormsModule, NgxDateTime, NgxDateTimeTrigger, NgxDateTimeInput],
+    template: `
+        <input
+            [formControl]="selectedDate"
+            [ngxDateTime]="dt1"
+            [ngxDateTimeTrigger]="dt1"
+            placeholder="Date Time"
+        />
+        <ngx-date-time #dt1 />
+    `,
 })
 export class Example {
-  readonly selectedDate = new FormControl<Date | null>(new Date());
+    readonly selectedDate = new FormControl<Date | null>(new Date());
 }
 ```
 
@@ -142,16 +134,16 @@ openPicker(): void {
 
 ### Keyboard
 
-| Keys                                | Action                                                                                         |
-| :---------------------------------- | :--------------------------------------------------------------------------------------------- |
-| Alt + Down in the input             | opens the picker                                                                               |
-| Escape, Alt + Up                    | close the popup; the dialog closes on Escape by its config                                     |
-| the arrows                          | move by a day and a week in the month view, a month and 3 months in the year view, a year and a row in the multi-year view |
-| Home, End                           | the first and the last day of the month, month of the year, year of the page                   |
-| Page Up, Page Down                  | move by a month, a year or a page of years; with Alt by a year, 10 years or 10 pages           |
-| Enter, Space                        | select the active date, month or year                                                          |
-| the arrows, Space on 'From' and 'To' of a range | move between the two ends, activate one                                            |
-| Up, Down and the wheel in the timer | step the hours, the minutes and the seconds                                                    |
+| Keys                                            | Action                                                                                                                     |
+| :---------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
+| Alt + Down in the input                         | opens the picker                                                                                                           |
+| Escape, Alt + Up                                | close the popup; the dialog closes on Escape by its config                                                                 |
+| the arrows                                      | move by a day and a week in the month view, a month and 3 months in the year view, a year and a row in the multi-year view |
+| Home, End                                       | the first and the last day of the month, month of the year, year of the page                                               |
+| Page Up, Page Down                              | move by a month, a year or a page of years; with Alt by a year, 10 years or 10 pages                                       |
+| Enter, Space                                    | select the active date, month or year                                                                                      |
+| the arrows, Space on 'From' and 'To' of a range | move between the two ends, activate one                                                                                    |
+| Up, Down and the wheel in the timer             | step the hours, the minutes and the seconds                                                                                |
 
 ### Animation
 
@@ -171,10 +163,10 @@ The library works without zone.js, the default of Angular, and with `provideZone
 
 Provide one date adapter, or [write your own](#another-date-library):
 
--   `provideNgxNativeDateAdapter(formats?)` - the native JavaScript `Date`
--   `provideNgxUnixTimestampAdapter(formats?)` - milliseconds since Epoch (`number`)
--   `provideNgxIsoStringAdapter(formats?, options?)` - the ISO 8601 strings of a backend (`string`),
-    see [ISO 8601 strings](#iso-8601-strings)
+- `provideNgxNativeDateAdapter(formats?)` - the native JavaScript `Date`
+- `provideNgxUnixTimestampAdapter(formats?)` - milliseconds since Epoch (`number`)
+- `provideNgxIsoStringAdapter(formats?, options?)` - the ISO 8601 strings of a backend (`string`),
+  see [ISO 8601 strings](#iso-8601-strings)
 
 They work on any level: in the application config, in the `providers` of a route and of a component.
 A form may mix them: see [Adapters in a form](#adapters-in-a-form).
@@ -185,8 +177,8 @@ the type is `NgxIntlFormats` and the defaults are `NGX_INTL_FORMATS`.
 
 ```typescript
 provideNgxNativeDateAdapter({
-  datePickerInput: { year: 'numeric', month: 'short', day: 'numeric' }
-})
+    datePickerInput: { year: 'numeric', month: 'short', day: 'numeric' },
+});
 ```
 
 The `ngxFormats` directive (`NgxFormats`) changes the formats of the pickers inside its element, their popups
@@ -194,8 +186,8 @@ and dialogs too, and keeps the adapter. Its formats are partial as well, and the
 
 ```html
 <div [ngxFormats]="{ datePickerInput: { year: 'numeric', month: 'long', day: 'numeric' } }">
-  <input [ngxDateTime]="picker" formControlName="birthday" />
-  <ngx-date-time #picker pickerType="date" />
+    <input [ngxDateTime]="picker" formControlName="birthday" />
+    <ngx-date-time #picker pickerType="date" />
 </div>
 ```
 
@@ -206,11 +198,11 @@ e.g. `13.02.2026, 13:05` for `ru-RU`: any other text gets the `ngxDateTimeParse`
 
 The format also sets the years that the input takes, the ones it shows and reads back:
 
-| Year of the format     | Years                                         |
-| :--------------------- | :-------------------------------------------- |
-| `year: 'numeric'`      | 1000–9999: the year is typed with four digits |
-| `year: '2-digit'`      | the hundred years around the current one: 49 before it and 50 after |
-| none, as in a time     | any                                           |
+| Year of the format | Years                                                               |
+| :----------------- | :------------------------------------------------------------------ |
+| `year: 'numeric'`  | 1000–9999: the year is typed with four digits                       |
+| `year: '2-digit'`  | the hundred years around the current one: 49 before it and 50 after |
+| none, as in a time | any                                                                 |
 
 The picker gives no date out of them, and a value out of them gets the `ngxDateTimeMin` or `ngxDateTimeMax` error.
 `min` and `max` only narrow them.
@@ -225,13 +217,13 @@ in the time zone of the browser.
 `provideNgxIsoStringAdapter()` takes the values as the strings that a backend sends and gives strings back,
 without a `Date` in the form. A value, `min`, `max`, `startAt` and `endAt` are strings of these forms:
 
-| String                                | Is                       | The picker shows                     |
-| :------------------------------------ | :----------------------- | :----------------------------------- |
-| `2026-12-09T09:36:33.9817231-05:00`   | a moment, with an offset | it on the clock of the time zone     |
-| `2026-12-09T14:36:33Z`                | a moment, in UTC         | it on the clock of the time zone     |
-| `2026-12-09T09:36:33`                 | a date and time          | it as it is                          |
-| `2026-12-09`                          | a date                   | its midnight                         |
-| `09:36:33.9823079`                    | a time                   | it today                             |
+| String                              | Is                       | The picker shows                 |
+| :---------------------------------- | :----------------------- | :------------------------------- |
+| `2026-12-09T09:36:33.9817231-05:00` | a moment, with an offset | it on the clock of the time zone |
+| `2026-12-09T14:36:33Z`              | a moment, in UTC         | it on the clock of the time zone |
+| `2026-12-09T09:36:33`               | a date and time          | it as it is                      |
+| `2026-12-09`                        | a date                   | its midnight                     |
+| `09:36:33.9823079`                  | a time                   | it today                         |
 
 The .NET `DateTimeOffset` and `DateTime`, `DateOnly` and `TimeOnly` are written in these forms.
 Any other string gets `null`, as `2026-02-31` does.
@@ -246,13 +238,13 @@ does not change is given back as it is.
 
 The options are optional:
 
-| Option     | Default             | Description |
-| :--------- | :------------------ | :---------- |
-| `kind`     | `'dateTime'`        | The form of a new value, one that replaces no string: `'dateTime'`, a moment with the offset of the clock, `'date'` or `'time'`. They are the values of `pickerType`: a picker of the same one shows what the value has |
-| `timeZone` | the browser's one   | The time zone of the clock, its IANA name: `'America/New_York'`. A moment is shown and written on this clock, and today and now come from it. `null` and `''` are the browser's one, also over a time zone given above |
+| Option     | Default           | Description                                                                                                                                                                                                             |
+| :--------- | :---------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`     | `'dateTime'`      | The form of a new value, one that replaces no string: `'dateTime'`, a moment with the offset of the clock, `'date'` or `'time'`. They are the values of `pickerType`: a picker of the same one shows what the value has |
+| `timeZone` | the browser's one | The time zone of the clock, its IANA name: `'America/New_York'`. A moment is shown and written on this clock, and today and now come from it. `null` and `''` are the browser's one, also over a time zone given above  |
 
 ```typescript
-provideNgxIsoStringAdapter(undefined, { timeZone: 'America/New_York' })
+provideNgxIsoStringAdapter(undefined, { timeZone: 'America/New_York' });
 ```
 
 The picker does not take the time zone from the value: an offset is not a time zone, `-05:00` is New York
@@ -265,11 +257,11 @@ A directive gives an adapter to the pickers inside its element, their popups and
 of the application stays for the others: a form may have pickers of a `Date` and of a string, and the clocks
 of different time zones.
 
-| Directive                  | Class to import           | Adapter                                           |
-| :------------------------- | :------------------------ | :------------------------------------------------ |
-| `[ngxIsoStringAdapter]`    | `NgxIsoStringAdapter`     | the ISO 8601 strings, the input takes the options |
-| `ngxNativeDateAdapter`     | `NgxNativeDateAdapter`    | the native `Date`                                 |
-| `ngxUnixTimestampAdapter`  | `NgxUnixTimestampAdapter` | the Unix timestamps                               |
+| Directive                 | Class to import           | Adapter                                           |
+| :------------------------ | :------------------------ | :------------------------------------------------ |
+| `[ngxIsoStringAdapter]`   | `NgxIsoStringAdapter`     | the ISO 8601 strings, the input takes the options |
+| `ngxNativeDateAdapter`    | `NgxNativeDateAdapter`    | the native `Date`                                 |
+| `ngxUnixTimestampAdapter` | `NgxUnixTimestampAdapter` | the Unix timestamps                               |
 
 ```html
 <!-- The adapter of the application -->
@@ -278,14 +270,14 @@ of different time zones.
 
 <!-- A date of a backend: 2026-12-09 -->
 <ng-container [ngxIsoStringAdapter]="{ kind: 'date' }">
-  <input [ngxDateTime]="birthdayPicker" formControlName="birthday" />
-  <ngx-date-time #birthdayPicker pickerType="date" />
+    <input [ngxDateTime]="birthdayPicker" formControlName="birthday" />
+    <ngx-date-time #birthdayPicker pickerType="date" />
 </ng-container>
 
 <!-- A moment on the clock of the restaurant -->
 <div class="field" [ngxIsoStringAdapter]="{ timeZone: restaurant().timeZone }">
-  <input [ngxDateTime]="opensPicker" formControlName="opensAt" />
-  <ngx-date-time #opensPicker />
+    <input [ngxDateTime]="opensPicker" formControlName="opensAt" />
+    <ngx-date-time #opensPicker />
 </div>
 
 <ngx-date-time-inline ngxIsoStringAdapter formControlName="day" />
@@ -300,7 +292,10 @@ so that they look like the others. They have `NGX_INTL_FORMATS` otherwise.
 `ngxFormats` changes them, on the element of the adapter directive too:
 
 ```html
-<div [ngxIsoStringAdapter]="{ kind: 'date' }" [ngxFormats]="{ datePickerInput: { month: 'long', day: 'numeric' } }">
+<div
+    [ngxIsoStringAdapter]="{ kind: 'date' }"
+    [ngxFormats]="{ datePickerInput: { month: 'long', day: 'numeric' } }"
+></div>
 ```
 
 ### Another date library
@@ -313,37 +308,45 @@ is in the adapter.
 An adapter that extends `IntlDateTimeAdapter<T>` has four methods to write. The texts and the names are written
 and read with `Intl` in the locale, a format is `Intl.DateTimeFormatOptions`:
 
-| Method                          | Returns                                              |
-| :------------------------------ | :--------------------------------------------------- |
-| `toFields(date)`                | the date and time of the date on the clock           |
-| `fromFields(fields, previous?)` | the date of the date and time on the clock           |
-| `now()`                         | the current moment                                   |
+| Method                          | Returns                                                                                        |
+| :------------------------------ | :--------------------------------------------------------------------------------------------- |
+| `toFields(date)`                | the date and time of the date on the clock                                                     |
+| `fromFields(fields, previous?)` | the date of the date and time on the clock                                                     |
+| `now()`                         | the current moment                                                                             |
 | `deserialize(value)`            | the date of a value given to the picker: a valid date of the library, `null` for anything else |
 
 ```typescript
 @Injectable()
 export class LuxonAdapter extends IntlDateTimeAdapter<DateTime> {
-  toFields(date: DateTime): NgxDateTimeFields {
-    return {
-      year: date.year, month: date.month - 1, date: date.day,
-      hours: date.hour, minutes: date.minute, seconds: date.second
-    };
-  }
+    toFields(date: DateTime): NgxDateTimeFields {
+        return {
+            year: date.year,
+            month: date.month - 1,
+            date: date.day,
+            hours: date.hour,
+            minutes: date.minute,
+            seconds: date.second,
+        };
+    }
 
-  fromFields(fields: NgxDateTimeFields): DateTime {
-    return DateTime.fromObject({
-      year: fields.year, month: fields.month + 1, day: fields.date,
-      hour: fields.hours, minute: fields.minutes, second: fields.seconds
-    });
-  }
+    fromFields(fields: NgxDateTimeFields): DateTime {
+        return DateTime.fromObject({
+            year: fields.year,
+            month: fields.month + 1,
+            day: fields.date,
+            hour: fields.hours,
+            minute: fields.minutes,
+            second: fields.seconds,
+        });
+    }
 
-  now(): DateTime {
-    return DateTime.now();
-  }
+    now(): DateTime {
+        return DateTime.now();
+    }
 
-  deserialize(value: unknown): DateTime | null {
-    return DateTime.isDateTime(value) && value.isValid ? value : null;
-  }
+    deserialize(value: unknown): DateTime | null {
+        return DateTime.isDateTime(value) && value.isValid ? value : null;
+    }
 }
 ```
 
@@ -351,7 +354,7 @@ Provide it with `provideNgxAdapter()`, the formats of `Intl` fit it:
 
 ```typescript
 bootstrapApplication(App, {
-  providers: [provideNgxAdapter(LuxonAdapter)]
+    providers: [provideNgxAdapter(LuxonAdapter)],
 });
 ```
 
@@ -361,16 +364,16 @@ takes the same formats, and `ngxFormats` changes them on the same element too.
 
 ```typescript
 @Directive({
-  selector: '[appLuxonAdapter]',
-  providers: provideNgxAdapter(LuxonAdapter)
+    selector: '[appLuxonAdapter]',
+    providers: provideNgxAdapter(LuxonAdapter),
 })
 export class AppLuxonAdapter {}
 ```
 
 ```html
 <div appLuxonAdapter>
-  <input [ngxDateTime]="picker" formControlName="createdAt" />
-  <ngx-date-time #picker />
+    <input [ngxDateTime]="picker" formControlName="createdAt" />
+    <ngx-date-time #picker />
 </div>
 ```
 
@@ -385,20 +388,20 @@ For the formats and the names of the date library itself, extend `DateTimeAdapte
 all its methods but `getLocale()` and `setLocale()` are to write. Besides the four above, where `calendar`
 is the [calendar](#calendars) of the picker, the Gregorian one when not given:
 
-| Method                                   | Returns                                                         |
-| :--------------------------------------- | :-------------------------------------------------------------- |
-| `format(fields, displayFormat, calendar?)` | the text of the date and time in the format                   |
-| `parse(text, displayFormat, base, calendar?)` | the date and time of a typed text, `null` for a text that is not in the format. A field that the format lacks comes from `base` when it is larger than the typed ones, and starts its period when it is smaller: `9/2026` is September 1, 00:00 |
-| `getYearRange(displayFormat, calendar?)` | the first and the last year of the calendar that the format shows and reads back, `null` for any year. `min` and `max` only narrow them |
-| `getYearName(year, calendar?)`, `getMonthNames(style, year?, calendar?)`, `getDayOfWeekNames(style)`, `getDateNames()` | the names in the calendar: the year, the months of the year from its first one (13 in a leap year of the Hebrew calendar), the 7 days from Sunday, the 31 days of a month |
+| Method                                                                                                                 | Returns                                                                                                                                                                                                                                         |
+| :--------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `format(fields, displayFormat, calendar?)`                                                                             | the text of the date and time in the format                                                                                                                                                                                                     |
+| `parse(text, displayFormat, base, calendar?)`                                                                          | the date and time of a typed text, `null` for a text that is not in the format. A field that the format lacks comes from `base` when it is larger than the typed ones, and starts its period when it is smaller: `9/2026` is September 1, 00:00 |
+| `getYearRange(displayFormat, calendar?)`                                                                               | the first and the last year of the calendar that the format shows and reads back, `null` for any year. `min` and `max` only narrow them                                                                                                         |
+| `getYearName(year, calendar?)`, `getMonthNames(style, year?, calendar?)`, `getDayOfWeekNames(style)`, `getDateNames()` | the names in the calendar: the year, the months of the year from its first one (13 in a leap year of the Hebrew calendar), the 7 days from Sunday, the 31 days of a month                                                                       |
 
 Two methods are optional, they have defaults:
 
-| Method                                   | Returns                                                         |
-| :--------------------------------------- | :-------------------------------------------------------------- |
-| `getTimerFormat(displayFormat, timer)`   | the format of the input of a picker with a timer: with the seconds when `timer.seconds`, with the clock of `timer.hour12` (the `hour12Timer` input, `null` when not set) unless the format has its own one. The format as it is by default |
-| `getFormatHour12(displayFormat)`         | the clock of the format: `true` for the 12-hour one, `false` for the 24-hour one, `null` for none. The timer follows it when `hour12Timer` is not set. `null` by default |
-| `supportsCalendar(calendar)`             | whether the adapter writes the texts in the calendar. The Gregorian one only by default, the calendars of `Intl` for an adapter that extends `IntlDateTimeAdapter` |
+| Method                                 | Returns                                                                                                                                                                                                                                    |
+| :------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getTimerFormat(displayFormat, timer)` | the format of the input of a picker with a timer: with the seconds when `timer.seconds`, with the clock of `timer.hour12` (the `hour12Timer` input, `null` when not set) unless the format has its own one. The format as it is by default |
+| `getFormatHour12(displayFormat)`       | the clock of the format: `true` for the 12-hour one, `false` for the 24-hour one, `null` for none. The timer follows it when `hour12Timer` is not set. `null` by default                                                                   |
+| `supportsCalendar(calendar)`           | whether the adapter writes the texts in the calendar. The Gregorian one only by default, the calendars of `Intl` for an adapter that extends `IntlDateTimeAdapter`                                                                         |
 
 The formats are typed with `NgxDateTimeFormats<TDisplay>`, e.g. `NgxDateTimeFormats<string>` for `'DD.MM.YYYY'`.
 `provideNgxAdapter()` takes them as its second argument, required for such an adapter. The pickers of a directive
@@ -411,112 +414,146 @@ import { DateTime, Info, Settings } from 'luxon';
 
 // The formats of Luxon: the tokens of toFormat()
 export const LUXON_FORMATS: NgxDateTimeFormats<string> = {
-  dateTimePickerInput: 'dd.MM.yyyy HH:mm',
-  datePickerInput: 'dd.MM.yyyy',
-  timePickerInput: 'HH:mm',
-  monthPickerInput: 'MM.yyyy',
-  yearPickerInput: 'yyyy',
-  monthYearLabel: 'LLL yyyy',
-  dateA11yLabel: 'DDD',
-  monthYearA11yLabel: 'LLLL yyyy'
+    dateTimePickerInput: 'dd.MM.yyyy HH:mm',
+    datePickerInput: 'dd.MM.yyyy',
+    timePickerInput: 'HH:mm',
+    monthPickerInput: 'MM.yyyy',
+    yearPickerInput: 'yyyy',
+    monthYearLabel: 'LLL yyyy',
+    dateA11yLabel: 'DDD',
+    monthYearA11yLabel: 'LLLL yyyy',
 };
 
 // The fields and the tokens of a format that write them, from the largest field
 const FIELD_TOKENS: [keyof NgxDateTimeFields, RegExp][] = [
-  ['year', /y/], ['month', /[ML]/], ['date', /d/], ['hours', /[Hh]/], ['minutes', /m/], ['seconds', /s/]
+    ['year', /y/],
+    ['month', /[ML]/],
+    ['date', /d/],
+    ['hours', /[Hh]/],
+    ['minutes', /m/],
+    ['seconds', /s/],
 ];
 
 @Injectable()
 export class LuxonAdapter extends DateTimeAdapter<DateTime> {
-  // toFields(), fromFields(), now() and deserialize() as in the adapter with Intl
+    // toFields(), fromFields(), now() and deserialize() as in the adapter with Intl
 
-  format(fields: NgxDateTimeFields, displayFormat: string): string {
-    return this.onClock(fields).toFormat(displayFormat);
-  }
-
-  parse(text: string, displayFormat: string, base: NgxDateTimeFields): NgxDateTimeFields | null {
-    const parsed = DateTime.fromFormat(text, displayFormat, { locale: this.getLocale(), zone: 'utc' });
-    if (!parsed.isValid) {
-      return null;
+    format(fields: NgxDateTimeFields, displayFormat: string): string {
+        return this.onClock(fields).toFormat(displayFormat);
     }
-    // A field of the format comes from the text. A field that the format lacks starts its period
-    // when it is smaller than the typed ones, and comes from the base when it is larger
-    const read = this.toFields(parsed);
-    const typed = FIELD_TOKENS.map(([, token]) => token.test(displayFormat));
-    const smallest = typed.lastIndexOf(true);
-    const start: NgxDateTimeFields = { year: base.year, month: 0, date: 1, hours: 0, minutes: 0, seconds: 0 };
-    const fields = { ...start };
-    FIELD_TOKENS.forEach(([field], index) => {
-      fields[field] = typed[index] ? read[field] : index < smallest ? base[field] : start[field];
-    });
-    // The fields of the base and of the text may make no date: February 29 of a year that has none
-    return this.onClock(fields).day === fields.date ? fields : null;
-  }
 
-  getYearRange(displayFormat: string): [number, number] | null {
-    if (displayFormat.includes('yyyy')) {
-      return [1000, 9999];
+    parse(text: string, displayFormat: string, base: NgxDateTimeFields): NgxDateTimeFields | null {
+        const parsed = DateTime.fromFormat(text, displayFormat, {
+            locale: this.getLocale(),
+            zone: 'utc',
+        });
+        if (!parsed.isValid) {
+            return null;
+        }
+        // A field of the format comes from the text. A field that the format lacks starts its period
+        // when it is smaller than the typed ones, and comes from the base when it is larger
+        const read = this.toFields(parsed);
+        const typed = FIELD_TOKENS.map(([, token]) => token.test(displayFormat));
+        const smallest = typed.lastIndexOf(true);
+        const start: NgxDateTimeFields = {
+            year: base.year,
+            month: 0,
+            date: 1,
+            hours: 0,
+            minutes: 0,
+            seconds: 0,
+        };
+        const fields = { ...start };
+        FIELD_TOKENS.forEach(([field], index) => {
+            fields[field] = typed[index]
+                ? read[field]
+                : index < smallest
+                  ? base[field]
+                  : start[field];
+        });
+        // The fields of the base and of the text may make no date: February 29 of a year that has none
+        return this.onClock(fields).day === fields.date ? fields : null;
     }
-    if (displayFormat.includes('yy')) {
-      // Luxon reads 2-digit years below the cutoff as the ones of the 2000s, the others of the 1900s
-      const cutoff = Settings.twoDigitCutoffYear;
-      return [1900 + cutoff, 1999 + cutoff];
+
+    getYearRange(displayFormat: string): [number, number] | null {
+        if (displayFormat.includes('yyyy')) {
+            return [1000, 9999];
+        }
+        if (displayFormat.includes('yy')) {
+            // Luxon reads 2-digit years below the cutoff as the ones of the 2000s, the others of the 1900s
+            const cutoff = Settings.twoDigitCutoffYear;
+            return [1900 + cutoff, 1999 + cutoff];
+        }
+        return null;
     }
-    return null;
-  }
 
-  getYearName(year: number): string {
-    return this.onClock({ year, month: 0, date: 1, hours: 0, minutes: 0, seconds: 0 }).toFormat('y');
-  }
+    getYearName(year: number): string {
+        return this.onClock({ year, month: 0, date: 1, hours: 0, minutes: 0, seconds: 0 }).toFormat(
+            'y',
+        );
+    }
 
-  getMonthNames(style: 'long' | 'short' | 'narrow'): string[] {
-    return Info.months(style, { locale: this.getLocale() });
-  }
+    getMonthNames(style: 'long' | 'short' | 'narrow'): string[] {
+        return Info.months(style, { locale: this.getLocale() });
+    }
 
-  getDayOfWeekNames(style: 'long' | 'short' | 'narrow'): string[] {
-    // Luxon starts the week on Monday, the picker on Sunday
-    const names = Info.weekdays(style, { locale: this.getLocale() });
-    return [names[6], ...names.slice(0, 6)];
-  }
+    getDayOfWeekNames(style: 'long' | 'short' | 'narrow'): string[] {
+        // Luxon starts the week on Monday, the picker on Sunday
+        const names = Info.weekdays(style, { locale: this.getLocale() });
+        return [names[6], ...names.slice(0, 6)];
+    }
 
-  getDateNames(): string[] {
-    return Array.from({ length: 31 }, (_, day) =>
-      this.onClock({ year: 2017, month: 0, date: day + 1, hours: 0, minutes: 0, seconds: 0 }).toFormat('d')
-    );
-  }
+    getDateNames(): string[] {
+        return Array.from({ length: 31 }, (_, day) =>
+            this.onClock({
+                year: 2017,
+                month: 0,
+                date: day + 1,
+                hours: 0,
+                minutes: 0,
+                seconds: 0,
+            }).toFormat('d'),
+        );
+    }
 
-  // The seconds of the timer in the input; the formats of Luxon have their own clock
-  override getTimerFormat(displayFormat: string, timer: NgxTimerFormat): string {
-    return timer.seconds && !displayFormat.includes('s') ? displayFormat.replace('mm', 'mm:ss') : displayFormat;
-  }
+    // The seconds of the timer in the input; the formats of Luxon have their own clock
+    override getTimerFormat(displayFormat: string, timer: NgxTimerFormat): string {
+        return timer.seconds && !displayFormat.includes('s')
+            ? displayFormat.replace('mm', 'mm:ss')
+            : displayFormat;
+    }
 
-  override getFormatHour12(displayFormat: string): boolean | null {
-    return /[Hh]/.test(displayFormat) ? displayFormat.includes('h') : null;
-  }
+    override getFormatHour12(displayFormat: string): boolean | null {
+        return /[Hh]/.test(displayFormat) ? displayFormat.includes('h') : null;
+    }
 
-  // The date and time on the clock in UTC, where no summer time moves them, in the locale
-  private onClock(fields: NgxDateTimeFields): DateTime {
-    return DateTime.fromObject(
-      {
-        year: fields.year, month: fields.month + 1, day: fields.date,
-        hour: fields.hours, minute: fields.minutes, second: fields.seconds
-      },
-      { zone: 'utc', locale: this.getLocale() }
-    );
-  }
+    // The date and time on the clock in UTC, where no summer time moves them, in the locale
+    private onClock(fields: NgxDateTimeFields): DateTime {
+        return DateTime.fromObject(
+            {
+                year: fields.year,
+                month: fields.month + 1,
+                day: fields.date,
+                hour: fields.hours,
+                minute: fields.minutes,
+                second: fields.seconds,
+            },
+            { zone: 'utc', locale: this.getLocale() },
+        );
+    }
 }
 ```
 
 ```typescript
 // For the whole app
 bootstrapApplication(App, {
-  providers: [provideNgxAdapter(LuxonAdapter, LUXON_FORMATS)]
+    providers: [provideNgxAdapter(LuxonAdapter, LUXON_FORMATS)],
 });
 
 // For the pickers of an element
 @Directive({
-  selector: '[appLuxonAdapter]',
-  providers: provideNgxAdapter(LuxonAdapter, LUXON_FORMATS)
+    selector: '[appLuxonAdapter]',
+    providers: provideNgxAdapter(LuxonAdapter, LUXON_FORMATS),
 })
 export class AppLuxonAdapter {}
 ```
@@ -524,8 +561,8 @@ export class AppLuxonAdapter {}
 ```html
 <!-- ngxFormats takes the tokens of Luxon as well -->
 <div appLuxonAdapter [ngxFormats]="{ datePickerInput: 'd MMMM yyyy' }">
-  <input [ngxDateTime]="picker" formControlName="createdAt" />
-  <ngx-date-time #picker pickerType="date" />
+    <input [ngxDateTime]="picker" formControlName="createdAt" />
+    <ngx-date-time #picker pickerType="date" />
 </div>
 ```
 
@@ -556,80 +593,80 @@ is given back as it is.
 
 The default of an input marked **global** comes from the [global options](#global-options).
 
-| Name                 | Type                          | Default             | Description                                                                                                                                                                             |
-| :------------------- | :---------------------------- | :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pickerType`         | `dateTime`, `date`, `time`    | `dateTime`          | What the picker shows: the calendar and the timer, the calendar only, the timer only.                                                                                                   |
-| `pickerMode`         | `popup`, `dialog`             | `popup`, **global** | How the picker opens.                                                                                                                                                                   |
-| `startView`          | `month`, `year`, `multi-year` | `month`             | The view the calendar starts in.                                                                                                                                                        |
-| `yearOnly`           | boolean                       | `false`             | The calendar shows the year and multi-year views only, to select a month: the value is its first day. With `pickerType="date"` the input shows `monthPickerInput`.                  |
-| `multiYearOnly`      | boolean                       | `false`             | The calendar shows the multi-year view only, to select a year: the value is its first day. With `pickerType="date"` the input shows `yearPickerInput`.                                  |
-| `showCalendarWeeks`  | boolean                       | `false`, **global** | Whether the calendar shows the week numbers, by the rule of the region of the locale: the week 1 has January 1 for `en-US`, the first Thursday (ISO 8601) for `de` and `ru-RU`.         |
-| `startAt`            | T/null                        | `null`              | The date the calendar opens at and the time the timer opens at. Without it, they are the ones of the value of the input.                                                                |
-| `endAt`              | T/null                        | `null`              | The default time of the end of a range.                                                                                                                                                 |
-| `firstDayOfWeek`     | number/null                   | `null`, **global**  | The first day of the week, from 0 (Sunday) to 6 (Saturday). `null` takes it from the locale.                                                                                            |
-| `hideOtherMonths`    | boolean                       | `false`, **global** | Whether the dates of the other months at the start and the end of the month are hidden.                                                                                                 |
-| `showSecondsTimer`   | boolean                       | `false`, **global** | Whether the timer shows the seconds. Without them, a time that the picker sets has 0 seconds, as a typed one.                                                                                                                                                    |
+| Name                 | Type                          | Default             | Description                                                                                                                                                                                                                                                           |
+| :------------------- | :---------------------------- | :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pickerType`         | `dateTime`, `date`, `time`    | `dateTime`          | What the picker shows: the calendar and the timer, the calendar only, the timer only.                                                                                                                                                                                 |
+| `pickerMode`         | `popup`, `dialog`             | `popup`, **global** | How the picker opens.                                                                                                                                                                                                                                                 |
+| `startView`          | `month`, `year`, `multi-year` | `month`             | The view the calendar starts in.                                                                                                                                                                                                                                      |
+| `yearOnly`           | boolean                       | `false`             | The calendar shows the year and multi-year views only, to select a month: the value is its first day. With `pickerType="date"` the input shows `monthPickerInput`.                                                                                                    |
+| `multiYearOnly`      | boolean                       | `false`             | The calendar shows the multi-year view only, to select a year: the value is its first day. With `pickerType="date"` the input shows `yearPickerInput`.                                                                                                                |
+| `showCalendarWeeks`  | boolean                       | `false`, **global** | Whether the calendar shows the week numbers, by the rule of the region of the locale: the week 1 has January 1 for `en-US`, the first Thursday (ISO 8601) for `de` and `ru-RU`.                                                                                       |
+| `startAt`            | T/null                        | `null`              | The date the calendar opens at and the time the timer opens at. Without it, they are the ones of the value of the input.                                                                                                                                              |
+| `endAt`              | T/null                        | `null`              | The default time of the end of a range.                                                                                                                                                                                                                               |
+| `firstDayOfWeek`     | number/null                   | `null`, **global**  | The first day of the week, from 0 (Sunday) to 6 (Saturday). `null` takes it from the locale.                                                                                                                                                                          |
+| `hideOtherMonths`    | boolean                       | `false`, **global** | Whether the dates of the other months at the start and the end of the month are hidden.                                                                                                                                                                               |
+| `showSecondsTimer`   | boolean                       | `false`, **global** | Whether the timer shows the seconds. Without them, a time that the picker sets has 0 seconds, as a typed one.                                                                                                                                                         |
 | `hour12Timer`        | boolean/null                  | `null`, **global**  | Whether the timer and the input have the 12-hour clock. `null` takes it from the locale: 12-hour for `en-US`, 24-hour for `ru-RU`. A format with its own `hour12` or `hourCycle` keeps its clock in the input, and the timer follows it when `hour12Timer` is `null`. |
-| `stepHour`           | number                        | `1`, **global**     | Hours to change per step.                                                                                                                                                               |
-| `stepMinute`         | number                        | `1`, **global**     | Minutes to change per step.                                                                                                                                                             |
-| `stepSecond`         | number                        | `1`, **global**     | Seconds to change per step.                                                                                                                                                             |
-| `wrapTimer`          | boolean                       | `false`, **global** | The hour, minute and second boxes go from the max to the min and back (59 → 0) instead of carrying over to the next hour or day.                                                        |
-| `timerInputDebounce` | number                        | `750`, **global**   | Milliseconds the hour, minute and second boxes wait after typing before applying the value, `0` applies it at once.                                                                     |
-| `scrollStrategy`     | ScrollStrategy                | blocks the scroll   | The [scroll strategy](https://material.angular.dev/cdk/overlay/overview#scroll-strategies) of the open picker. **Global** for the popup, see [Dialog mode](#dialog-mode) for the dialog. |
-| `lazyValidation`     | boolean                       | `false`, **global** | Range mode: correct an inverted range only on "Set" or when the other end is activated, not on every change.                                                                            |
-| `disabled`           | boolean                       | the input's state   | Whether the picker is disabled. When not set, the picker follows the disabled state of its input.                                                                                       |
-| `opened`             | boolean                       | `false`             | Opens and closes the picker. `isOpen()` gives its state.                                                                                                                                |
-| `backdropClass`      | string/string[]               | `[]`, **global**    | Classes of the backdrop.                                                                                                                                                                |
-| `panelClass`         | string/string[]               | `[]`, **global**    | Classes of the overlay pane.                                                                                                                                                            |
+| `stepHour`           | number                        | `1`, **global**     | Hours to change per step.                                                                                                                                                                                                                                             |
+| `stepMinute`         | number                        | `1`, **global**     | Minutes to change per step.                                                                                                                                                                                                                                           |
+| `stepSecond`         | number                        | `1`, **global**     | Seconds to change per step.                                                                                                                                                                                                                                           |
+| `wrapTimer`          | boolean                       | `false`, **global** | The hour, minute and second boxes go from the max to the min and back (59 → 0) instead of carrying over to the next hour or day.                                                                                                                                      |
+| `timerInputDebounce` | number                        | `750`, **global**   | Milliseconds the hour, minute and second boxes wait after typing before applying the value, `0` applies it at once.                                                                                                                                                   |
+| `scrollStrategy`     | ScrollStrategy                | blocks the scroll   | The [scroll strategy](https://material.angular.dev/cdk/overlay/overview#scroll-strategies) of the open picker. **Global** for the popup, see [Dialog mode](#dialog-mode) for the dialog.                                                                              |
+| `lazyValidation`     | boolean                       | `false`, **global** | Range mode: correct an inverted range only on "Set" or when the other end is activated, not on every change.                                                                                                                                                          |
+| `disabled`           | boolean                       | the input's state   | Whether the picker is disabled. When not set, the picker follows the disabled state of its input.                                                                                                                                                                     |
+| `opened`             | boolean                       | `false`             | Opens and closes the picker. `isOpen()` gives its state.                                                                                                                                                                                                              |
+| `backdropClass`      | string/string[]               | `[]`, **global**    | Classes of the backdrop.                                                                                                                                                                                                                                              |
+| `panelClass`         | string/string[]               | `[]`, **global**    | Classes of the overlay pane.                                                                                                                                                                                                                                          |
 
 ## Events for `ngx-date-time`
 
-| Event               | Value      | Emitted when                                                                  |
-| :------------------ | :--------- | :---------------------------------------------------------------------------- |
-| `pickerOpening`     | none       | the opening starts; `opening` is `true` until `afterPickerOpen`               |
-| `beforePickerOpen`  | none       | the enter animation starts                                                    |
-| `afterPickerOpen`   | none       | the enter animation is done: the picker is open                               |
-| `beforePickerClose` | none       | the closing starts: the leave animation; `closing` is `true` until `afterPickerClosed` |
+| Event               | Value             | Emitted when                                                                                                            |
+| :------------------ | :---------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| `pickerOpening`     | none              | the opening starts; `opening` is `true` until `afterPickerOpen`                                                         |
+| `beforePickerOpen`  | none              | the enter animation starts                                                                                              |
+| `afterPickerOpen`   | none              | the enter animation is done: the picker is open                                                                         |
+| `beforePickerClose` | none              | the closing starts: the leave animation; `closing` is `true` until `afterPickerClosed`                                  |
 | `afterPickerClosed` | T/(T/null)[]/null | the leave animation is done: the picker is closed; gives the date or the dates selected in the picker, confirmed or not |
-| `yearSelected`      | T          | a year is picked in the multi-year view; it is the selected date only with `multiYearOnly` |
-| `monthSelected`     | T          | a month is picked in the year view; it is the selected date only with `yearOnly` |
-| `dateSelected`      | T          | a date is selected in the calendar: a day, a month with `yearOnly`, a year with `multiYearOnly` |
+| `yearSelected`      | T                 | a year is picked in the multi-year view; it is the selected date only with `multiYearOnly`                              |
+| `monthSelected`     | T                 | a month is picked in the year view; it is the selected date only with `yearOnly`                                        |
+| `dateSelected`      | T                 | a date is selected in the calendar: a day, a month with `yearOnly`, a year with `multiYearOnly`                         |
 
 ## Properties for `input[ngxDateTime]`
 
-| Name                | Type                                      | Default             | Description                                                                                                                                                                                                                                                               |
-| :------------------ | :---------------------------------------- | :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `ngxDateTime`       | `NgxDateTime<T>`                          | required            | The picker of the input.                                                                                                                                                                                                                                                  |
-| `ngxDateTimeFilter` | `(date: T \| null) => boolean`            | `null`              | Whether a date can be selected.                                                                                                                                                                                                                                           |
-| `disabled`          | boolean                                   | `false`             | Whether the input is disabled. A form control disables it too, `isDisabled()` gives the state.                                                                                                                                                                            |
-| `min`               | `<T>`                                     | `null`              | The minimum valid date time. It only narrows the years that the format takes, `minDate()` gives the one in use. |
-| `max`               | `<T>`                                     | `null`              | The maximum valid date time. It only narrows the years that the format takes, `maxDate()` gives the one in use. |
-| `selectMode`        | `single`, `range`, `rangeFrom`, `rangeTo` | `single`            | `single`: one value; `range`: a range of dates; `rangeFrom`: the input shows and the picker selects the 'from' of a range only; `rangeTo`: the same for the 'to'.                                                                                                         |
-| `rangeSeparator`    | string                                    | `-`, **global**     | The text between the 'from' and the 'to' in the input, in the range modes.                                                                                                                                                                                                |
-| `required`          | boolean                                   | `false`             | Range modes: both ends are required.                                                                                                                                                                                                                                      |
-| `value`             | T/null                                    | not set             | The value of the single mode, without a form. `currentValue()` gives the value in use.                                                                                                                                                                                    |
-| `values`            | (T/null)[]                                | not set             | The 'from' and the 'to' of the range modes, without a form. `currentValues()` gives the values in use.                                                                                                                                                                                 |
+| Name                | Type                                      | Default         | Description                                                                                                                                                       |
+| :------------------ | :---------------------------------------- | :-------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ngxDateTime`       | `NgxDateTime<T>`                          | required        | The picker of the input.                                                                                                                                          |
+| `ngxDateTimeFilter` | `(date: T \| null) => boolean`            | `null`          | Whether a date can be selected.                                                                                                                                   |
+| `disabled`          | boolean                                   | `false`         | Whether the input is disabled. A form control disables it too, `isDisabled()` gives the state.                                                                    |
+| `min`               | `<T>`                                     | `null`          | The minimum valid date time. It only narrows the years that the format takes, `minDate()` gives the one in use.                                                   |
+| `max`               | `<T>`                                     | `null`          | The maximum valid date time. It only narrows the years that the format takes, `maxDate()` gives the one in use.                                                   |
+| `selectMode`        | `single`, `range`, `rangeFrom`, `rangeTo` | `single`        | `single`: one value; `range`: a range of dates; `rangeFrom`: the input shows and the picker selects the 'from' of a range only; `rangeTo`: the same for the 'to'. |
+| `rangeSeparator`    | string                                    | `-`, **global** | The text between the 'from' and the 'to' in the input, in the range modes.                                                                                        |
+| `required`          | boolean                                   | `false`         | Range modes: both ends are required.                                                                                                                              |
+| `value`             | T/null                                    | not set         | The value of the single mode, without a form. `currentValue()` gives the value in use.                                                                            |
+| `values`            | (T/null)[]                                | not set         | The 'from' and the 'to' of the range modes, without a form. `currentValues()` gives the values in use.                                                            |
 
 ## Events for `input[ngxDateTime]`
 
 Both give an `NgxDateTimeInputEvent<T>`: `source` the directive, `value` the value, `input` the input element.
 
-| Event            | Emitted when                                                                     |
-| :--------------- | :------------------------------------------------------------------------------- |
+| Event            | Emitted when                                                                                |
+| :--------------- | :------------------------------------------------------------------------------------------ |
 | `dateTimeChange` | the value is committed: the `change` event of the input, or a value confirmed in the picker |
-| `dateTimeInput`  | the value changes: on typing, or a value confirmed in the picker                 |
+| `dateTimeInput`  | the value changes: on typing, or a value confirmed in the picker                            |
 
 ### Validation
 
 The input validates its form control:
 
-| Error                      | When                                                                |
-| :------------------------- | :------------------------------------------------------------------ |
-| `ngxDateTimeParse`         | the typed text is not a date, the model is `null`                   |
-| `ngxDateTimeMin`           | the value, or the 'from' of a complete range, is before `min`       |
-| `ngxDateTimeMax`           | the value, or the 'to' of a complete range, is after `max`          |
-| `ngxDateTimeFilter`        | single mode: the value does not pass `ngxDateTimeFilter`            |
-| `ngxDateTimeRange`         | range modes: the 'from' is after the 'to'                           |
+| Error                      | When                                                                                                   |
+| :------------------------- | :----------------------------------------------------------------------------------------------------- |
+| `ngxDateTimeParse`         | the typed text is not a date, the model is `null`                                                      |
+| `ngxDateTimeMin`           | the value, or the 'from' of a complete range, is before `min`                                          |
+| `ngxDateTimeMax`           | the value, or the 'to' of a complete range, is after `max`                                             |
+| `ngxDateTimeFilter`        | single mode: the value does not pass `ngxDateTimeFilter`                                               |
+| `ngxDateTimeRange`         | range modes: the 'from' is after the 'to'                                                              |
 | `ngxRequiredDateTimeRange` | range modes with `required`: the 'from' or the 'to' is missing; no error for a control value of `null` |
 
 A text that is not a date gives `ngxDateTimeParse` together with `required` of `Validators.required`,
@@ -649,15 +686,15 @@ The inline picker has the inputs of `ngx-date-time` that do not concern the popu
 `hideOtherMonths`, `showSecondsTimer`, `hour12Timer`, `stepHour`, `stepMinute`, `stepSecond`, `wrapTimer`,
 `timerInputDebounce` and `lazyValidation`, with the same global options. And these:
 
-| Name                | Type                                      | Default  | Description                                                                           |
-| :------------------ | :---------------------------------------- | :------- | :------------------------------------------------------------------------------------ |
+| Name                | Type                                      | Default  | Description                                                                                                      |
+| :------------------ | :---------------------------------------- | :------- | :--------------------------------------------------------------------------------------------------------------- |
 | `disabled`          | boolean                                   | `false`  | Whether the picker is disabled: its buttons, timer inputs and days are disabled. A form control disables it too. |
-| `ngxDateTimeFilter` | `(date: T \| null) => boolean`            | `null`   | Whether a date can be selected.                                                       |
-| `min`               | `<T>`                                     | `null`   | The minimum valid date time.                                                          |
-| `max`               | `<T>`                                     | `null`   | The maximum valid date time.                                                          |
-| `selectMode`        | `single`, `range`, `rangeFrom`, `rangeTo` | `single` | The select mode, as of `input[ngxDateTime]`.                                          |
-| `value`             | T/null                                    | not set  | The value of the single mode, without a form. `selected()` gives the value in use.    |
-| `values`            | (T/null)[]                                | not set  | The 'from' and the 'to' of the range modes, without a form. `selecteds()` gives the values in use. |
+| `ngxDateTimeFilter` | `(date: T \| null) => boolean`            | `null`   | Whether a date can be selected.                                                                                  |
+| `min`               | `<T>`                                     | `null`   | The minimum valid date time.                                                                                     |
+| `max`               | `<T>`                                     | `null`   | The maximum valid date time.                                                                                     |
+| `selectMode`        | `single`, `range`, `rangeFrom`, `rangeTo` | `single` | The select mode, as of `input[ngxDateTime]`.                                                                     |
+| `value`             | T/null                                    | not set  | The value of the single mode, without a form. `selected()` gives the value in use.                               |
+| `values`            | (T/null)[]                                | not set  | The 'from' and the 'to' of the range modes, without a form. `selecteds()` gives the values in use.               |
 
 It has the `yearSelected`, `monthSelected` and `dateSelected` events of `ngx-date-time`, and `valueChange` and
 `valuesChange`: the value selected in the picker, so `[(value)]` and `[(values)]` work without a form.
@@ -718,7 +755,7 @@ export class ReportsPage {}
 ```typescript
 provideNgxDateTime({
     scrollStrategy: () => inject(Overlay).scrollStrategies.reposition(),
-})
+});
 ```
 
 `NGX_DATE_TIME_OPTIONS` is the token of the options, for code that reads the options in use.
@@ -732,12 +769,12 @@ The dialog follows the dialog config of the project, the `DEFAULT_DIALOG_CONFIG`
 closing with Escape and with a backdrop click, closing on navigation, restoring the focus, the scroll strategy.
 The picker sets only:
 
--   the classes: the ones of the config, `ngx-dt-dialog`, the ones of the `panelClass` and `backdropClass` inputs;
--   the scroll strategy, when the `scrollStrategy` input is set;
--   the direction, the one of the place of the picker, see [Right to left](#right-to-left);
--   the `viewContainerRef`, the one of the picker;
--   `autoFocus: false`, the picker focuses its active date itself;
--   `ariaModal: true` and `ariaLabel`, the `pickerLabel` of the [labels](#labels).
+- the classes: the ones of the config, `ngx-dt-dialog`, the ones of the `panelClass` and `backdropClass` inputs;
+- the scroll strategy, when the `scrollStrategy` input is set;
+- the direction, the one of the place of the picker, see [Right to left](#right-to-left);
+- the `viewContainerRef`, the one of the picker;
+- `autoFocus: false`, the picker focuses its active date itself;
+- `ariaModal: true` and `ariaLabel`, the `pickerLabel` of the [labels](#labels).
 
 The `panelClass` is on the overlay pane, in the popup and in the dialog alike. The surface of the picker
 is the `.ngx-dt-container` element in the pane, the enter and leave animations play on it: give a border,
@@ -769,15 +806,15 @@ of an element, their popups and dialogs too. The locale and the calendar are ind
 in `fa` or in `en-US`. The locale gives no calendar: `fa`, `th` and a locale with `-u-ca-` show the Gregorian one
 without a provider or a directive.
 
-| Directive                     | Class to import         | Provider                            | Calendar                              |
-| :---------------------------- | :---------------------- | :---------------------------------- | :------------------------------------ |
-| `[ngxIntlCalendar]="id"`      | `NgxIntlCalendar`       | `provideNgxIntlCalendar(id)`        | a calendar of `Intl`, by its id       |
-| `ngxGregorianCalendar`        | `NgxGregorianCalendar`  | `provideNgxGregorianCalendar()`     | the Gregorian one, the default one    |
+| Directive                | Class to import        | Provider                        | Calendar                           |
+| :----------------------- | :--------------------- | :------------------------------ | :--------------------------------- |
+| `[ngxIntlCalendar]="id"` | `NgxIntlCalendar`      | `provideNgxIntlCalendar(id)`    | a calendar of `Intl`, by its id    |
+| `ngxGregorianCalendar`   | `NgxGregorianCalendar` | `provideNgxGregorianCalendar()` | the Gregorian one, the default one |
 
 ```html
 <div ngxIntlCalendar="persian">
-  <input [ngxDateTime]="picker" formControlName="birthday" />
-  <ngx-date-time #picker pickerType="date" />
+    <input [ngxDateTime]="picker" formControlName="birthday" />
+    <ngx-date-time #picker pickerType="date" />
 </div>
 ```
 
@@ -788,14 +825,14 @@ with a warning in the development mode. The calendar of the directive may change
 The value stays the one of the adapter, a `Date` of the native adapter, an ISO 8601 string of the strings one.
 The calendar changes what the picker shows:
 
--   the input writes and reads the dates of the calendar, `1/1/1405 AP` for March 21, 2026 in `en-US`;
--   the views show its months and years: 13 months in a leap year of the Hebrew calendar, a leap month of the Chinese one,
-    the eras of the Japanese one, `令和8年`;
--   `yearOnly` picks the first day of a month of the calendar, `multiYearOnly` the first day of its year;
--   a year of all its digits is any year of the calendar, a 2-digit one is in the hundred around the current one,
-    in the era of the text in the Japanese calendar;
--   the week numbers are the ones of the Gregorian year: the calendars whose year is the Gregorian one, from January 1,
-    show them, `buddhist`, `japanese`, `roc`, the other ones show none.
+- the input writes and reads the dates of the calendar, `1/1/1405 AP` for March 21, 2026 in `en-US`;
+- the views show its months and years: 13 months in a leap year of the Hebrew calendar, a leap month of the Chinese one,
+  the eras of the Japanese one, `令和8年`;
+- `yearOnly` picks the first day of a month of the calendar, `multiYearOnly` the first day of its year;
+- a year of all its digits is any year of the calendar, a 2-digit one is in the hundred around the current one,
+  in the era of the text in the Japanese calendar;
+- the week numbers are the ones of the Gregorian year: the calendars whose year is the Gregorian one, from January 1,
+  show them, `buddhist`, `japanese`, `roc`, the other ones show none.
 
 An input takes the calendar of its picker, as the formats: a directive around the input alone changes nothing.
 The adapters that extend `IntlDateTimeAdapter` write the texts in the calendars of `Intl`. An adapter with its own
@@ -807,15 +844,25 @@ A calendar that `Intl` has not is a class that extends `DateTimeCalendar`, provi
 ```typescript
 @Injectable()
 export class MyCalendar extends DateTimeCalendar {
-  readonly id = 'my-calendar';
-  // The day of the calendar of a Gregorian date, and back: the year, the month from 0, the date from 1
-  toCalendarDate(fields: NgxDateTimeFields): NgxCalendarDate { /* ... */ }
-  fromCalendarDate(date: NgxCalendarDate): NgxDateTimeFields { /* ... */ }
-  getMonthsInYear(year: number): number { /* ... */ }
-  getDaysInMonth(year: number, month: number): number { /* ... */ }
-  // Whether the month view shows the week numbers, the ones of the Gregorian year:
-  // true for a calendar whose year is the Gregorian one, from January 1
-  supportsWeekNumbers(): boolean { /* ... */ }
+    readonly id = 'my-calendar';
+    // The day of the calendar of a Gregorian date, and back: the year, the month from 0, the date from 1
+    toCalendarDate(fields: NgxDateTimeFields): NgxCalendarDate {
+        /* ... */
+    }
+    fromCalendarDate(date: NgxCalendarDate): NgxDateTimeFields {
+        /* ... */
+    }
+    getMonthsInYear(year: number): number {
+        /* ... */
+    }
+    getDaysInMonth(year: number, month: number): number {
+        /* ... */
+    }
+    // Whether the month view shows the week numbers, the ones of the Gregorian year:
+    // true for a calendar whose year is the Gregorian one, from January 1
+    supportsWeekNumbers(): boolean {
+        /* ... */
+    }
 }
 
 // providers: provideNgxCalendar(MyCalendar), in a directive too
@@ -838,8 +885,8 @@ though they are out of the page:
 
 ```html
 <div dir="rtl">
-  <input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="date" />
-  <ngx-date-time #picker />
+    <input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="date" />
+    <ngx-date-time #picker />
 </div>
 ```
 
@@ -855,11 +902,11 @@ They are a signal, `labels`, of the type `NgxDateTimeLabels`. Translate them wit
 ```typescript
 @Injectable()
 export class FrenchIntl extends NgxDateTimeIntl {
-  override readonly labels = signal({
-    ...NGX_DATE_TIME_DEFAULT_LABELS,
-    cancelBtnLabel: 'Annuler',
-    setBtnLabel: 'Valider'
-  });
+    override readonly labels = signal({
+        ...NGX_DATE_TIME_DEFAULT_LABELS,
+        cancelBtnLabel: 'Annuler',
+        setBtnLabel: 'Valider',
+    });
 }
 
 // providers: [{ provide: NgxDateTimeIntl, useClass: FrenchIntl }]

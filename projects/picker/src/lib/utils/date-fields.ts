@@ -24,7 +24,7 @@ export function createFields(
     date: number,
     hours = 0,
     minutes = 0,
-    seconds = 0
+    seconds = 0,
 ): NgxDateTimeFields {
     return { year, month, date, hours, minutes, seconds };
 }
@@ -34,7 +34,14 @@ export function createFields(
  * a formatter of Intl in UTC writes the date and time of it. A field past its end carries over: 24:00 is 00:00
  * of the next day.
  */
-export function toUtcTime({ year, month, date, hours, minutes, seconds }: NgxDateTimeFields): number {
+export function toUtcTime({
+    year,
+    month,
+    date,
+    hours,
+    minutes,
+    seconds,
+}: NgxDateTimeFields): number {
     // Not Date.UTC(): it reads a year from 0 to 99 as one of the 1900s
     const time = new Date(0);
     time.setUTCFullYear(year, month, date);
@@ -56,7 +63,7 @@ function fromTime(milliseconds: number): NgxDateTimeFields {
         time.getUTCDate(),
         time.getUTCHours(),
         time.getUTCMinutes(),
-        time.getUTCSeconds()
+        time.getUTCSeconds(),
     );
 }
 
@@ -71,12 +78,20 @@ export function compareFields(first: NgxDateTimeFields, second: NgxDateTimeField
 }
 
 /** Whether the two are the same date and time, or both are null */
-export function isSameFields(first: NgxDateTimeFields | null, second: NgxDateTimeFields | null): boolean {
-    return first === null || second === null ? first === second : compareFields(first, second) === 0;
+export function isSameFields(
+    first: NgxDateTimeFields | null,
+    second: NgxDateTimeFields | null,
+): boolean {
+    return first === null || second === null
+        ? first === second
+        : compareFields(first, second) === 0;
 }
 
 /** Whether the two are on the same day, false when one of them is null */
-export function isSameDay(first: NgxDateTimeFields | null, second: NgxDateTimeFields | null): boolean {
+export function isSameDay(
+    first: NgxDateTimeFields | null,
+    second: NgxDateTimeFields | null,
+): boolean {
     return (
         first !== null &&
         second !== null &&
@@ -103,7 +118,9 @@ export function getDayOfWeek(fields: NgxDateTimeFields): number {
 
 /** The days from the second date to the first one, by the calendar: the times of the dates do not count */
 export function differenceInDays(first: NgxDateTimeFields, second: NgxDateTimeFields): number {
-    return Math.round((toUtcTime(startOfDay(first)) - toUtcTime(startOfDay(second))) / MILLISECONDS_IN_DAY);
+    return Math.round(
+        (toUtcTime(startOfDay(first)) - toUtcTime(startOfDay(second))) / MILLISECONDS_IN_DAY,
+    );
 }
 
 /** The seconds on the clock from the second date and time to the first one */
@@ -136,7 +153,7 @@ export function addYears(fields: NgxDateTimeFields, amount: number): NgxDateTime
 export function clampFields(
     fields: NgxDateTimeFields,
     min: NgxDateTimeFields | null,
-    max: NgxDateTimeFields | null
+    max: NgxDateTimeFields | null,
 ): NgxDateTimeFields {
     if (min !== null && compareFields(fields, min) < 0) {
         return min;
@@ -148,7 +165,14 @@ export function clampFields(
 }
 
 /** Whether the fields make a date and time: February 31 and 24:00 do not */
-export function isRealDate({ year, month, date, hours, minutes, seconds }: NgxDateTimeFields): boolean {
+export function isRealDate({
+    year,
+    month,
+    date,
+    hours,
+    minutes,
+    seconds,
+}: NgxDateTimeFields): boolean {
     return (
         [year, month, date, hours, minutes, seconds].every(Number.isInteger) &&
         month >= 0 &&
@@ -172,20 +196,34 @@ export function isRealDate({ year, month, date, hours, minutes, seconds }: NgxDa
  *   the year of a day and month.
  * The fields may make no date (February 31), see isRealDate.
  */
-export function completeFields(known: Partial<NgxDateTimeFields>, base: NgxDateTimeFields): NgxDateTimeFields {
+export function completeFields(
+    known: Partial<NgxDateTimeFields>,
+    base: NgxDateTimeFields,
+): NgxDateTimeFields {
     // The place of the smallest known field: the fields before it are larger
-    const smallest = FIELDS.reduce((last, field, index) => (known[field] === undefined ? last : index), 0);
+    const smallest = FIELDS.reduce(
+        (last, field, index) => (known[field] === undefined ? last : index),
+        0,
+    );
     const start = createFields(base.year, 0, 1);
     const [year, month, date, hours, minutes, seconds] = FIELDS.map(
-        (field, index) => known[field] ?? (index < smallest ? base[field] : start[field])
+        (field, index) => known[field] ?? (index < smallest ? base[field] : start[field]),
     );
     return createFields(year, month, date, hours, minutes, seconds);
 }
 
 /** The date and time in ISO 8601, as the clock shows them: 2026-02-13T09:05:00 */
-export function toIsoString({ year, month, date, hours, minutes, seconds }: NgxDateTimeFields): string {
+export function toIsoString({
+    year,
+    month,
+    date,
+    hours,
+    minutes,
+    seconds,
+}: NgxDateTimeFields): string {
     const pad = (value: number, length = 2) => String(Math.abs(value)).padStart(length, '0');
     // A year out of 0000–9999 has a sign and 6 digits
-    const yearText = year >= 0 && year <= 9999 ? pad(year, 4) : (year < 0 ? '-' : '+') + pad(year, 6);
+    const yearText =
+        year >= 0 && year <= 9999 ? pad(year, 4) : (year < 0 ? '-' : '+') + pad(year, 6);
     return `${yearText}-${pad(month + 1)}-${pad(date)}T${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
 }

@@ -2,13 +2,22 @@ import { Component, Injectable, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
+import {
+    dispatchFakeEvent,
+    dispatchMouseEvent,
+    NGX_DATE_TIME_IMPORTS,
+} from '../../../test-helpers';
+import {
+    completeFields,
+    createFields,
+    isRealDate,
+    NgxDateTimeFields,
+} from '../../utils/date-fields';
+import { NgxDateTime } from '../date-time';
 import { DateTimeAdapter, NGX_DATE_TIME_LOCALE, NgxTimerFormat } from './date-time-adapter';
 import { NGX_DATE_TIME_FORMATS, NgxDateTimeFormats } from './date-time-format';
 import { IntlDateTimeAdapter } from './intl-date-time-adapter';
 import { NGX_INTL_FORMATS } from './intl-format';
-import { completeFields, createFields, isRealDate, NgxDateTimeFields } from '../../utils/date-fields';
-import { dispatchFakeEvent, dispatchMouseEvent, NGX_DATE_TIME_IMPORTS } from '../../../test-helpers';
-import { NgxDateTime } from '../date-time';
 
 /** The offset of the time zone of the adapter of the specs: UTC+05:45, the one of no machine that runs them */
 const OFFSET = (5 * 60 + 45) * 60_000;
@@ -27,7 +36,7 @@ class ZonedDateAdapter extends IntlDateTimeAdapter<Date> {
             clock.getUTCDate(),
             clock.getUTCHours(),
             clock.getUTCMinutes(),
-            clock.getUTCSeconds()
+            clock.getUTCSeconds(),
         );
     }
 
@@ -45,7 +54,14 @@ class ZonedDateAdapter extends IntlDateTimeAdapter<Date> {
 }
 
 /** The date of a time on the clock of the time zone of the adapter */
-function zoned(year: number, month: number, date: number, hours = 0, minutes = 0, seconds = 0): Date {
+function zoned(
+    year: number,
+    month: number,
+    date: number,
+    hours = 0,
+    minutes = 0,
+    seconds = 0,
+): Date {
     return new Date(Date.UTC(year, month, date, hours, minutes, seconds) - OFFSET);
 }
 
@@ -54,7 +70,7 @@ function zoned(year: number, month: number, date: number, hours = 0, minutes = 0
         <input [ngxDateTime]="picker" [formControl]="control" [min]="min" />
         <ngx-date-time #picker />
     `,
-    imports: [ReactiveFormsModule, NGX_DATE_TIME_IMPORTS]
+    imports: [ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
 })
 class ZonedPicker {
     readonly control = new FormControl<Date | null>(zoned(2026, 1, 14, 2, 15));
@@ -68,7 +84,7 @@ const LETTERS: Record<string, [keyof NgxDateTimeFields, number]> = {
     DD: ['date', 0],
     HH: ['hours', 0],
     mm: ['minutes', 0],
-    ss: ['seconds', 0]
+    ss: ['seconds', 0],
 };
 const LETTERS_REGEX = /YYYY|MM|DD|HH|mm|ss/g;
 
@@ -78,7 +94,7 @@ const TEXT_DATE_FORMATS: NgxDateTimeFormats<string> = {
     timePickerInput: 'HH:mm',
     monthYearLabel: 'MM/YYYY',
     dateA11yLabel: 'DD.MM.YYYY',
-    monthYearA11yLabel: 'MM.YYYY'
+    monthYearA11yLabel: 'MM.YYYY',
 };
 
 /**
@@ -101,7 +117,9 @@ class TextDateAdapter extends DateTimeAdapter<string> {
     }
 
     deserialize(value: unknown): string | null {
-        return typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(value) ? value : null;
+        return typeof value === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(value)
+            ? value
+            : null;
     }
 
     format(date: NgxDateTimeFields, displayFormat: string): string {
@@ -121,7 +139,9 @@ class TextDateAdapter extends DateTimeAdapter<string> {
         if (!match) {
             return null;
         }
-        const known = Object.fromEntries(fields.map(([field, added], index) => [field, Number(match[index + 1]) - added]));
+        const known = Object.fromEntries(
+            fields.map(([field, added], index) => [field, Number(match[index + 1]) - added]),
+        );
         const date = completeFields(known, base);
         return isRealDate(date) ? date : null;
     }
@@ -148,7 +168,9 @@ class TextDateAdapter extends DateTimeAdapter<string> {
     }
 
     override getTimerFormat(displayFormat: string, timer: NgxTimerFormat): string {
-        return timer.seconds && !displayFormat.includes('ss') ? displayFormat.replace('mm', 'mm:ss') : displayFormat;
+        return timer.seconds && !displayFormat.includes('ss')
+            ? displayFormat.replace('mm', 'mm:ss')
+            : displayFormat;
     }
 
     /** HH is the 24-hour clock */
@@ -162,7 +184,7 @@ class TextDateAdapter extends DateTimeAdapter<string> {
         <input [ngxDateTime]="picker" [formControl]="control" />
         <ngx-date-time #picker [showSecondsTimer]="seconds()" />
     `,
-    imports: [ReactiveFormsModule, NGX_DATE_TIME_IMPORTS]
+    imports: [ReactiveFormsModule, NGX_DATE_TIME_IMPORTS],
 })
 class TextDatePicker {
     readonly control = new FormControl<string | null>('2026-02-14T02:15:00');
@@ -178,8 +200,8 @@ describe('DateTimeAdapter of its own formats and names', () => {
         TestBed.configureTestingModule({
             providers: [
                 { provide: DateTimeAdapter, useClass: TextDateAdapter },
-                { provide: NGX_DATE_TIME_FORMATS, useValue: TEXT_DATE_FORMATS }
-            ]
+                { provide: NGX_DATE_TIME_FORMATS, useValue: TEXT_DATE_FORMATS },
+            ],
         });
         fixture = TestBed.createComponent(TextDatePicker);
         fixture.detectChanges();
@@ -246,16 +268,26 @@ describe('DateTimeAdapter of its own formats and names', () => {
         expect(text('.ngx-dt-control-period-button')).toBe('02/2026');
         expect(text('.ngx-dt-weekday')).toBe('Su');
         expect(text('.ngx-dt-calendar-cell-selected')).toBe('d14');
-        expect(document.querySelector('.ngx-dt-calendar-cell-selected')?.closest('[aria-label]')?.getAttribute('aria-label'))
-            .toBe('14.02.2026');
+        expect(
+            document
+                .querySelector('.ngx-dt-calendar-cell-selected')
+                ?.closest('[aria-label]')
+                ?.getAttribute('aria-label'),
+        ).toBe('14.02.2026');
     });
 
     it('should give the date picked in the calendar as a date of the adapter', async () => {
         await open();
 
-        dispatchMouseEvent(document.querySelector('.ngx-dt-calendar-cell[aria-label="20.02.2026"]'), 'click');
+        dispatchMouseEvent(
+            document.querySelector('.ngx-dt-calendar-cell[aria-label="20.02.2026"]'),
+            'click',
+        );
         fixture.detectChanges();
-        dispatchMouseEvent(document.querySelector('.ngx-dt-container-control-button:last-child'), 'click');
+        dispatchMouseEvent(
+            document.querySelector('.ngx-dt-container-control-button:last-child'),
+            'click',
+        );
         fixture.detectChanges();
         await fixture.whenStable();
 
@@ -271,8 +303,8 @@ describe('IntlDateTimeAdapter', () => {
             providers: [
                 { provide: DateTimeAdapter, useClass: ZonedDateAdapter },
                 { provide: NGX_DATE_TIME_FORMATS, useValue: NGX_INTL_FORMATS },
-                { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' }
-            ]
+                { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' },
+            ],
         });
         adapter = TestBed.inject(DateTimeAdapter) as ZonedDateAdapter;
     });
@@ -285,9 +317,13 @@ describe('IntlDateTimeAdapter', () => {
         });
 
         it('should write the date and time on the clock with Intl', () => {
-            expect(adapter.format(createFields(2026, 1, 14, 2, 15), FULL)).toBe('2/14/2026, 2:15 AM');
+            expect(adapter.format(createFields(2026, 1, 14, 2, 15), FULL)).toBe(
+                '2/14/2026, 2:15 AM',
+            );
             // A year below 100 is not one of the 1900s
-            expect(adapter.format(createFields(99, 0, 5), NGX_INTL_FORMATS.datePickerInput)).toBe('1/5/99');
+            expect(adapter.format(createFields(99, 0, 5), NGX_INTL_FORMATS.datePickerInput)).toBe(
+                '1/5/99',
+            );
         });
 
         it('should write the text again in a new locale', () => {
@@ -297,7 +333,9 @@ describe('IntlDateTimeAdapter', () => {
             adapter.setLocale('ru-RU');
 
             expect(texts).toEqual(['ru-RU']);
-            expect(adapter.format(createFields(2026, 1, 14, 2, 15), FULL)).toBe('14.02.2026, 02:15');
+            expect(adapter.format(createFields(2026, 1, 14, 2, 15), FULL)).toBe(
+                '14.02.2026, 02:15',
+            );
         });
 
         it('should name the years, the months, the days of the week and of the month', () => {
@@ -312,10 +350,13 @@ describe('IntlDateTimeAdapter', () => {
         it('should read the text of the display format', () => {
             const base = createFields(2020, 4, 17, 8, 30, 45);
 
-            expect(adapter.parse('2/14/2026, 2:15 AM', FULL, base)).toEqual(createFields(2026, 1, 14, 2, 15));
+            expect(adapter.parse('2/14/2026, 2:15 AM', FULL, base)).toEqual(
+                createFields(2026, 1, 14, 2, 15),
+            );
             // A time keeps the date of the base
-            expect(adapter.parse('1:05 PM', NGX_INTL_FORMATS.timePickerInput, base))
-                .toEqual(createFields(2020, 4, 17, 13, 5));
+            expect(adapter.parse('1:05 PM', NGX_INTL_FORMATS.timePickerInput, base)).toEqual(
+                createFields(2020, 4, 17, 13, 5),
+            );
             expect(adapter.parse('14.02.2026', FULL, base)).toBeNull();
             expect(adapter.parse('2/31/2026, 2:15 AM', FULL, base)).toBeNull();
             expect(adapter.parse('Jan 16 2024 13:05', FULL, base)).toBeNull();
@@ -335,14 +376,20 @@ describe('IntlDateTimeAdapter', () => {
 
             expect(adapter.getYearRange(FULL)).toEqual([1000, 9999]);
             expect(adapter.getYearRange({ year: 'numeric' })).toEqual([1000, 9999]);
-            expect(adapter.getYearRange({ year: '2-digit', month: 'numeric' })).toEqual([1977, 2076]);
+            expect(adapter.getYearRange({ year: '2-digit', month: 'numeric' })).toEqual([
+                1977, 2076,
+            ]);
             expect(adapter.getYearRange(NGX_INTL_FORMATS.timePickerInput)).toBeNull();
             expect(adapter.getYearRange({ month: 'long', day: 'numeric' })).toBeNull();
         });
 
         it('should read a 2-digit year as the year of the hundred around the current one', () => {
             vi.spyOn(adapter, 'now').mockReturnValue(zoned(2026, 5, 15));
-            const format: Intl.DateTimeFormatOptions = { year: '2-digit', month: 'numeric', day: 'numeric' };
+            const format: Intl.DateTimeFormatOptions = {
+                year: '2-digit',
+                month: 'numeric',
+                day: 'numeric',
+            };
             // The base is far from the current year: it gives the fields that the format lacks only
             const base = createFields(1850, 4, 17);
 
@@ -352,7 +399,10 @@ describe('IntlDateTimeAdapter', () => {
             // Every year of the range is read back as it is written
             for (const year of [1977, 1999, 2000, 2026, 2076]) {
                 const date = createFields(year, 1, 13);
-                expect(adapter.parse(adapter.format(date, format), format, base), String(year)).toEqual(date);
+                expect(
+                    adapter.parse(adapter.format(date, format), format, base),
+                    String(year),
+                ).toEqual(date);
             }
         });
     });
@@ -400,17 +450,21 @@ describe('IntlDateTimeAdapter', () => {
             const input = createPicker(component => component.control.setValue(new Date(NaN)));
 
             expect(input.value).toBe('');
-            expect(fixture.debugElement.query(By.directive(NgxDateTime)).componentInstance.selected()).toBeNull();
+            expect(
+                fixture.debugElement.query(By.directive(NgxDateTime)).componentInstance.selected(),
+            ).toBeNull();
         });
 
         it('should open at the day and the time of the value on the clock of the adapter', async () => {
             createPicker();
             await open();
 
-            expect(document.querySelector('.ngx-dt-calendar-cell-selected')?.textContent?.trim()).toBe('14');
+            expect(
+                document.querySelector('.ngx-dt-calendar-cell-selected')?.textContent?.trim(),
+            ).toBe('14');
             const [hours, minutes] = Array.from(
                 document.querySelectorAll<HTMLInputElement>('.ngx-dt-timer-input'),
-                box => box.value
+                box => box.value,
             );
             expect([hours, minutes]).toEqual(['02', '15']);
         });
@@ -452,7 +506,8 @@ describe('IntlDateTimeAdapter', () => {
             createPicker(component => (component.min = zoned(2026, 1, 14, 0, 30)));
             await open();
 
-            const cell = (label: string) => document.querySelector(`.ngx-dt-calendar-cell[aria-label="${label}"]`);
+            const cell = (label: string) =>
+                document.querySelector(`.ngx-dt-calendar-cell[aria-label="${label}"]`);
             expect(cell('February 13, 2026')?.getAttribute('aria-disabled')).toBe('true');
             expect(cell('February 14, 2026')?.getAttribute('aria-disabled')).toBeNull();
             expect(fixture.componentInstance.control.valid).toBe(true);

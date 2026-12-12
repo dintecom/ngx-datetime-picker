@@ -48,23 +48,31 @@ export class Form {
         return control.hasError('owlDateTimeParse') || !!control.errors['owlDateTimeMin'] || !!control.errors.owlDateTimeMax;
     }
 }
-`
+`,
         );
         expect(result).toContain(
-            `import { NgxDateTime, NgxDateTimeInput, NgxDateTimeTrigger, NGX_DATE_TIME_FORMATS, provideNgxNativeDateAdapter } from '@dintecom/ngx-datetime-picker';`
+            `import { NgxDateTime, NgxDateTimeInput, NgxDateTimeTrigger, NGX_DATE_TIME_FORMATS, provideNgxNativeDateAdapter } from '@dintecom/ngx-datetime-picker';`,
         );
-        expect(result).toContain(`import type { NgxDateTimeFormats } from '@dintecom/ngx-datetime-picker';`);
+        expect(result).toContain(
+            `import type { NgxDateTimeFormats } from '@dintecom/ngx-datetime-picker';`,
+        );
         expect(result).toContain('imports: [NgxDateTime, NgxDateTimeInput, NgxDateTimeTrigger]');
-        expect(result).toContain(`providers: [provideNgxNativeDateAdapter({ dateTimePickerInput: { year: 'numeric' } })]`);
         expect(result).toContain(
-            '<input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [ngxDateTimeFilter]="filter" #input="ngxDateTimeInput" />'
+            `providers: [provideNgxNativeDateAdapter({ dateTimePickerInput: { year: 'numeric' } })]`,
         );
-        expect(result).toContain('<ngx-date-time #picker="ngxDateTime" pickerType="date"></ngx-date-time>');
-        expect(result).toContain('@if (input.errors?.ngxDateTimeParse) { <span class="ngx-dt-error">!</span> }');
+        expect(result).toContain(
+            '<input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [ngxDateTimeFilter]="filter" #input="ngxDateTimeInput" />',
+        );
+        expect(result).toContain(
+            '<ngx-date-time #picker="ngxDateTime" pickerType="date"></ngx-date-time>',
+        );
+        expect(result).toContain(
+            '@if (input.errors?.ngxDateTimeParse) { <span class="ngx-dt-error">!</span> }',
+        );
         expect(result).toContain('viewChild.required(NgxDateTime)');
         expect(result).toContain('Partial<NgxDateTimeFormats>');
         expect(result).toContain(
-            `control.hasError('ngxDateTimeParse') || !!control.errors['ngxDateTimeMin'] || !!control.errors.ngxDateTimeMax`
+            `control.hasError('ngxDateTimeParse') || !!control.errors['ngxDateTimeMin'] || !!control.errors.ngxDateTimeMax`,
         );
         expect(result).not.toMatch(/owl/i);
     });
@@ -83,7 +91,7 @@ import { OwlDateTimeModule, OwlNativeDateTimeModule, OwlDateTimeComponent } from
 export class AppModule {
     picker?: OwlDateTimeComponent<Date>;
 }
-`
+`,
         );
         expect(result).toBe(`import { NgModule } from '@angular/core';
 import { NgxDateTime, NgxDateTimeTrigger, NgxDateTimeInput, NgxDateTimeInline, provideNgxNativeDateAdapter } from '@dintecom/ngx-datetime-picker';
@@ -105,9 +113,10 @@ export class AppModule {
             '/src/app/picker.spec.ts',
             `import { OwlNativeDateTimeModule, OwlDateTimeModule } from '@dintecom/ngx-datetime-picker';
 TestBed.configureTestingModule({ imports: [OwlNativeDateTimeModule, OwlDateTimeModule], providers: [provideZonelessChangeDetection()] });
-`
+`,
         );
-        expect(result).toBe(`import { provideNgxNativeDateAdapter, NgxDateTime, NgxDateTimeTrigger, NgxDateTimeInput, NgxDateTimeInline } from '@dintecom/ngx-datetime-picker';
+        expect(result)
+            .toBe(`import { provideNgxNativeDateAdapter, NgxDateTime, NgxDateTimeTrigger, NgxDateTimeInput, NgxDateTimeInline } from '@dintecom/ngx-datetime-picker';
 TestBed.configureTestingModule({ imports: [NgxDateTime, NgxDateTimeTrigger, NgxDateTimeInput, NgxDateTimeInline], providers: [provideZonelessChangeDetection(), provideNgxNativeDateAdapter()] });
 `);
     });
@@ -132,7 +141,7 @@ bootstrapApplication(App, {
         ...owlDateTimeProviders()
     ]
 });
-`
+`,
         );
         expect(result).toBe(`import {
     provideNgxNativeDateAdapter,
@@ -155,8 +164,8 @@ bootstrapApplication(App, {
                 `import { OwlDateTimeModule, OwlNativeDateTimeModule } from '@dintecom/ngx-datetime-picker';
 export const config = { providers: [importProvidersFrom(OwlDateTimeModule, OwlNativeDateTimeModule)] };
 export const other = { providers: [importProvidersFrom(OwlNativeDateTimeModule), importProvidersFrom(HttpClientModule, OwlDateTimeModule)] };
-`
-            )
+`,
+            ),
         ).toBe(`import { provideNgxNativeDateAdapter } from '@dintecom/ngx-datetime-picker';
 export const config = { providers: [provideNgxNativeDateAdapter()] };
 export const other = { providers: [provideNgxNativeDateAdapter(), importProvidersFrom(HttpClientModule)] };
@@ -171,12 +180,14 @@ const options = inject(OptionsTokens.all);
 const years = inject(OptionsTokens.multiYear);
 let picker: Picker<Date>;
 class MyAdapter extends NativeDateTimeAdapter {}
-`
+`,
         );
-        expect(result).toContain(`import { NgxDateTime as Picker, NativeDateAdapter, NGX_DATE_TIME_OPTIONS } from '@dintecom/ngx-datetime-picker';`);
+        expect(result).toContain(
+            `import { NgxDateTime as Picker, NativeDateAdapter, NGX_DATE_TIME_OPTIONS } from '@dintecom/ngx-datetime-picker';`,
+        );
         expect(result).toContain('const options = inject(NGX_DATE_TIME_OPTIONS);');
         expect(result).toContain(
-            'inject(/* TODO(@dintecom/ngx-datetime-picker): the options of the multi-year view are in .multiYear of NGX_DATE_TIME_OPTIONS. */ NGX_DATE_TIME_OPTIONS)'
+            'inject(/* TODO(@dintecom/ngx-datetime-picker): the options of the multi-year view are in .multiYear of NGX_DATE_TIME_OPTIONS. */ NGX_DATE_TIME_OPTIONS)',
         );
         expect(result).toContain('let picker: Picker<Date>;');
         expect(result).toContain('class MyAdapter extends NativeDateAdapter {}');
@@ -186,12 +197,15 @@ class MyAdapter extends NativeDateTimeAdapter {}
         const { tree, messages } = run({
             '/src/app/modules.ts': `import { OwlDateTimeModule } from '@dintecom/ngx-datetime-picker';
 export const PICKER_MODULE = OwlDateTimeModule;
-`
+`,
         });
-        expect(tree.readText('/src/app/modules.ts')).toBe(`import { OwlDateTimeModule } from '@dintecom/ngx-datetime-picker';
+        expect(tree.readText('/src/app/modules.ts'))
+            .toBe(`import { OwlDateTimeModule } from '@dintecom/ngx-datetime-picker';
 export const PICKER_MODULE = /* TODO(@dintecom/ngx-datetime-picker): OwlDateTimeModule is removed: import NgxDateTime, NgxDateTimeTrigger, NgxDateTimeInput, NgxDateTimeInline where they are used. */ OwlDateTimeModule;
 `);
-        expect(messages).toContain('1 place(s) need a change by hand: search for "TODO(@dintecom/ngx-datetime-picker)".');
+        expect(messages).toContain(
+            '1 place(s) need a change by hand: search for "TODO(@dintecom/ngx-datetime-picker)".',
+        );
     });
 
     it('migrates a template file: the elements, the outputs and the exportAs names of 22.2', () => {
@@ -206,9 +220,10 @@ export const PICKER_MODULE = /* TODO(@dintecom/ngx-datetime-picker): OwlDateTime
 <table owl-date-time-calendar-body (select)="pick($event)"></table>
 <button (change)="other()" (select)="other()">Other</button>
 <ng-template #tpl><owl-hour-input /></ng-template>
-`
+`,
         );
-        expect(result).toBe(`<div *ngIf="open"><ngx-date-time-inline [(ngModel)]="value" [ngxDateTimeFilter]="filter" /></div>
+        expect(result)
+            .toBe(`<div *ngIf="open"><ngx-date-time-inline [(ngModel)]="value" [ngxDateTimeFilter]="filter" /></div>
 @for (day of days; track day) {
   <ngx-date-time-month-view #month="ngxMonthView" (selectedChange)="pick($event)"></ngx-date-time-month-view>
 }
@@ -228,13 +243,15 @@ owl-date-time-inline .owl-dt-calendar-cell-selected, [owlDateTimeTrigger]:hover 
 `,
             '/src/app/picker.spec.ts': `const cell = fixture.nativeElement.querySelector('owl-date-time-container .owl-dt-calendar-cell');
 const trigger = document.querySelector(\`[owlDateTimeTrigger]\`);
-`
+`,
         });
-        expect(tree.readText('/src/styles.scss')).toBe(`.ngx-dt-container { --ngx-dt-dialog-width: 60vh; }
+        expect(tree.readText('/src/styles.scss'))
+            .toBe(`.ngx-dt-container { --ngx-dt-dialog-width: 60vh; }
 ngx-date-time-inline .ngx-dt-calendar-cell-selected, [ngxDateTimeTrigger]:hover { color: red; }
 .owl-carousel .owl-nav { display: none; }
 `);
-        expect(tree.readText('/src/app/picker.spec.ts')).toBe(`const cell = fixture.nativeElement.querySelector('ngx-date-time-container .ngx-dt-calendar-cell');
+        expect(tree.readText('/src/app/picker.spec.ts'))
+            .toBe(`const cell = fixture.nativeElement.querySelector('ngx-date-time-container .ngx-dt-calendar-cell');
 const trigger = document.querySelector(\`[ngxDateTimeTrigger]\`);
 `);
     });
@@ -245,8 +262,9 @@ const trigger = document.querySelector(\`[ngxDateTimeTrigger]\`);
 @Component({ template: '<owl-carousel-o [options]="options" owlCarousel class="owl-theme"></owl-carousel-o>' })
 export class Carousel { options: OwlOptions = {}; }
 `,
-            '/src/app/carousel.html': '<owl-carousel-o><ng-template carouselSlide>Slide</ng-template></owl-carousel-o>\n',
-            '/node_modules/@dintecom/ngx-datetime-picker/index.ts': `export { OwlDateTime } from './date-time';\n`
+            '/src/app/carousel.html':
+                '<owl-carousel-o><ng-template carouselSlide>Slide</ng-template></owl-carousel-o>\n',
+            '/node_modules/@dintecom/ngx-datetime-picker/index.ts': `export { OwlDateTime } from './date-time';\n`,
         };
         const { tree } = run(files);
         for (const [path, text] of Object.entries(files)) expect(tree.readText(path)).toBe(text);
@@ -264,18 +282,18 @@ export class Carousel { options: OwlOptions = {}; }
 export class Form {
     readonly options = provideOwlDateTime();
 }
-`
+`,
         );
         expect(result).toContain(
-            'providers: [provideNgxNativeDateAdapter(), provideNgxDateTime({ stepMinute: 5 })]'
+            'providers: [provideNgxNativeDateAdapter(), provideNgxDateTime({ stepMinute: 5 })]',
         );
         expect(result).toContain('viewProviders: [provideNgxDateTime({  })]');
         expect(result).toContain(
-            '<input [ngxDateTime]="picker" [min]="min" /><input [strictFormat]="strict" name="other" />'
+            '<input [ngxDateTime]="picker" [min]="min" /><input [strictFormat]="strict" name="other" />',
         );
         expect(result).toContain(
             'readonly options = /* TODO(@dintecom/ngx-datetime-picker): provideOwlDateTime() without options is removed, ' +
-                'the picker needs a date adapter only. */ provideNgxDateTime();'
+                'the picker needs a date adapter only. */ provideNgxDateTime();',
         );
     });
 
@@ -299,27 +317,34 @@ export class Picker {
 `,
             '/src/styles.css': `.ngx-dt-container, .owl-dt-container { --container-enter-animation-duration: 0; }
 .mat-dialog { --mat-dialog-container-enter-animation-duration: 1s; }
-`
+`,
         });
         const picker = tree.readText('/src/app/picker.ts');
-        expect(picker).toContain(`import { NgxCalendarView, NgxDateTime, NgxSelectMode } from '@dintecom/ngx-datetime-picker';`);
-        expect(picker).toContain(`import type { NgxPickerType, NgxCalendarCell } from '@dintecom/ngx-datetime-picker';`);
         expect(picker).toContain(
-            '<ngx-date-time startView="multi-year" multiYearOnly (beforePickerClose)="closing()" />'
+            `import { NgxCalendarView, NgxDateTime, NgxSelectMode } from '@dintecom/ngx-datetime-picker';`,
         );
-        expect(picker).toContain(`<ngx-date-time-inline [startView]="'multi-year'" [multiYearOnly]="years" />`);
+        expect(picker).toContain(
+            `import type { NgxPickerType, NgxCalendarCell } from '@dintecom/ngx-datetime-picker';`,
+        );
+        expect(picker).toContain(
+            '<ngx-date-time startView="multi-year" multiYearOnly (beforePickerClose)="closing()" />',
+        );
+        expect(picker).toContain(
+            `<ngx-date-time-inline [startView]="'multi-year'" [multiYearOnly]="years" />`,
+        );
         expect(picker).toContain('<other-picker multiyearOnly startView="multi-years" />');
         expect(picker).toContain(
-            `readonly views: NgxCalendarView[] = [NgxCalendarView.MONTH, NgxCalendarView.MULTI_YEAR, 'multi-year'];`
+            `readonly views: NgxCalendarView[] = [NgxCalendarView.MONTH, NgxCalendarView.MULTI_YEAR, 'multi-year'];`,
         );
         expect(picker).toContain('readonly mode: NgxSelectMode');
         expect(picker).toContain('readonly cells: NgxCalendarCell[]');
-        expect(tree.readText('/src/styles.css')).toBe(`.ngx-dt-container, .ngx-dt-container { --ngx-dt-enter-animation-duration: 0; }
+        expect(tree.readText('/src/styles.css'))
+            .toBe(`.ngx-dt-container, .ngx-dt-container { --ngx-dt-enter-animation-duration: 0; }
 .mat-dialog { --mat-dialog-container-enter-animation-duration: 1s; }
 `);
     });
 
-        it('renames the values of pickerType and the format fullPickerInput', () => {
+    it('renames the values of pickerType and the format fullPickerInput', () => {
         const { tree } = run({
             '/src/app/picker.ts': `import { OwlDateTime, PickerType, provideOwlNativeDateTime } from '@dintecom/ngx-datetime-picker';
 
@@ -350,12 +375,16 @@ export class Picker {
         return 0;
     }
 }
-`
+`,
         });
         const picker = tree.readText('/src/app/picker.ts');
-        expect(picker).toContain(`provideNgxNativeDateAdapter({ dateTimePickerInput: { year: 'numeric', hour: 'numeric' } })`);
+        expect(picker).toContain(
+            `provideNgxNativeDateAdapter({ dateTimePickerInput: { year: 'numeric', hour: 'numeric' } })`,
+        );
         expect(picker).toContain('<ngx-date-time pickerType="date" />');
-        expect(picker).toContain(`<ngx-date-time-inline [pickerType]="wide ? 'dateTime' : 'time'" />`);
+        expect(picker).toContain(
+            `<ngx-date-time-inline [pickerType]="wide ? 'dateTime' : 'time'" />`,
+        );
         expect(picker).toContain('<other-picker pickerType="calendar" />');
         expect(picker).toContain(`readonly type: NgxPickerType = 'date';`);
         expect(picker).toContain(`readonly mode = signal<NgxPickerType>('time');`);
@@ -367,10 +396,10 @@ export class Picker {
         expect(picker).toContain(`case 'time':`);
     });
 
-        it('reads the code only: a binary file is skipped', () => {
+    it('reads the code only: a binary file is skipped', () => {
         const { tree } = run({
             '/public/favicon.png': new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0xff, 0xfe]),
-            '/src/app/app.html': '<owl-date-time #picker />\n'
+            '/src/app/app.html': '<owl-date-time #picker />\n',
         });
         expect(tree.readText('/src/app/app.html')).toBe('<ngx-date-time #picker />\n');
     });
@@ -388,8 +417,8 @@ export class Picker {
                 `    imports: [OwlDateTimeModule, OwlNativeDateTimeModule]`,
                 `})`,
                 `export class AppModule {}`,
-                ''
-            ].join('\r\n')
+                '',
+            ].join('\r\n'),
         );
         expect(result).toBe(
             [
@@ -406,8 +435,8 @@ export class Picker {
                 `    providers: [provideNgxNativeDateAdapter()]`,
                 `})`,
                 `export class AppModule {}`,
-                ''
-            ].join('\r\n')
+                '',
+            ].join('\r\n'),
         );
     });
 
@@ -416,12 +445,14 @@ export class Picker {
             '/src/app/app.ts': `import { OwlDateTime } from '@dintecom/ngx-datetime-picker';
 @Component({ imports: [OwlDateTime], template: '<owl-date-time #p="owlDateTime" />' })
 export class App {}
-`
+`,
         });
         const migrated = first.tree.readText('/src/app/app.ts');
         expect(migrated).toContain(`template: '<ngx-date-time #p="ngxDateTime" />'`);
         const second = run({ '/src/app/app.ts': migrated });
         expect(second.tree.readText('/src/app/app.ts')).toBe(migrated);
-        expect(second.messages[0]).toBe('@dintecom/ngx-datetime-picker: 0 file(s) migrated to the Ngx names.');
+        expect(second.messages[0]).toBe(
+            '@dintecom/ngx-datetime-picker: 0 file(s) migrated to the Ngx names.',
+        );
     });
 });

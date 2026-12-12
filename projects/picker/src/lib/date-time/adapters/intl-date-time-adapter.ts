@@ -1,4 +1,10 @@
-import { completeFields, createFields, isRealDate, NgxDateTimeFields, toUtcTime } from '../../utils/date-fields';
+import {
+    completeFields,
+    createFields,
+    isRealDate,
+    NgxDateTimeFields,
+    toUtcTime,
+} from '../../utils/date-fields';
 import { stripDirectionality } from '../../utils/locale-utils';
 import type { DateTimeCalendar } from '../calendars/date-time-calendar';
 import { DateTimeAdapter, NgxTimerFormat } from './date-time-adapter';
@@ -9,7 +15,7 @@ import {
     getIntlYearRange,
     hasIntlCalendar,
     parseIntlCalendarText,
-    parseIntlFormat
+    parseIntlFormat,
 } from './intl-text';
 
 /** The format of the name of a year */
@@ -44,7 +50,11 @@ export abstract class IntlDateTimeAdapter<T> extends DateTimeAdapter<T> {
         super.setLocale(locale);
     }
 
-    format(date: NgxDateTimeFields, displayFormat: Intl.DateTimeFormatOptions, calendar?: DateTimeCalendar): string {
+    format(
+        date: NgxDateTimeFields,
+        displayFormat: Intl.DateTimeFormatOptions,
+        calendar?: DateTimeCalendar,
+    ): string {
         return this.formatWith(this.getFormatter(displayFormat, calendar), date);
     }
 
@@ -53,13 +63,18 @@ export abstract class IntlDateTimeAdapter<T> extends DateTimeAdapter<T> {
         text: string,
         displayFormat: Intl.DateTimeFormatOptions,
         base: NgxDateTimeFields,
-        calendar?: DateTimeCalendar
+        calendar?: DateTimeCalendar,
     ): NgxDateTimeFields | null {
         if (!isIntlFormat(displayFormat)) {
             return null;
         }
         if (isOtherCalendar(calendar)) {
-            return parseIntlCalendarText(text, this.getFormatter(displayFormat, calendar), calendar, base);
+            return parseIntlCalendarText(
+                text,
+                this.getFormatter(displayFormat, calendar),
+                calendar,
+                base,
+            );
         }
         const known = parseIntlFormat(text, this.getFormatter(displayFormat), this.currentYear());
         if (!known) {
@@ -75,12 +90,18 @@ export abstract class IntlDateTimeAdapter<T> extends DateTimeAdapter<T> {
      * In another calendar of Intl any year is typed with its digits: the hundred years around the current one
      * for a 2-digit year, but a Japanese one, whose era tells the century.
      */
-    getYearRange(displayFormat: Intl.DateTimeFormatOptions, calendar?: DateTimeCalendar): [number, number] | null {
+    getYearRange(
+        displayFormat: Intl.DateTimeFormatOptions,
+        calendar?: DateTimeCalendar,
+    ): [number, number] | null {
         if (!isIntlFormat(displayFormat)) {
             return null;
         }
         if (isOtherCalendar(calendar)) {
-            return getIntlCalendarYearRange(this.getFormatter(displayFormat, calendar), this.currentYear(calendar));
+            return getIntlCalendarYearRange(
+                this.getFormatter(displayFormat, calendar),
+                this.currentYear(calendar),
+            );
         }
         return getIntlYearRange(this.getFormatter(displayFormat), this.currentYear());
     }
@@ -94,7 +115,10 @@ export abstract class IntlDateTimeAdapter<T> extends DateTimeAdapter<T> {
      * The format with the seconds of the timer and its clock, unless the format has its own one.
      * A format with a dateStyle only stays: it has no time.
      */
-    override getTimerFormat(displayFormat: Intl.DateTimeFormatOptions, timer: NgxTimerFormat): Intl.DateTimeFormatOptions {
+    override getTimerFormat(
+        displayFormat: Intl.DateTimeFormatOptions,
+        timer: NgxTimerFormat,
+    ): Intl.DateTimeFormatOptions {
         const format = displayFormat;
         if (!isIntlFormat(format) || (format.dateStyle && !format.timeStyle)) {
             return format;
@@ -138,24 +162,37 @@ export abstract class IntlDateTimeAdapter<T> extends DateTimeAdapter<T> {
     }
 
     getYearName(year: number, calendar?: DateTimeCalendar): string {
-        const firstDay = isOtherCalendar(calendar) ? calendar.startOfYear(year) : createFields(year, 0, 1);
+        const firstDay = isOtherCalendar(calendar)
+            ? calendar.startOfYear(year)
+            : createFields(year, 0, 1);
         return this.formatWith(this.getFormatter(YEAR_NAME_FORMAT, calendar), firstDay);
     }
 
     /** The months of the year of the calendar, the current year when none is given */
-    getMonthNames(style: 'long' | 'short' | 'narrow', year?: number, calendar?: DateTimeCalendar): string[] {
+    getMonthNames(
+        style: 'long' | 'short' | 'narrow',
+        year?: number,
+        calendar?: DateTimeCalendar,
+    ): string[] {
         if (isOtherCalendar(calendar)) {
             const yearOfCalendar = year ?? this.currentYear(calendar);
             return this.namesOf(`month ${style} ${calendar.id} ${yearOfCalendar}`, () => {
                 const formatter = this.createFormatter({ month: style }, calendar.id);
-                return Array.from({ length: calendar.getMonthsInYear(yearOfCalendar) }, (_, month) =>
-                    this.formatWith(formatter, calendar.fromCalendarDate({ year: yearOfCalendar, month, date: 1 }))
+                return Array.from(
+                    { length: calendar.getMonthsInYear(yearOfCalendar) },
+                    (_, month) =>
+                        this.formatWith(
+                            formatter,
+                            calendar.fromCalendarDate({ year: yearOfCalendar, month, date: 1 }),
+                        ),
                 );
             });
         }
         return this.namesOf(`month ${style}`, () => {
             const formatter = this.createFormatter({ month: style });
-            return Array.from({ length: 12 }, (_, month) => this.formatWith(formatter, createFields(2017, month, 1)));
+            return Array.from({ length: 12 }, (_, month) =>
+                this.formatWith(formatter, createFields(2017, month, 1)),
+            );
         });
     }
 
@@ -163,7 +200,9 @@ export abstract class IntlDateTimeAdapter<T> extends DateTimeAdapter<T> {
         return this.namesOf(`weekday ${style}`, () => {
             const formatter = this.createFormatter({ weekday: style });
             // January 1, 2017 is a Sunday
-            return Array.from({ length: 7 }, (_, day) => this.formatWith(formatter, createFields(2017, 0, day + 1)));
+            return Array.from({ length: 7 }, (_, day) =>
+                this.formatWith(formatter, createFields(2017, 0, day + 1)),
+            );
         });
     }
 
@@ -176,7 +215,7 @@ export abstract class IntlDateTimeAdapter<T> extends DateTimeAdapter<T> {
                 (_, day) =>
                     formatter
                         .formatToParts(toUtcTime(createFields(2017, 0, day + 1)))
-                        .find(part => part.type === 'day')?.value ?? String(day + 1)
+                        .find(part => part.type === 'day')?.value ?? String(day + 1),
             );
         });
     }
@@ -201,7 +240,10 @@ export abstract class IntlDateTimeAdapter<T> extends DateTimeAdapter<T> {
      * The formatter of a display format, the only one for it:
      * format() writes the text with it, and parse() reads the text by it.
      */
-    private getFormatter(displayFormat: Intl.DateTimeFormatOptions, calendar?: DateTimeCalendar): Intl.DateTimeFormat {
+    private getFormatter(
+        displayFormat: Intl.DateTimeFormatOptions,
+        calendar?: DateTimeCalendar,
+    ): Intl.DateTimeFormat {
         const calendarId = isOtherCalendar(calendar) ? calendar.id : 'gregory';
         if (!isIntlFormat(displayFormat)) {
             // Not a key for the cache, Intl tells what is wrong with the format
@@ -226,8 +268,15 @@ export abstract class IntlDateTimeAdapter<T> extends DateTimeAdapter<T> {
      * In the calendar of the picker, not the one of the locale, with the names and the digits of the locale:
      * fa and th have the Persian and the Buddhist calendars by default, `۲۰۲۶/۲/۱۳` in fa with the Gregorian one.
      */
-    private createFormatter(displayFormat: Intl.DateTimeFormatOptions, calendar = 'gregory'): Intl.DateTimeFormat {
-        return createIntlFormatter(this.getLocale(), { ...displayFormat, calendar, timeZone: 'utc' });
+    private createFormatter(
+        displayFormat: Intl.DateTimeFormatOptions,
+        calendar = 'gregory',
+    ): Intl.DateTimeFormat {
+        return createIntlFormatter(this.getLocale(), {
+            ...displayFormat,
+            calendar,
+            timeZone: 'utc',
+        });
     }
 
     /**

@@ -1,4 +1,10 @@
-import { getDayPeriodName, getFirstDayOfWeek, getMinimalDaysInFirstWeek, getWeekNumber, isHour12Locale } from './locale-utils';
+import {
+    getDayPeriodName,
+    getFirstDayOfWeek,
+    getMinimalDaysInFirstWeek,
+    getWeekNumber,
+    isHour12Locale,
+} from './locale-utils';
 
 describe('isHour12Locale', () => {
     it('should take the clock of the locale from Intl', () => {

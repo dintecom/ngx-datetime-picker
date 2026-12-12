@@ -1,6 +1,6 @@
 import { Directive, inject, input } from '@angular/core';
-import { IntlCalendar, NGX_INTL_CALENDAR_ID } from './intl-calendar';
 import { provideNgxCalendar } from '../provide-calendar';
+import { IntlCalendar, NGX_INTL_CALENDAR_ID } from './intl-calendar';
 
 /**
  * Gives a calendar of Intl to the pickers inside the element, their popups and dialogs too.
@@ -18,8 +18,11 @@ import { provideNgxCalendar } from '../provide-calendar';
     selector: '[ngxIntlCalendar]',
     providers: [
         ...provideNgxCalendar(IntlCalendar),
-        { provide: NGX_INTL_CALENDAR_ID, useFactory: () => inject(NgxIntlCalendar).ngxIntlCalendar }
-    ]
+        {
+            provide: NGX_INTL_CALENDAR_ID,
+            useFactory: () => inject(NgxIntlCalendar).ngxIntlCalendar,
+        },
+    ],
 })
 export class NgxIntlCalendar {
     /** The id of the calendar in Intl: 'persian', 'islamic-umalqura', 'hebrew'… */

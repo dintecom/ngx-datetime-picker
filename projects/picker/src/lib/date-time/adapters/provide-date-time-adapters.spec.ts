@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { DateTimeAdapter } from './date-time-adapter';
 import { NGX_DATE_TIME_FORMATS } from './date-time-format';
-import { NativeDateAdapter } from './native-date/native-date-adapter';
 import { NGX_INTL_FORMATS } from './intl-format';
+import { NativeDateAdapter } from './native-date/native-date-adapter';
 import { provideNgxNativeDateAdapter } from './native-date/provide-native-date-adapter';
-import { UnixTimestampAdapter } from './unix-timestamp/unix-timestamp-adapter';
 import { provideNgxUnixTimestampAdapter } from './unix-timestamp/provide-unix-timestamp-adapter';
+import { UnixTimestampAdapter } from './unix-timestamp/unix-timestamp-adapter';
 
 describe('adapter providers', () => {
     it('should provide the native adapter with its default formats', () => {
@@ -16,9 +16,15 @@ describe('adapter providers', () => {
     });
 
     it('should change only the given formats of the native adapter', () => {
-        const datePickerInput: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'short', day: 'numeric' };
+        const datePickerInput: Intl.DateTimeFormatOptions = {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+        };
         TestBed.configureTestingModule({
-            providers: [provideNgxNativeDateAdapter({ datePickerInput, monthYearLabel: undefined })]
+            providers: [
+                provideNgxNativeDateAdapter({ datePickerInput, monthYearLabel: undefined }),
+            ],
         });
 
         const formats = TestBed.inject(NGX_DATE_TIME_FORMATS);
@@ -31,9 +37,13 @@ describe('adapter providers', () => {
     });
 
     it('should change only the given formats of the Unix timestamp adapter', () => {
-        const timePickerInput: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit', second: '2-digit' };
+        const timePickerInput: Intl.DateTimeFormatOptions = {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+        };
         TestBed.configureTestingModule({
-            providers: [provideNgxUnixTimestampAdapter({ timePickerInput })]
+            providers: [provideNgxUnixTimestampAdapter({ timePickerInput })],
         });
 
         expect(TestBed.inject(DateTimeAdapter)).toBeInstanceOf(UnixTimestampAdapter);

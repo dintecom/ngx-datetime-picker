@@ -1,26 +1,34 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NgxDateTimeIntl } from './date-time-intl';
-import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
-import { APR, DEC, FEB, JAN, JUL, JUN, MAR, NOV, OCT, NGX_DATE_TIME_IMPORTS, SEP, fields } from '../../test-helpers';
-import { NgxDateTimeFields } from '../utils/date-fields';
-import {
-    Component,
-    DebugElement,
-    signal
-} from '@angular/core';
-import { NgxYearView } from './year-view';
-import { By } from '@angular/platform-browser';
 import { Dir } from '@angular/cdk/bidi';
-import { dispatchMouseEvent, dispatchKeyboardEvent } from '../../test-helpers';
+import { Component, DebugElement, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import {
+    APR,
+    DEC,
+    FEB,
+    JAN,
+    JUL,
+    JUN,
+    MAR,
+    NGX_DATE_TIME_IMPORTS,
+    NOV,
+    OCT,
+    SEP,
+    dispatchKeyboardEvent,
+    dispatchMouseEvent,
+    fields,
+} from '../../test-helpers';
+import { NgxDateTimeFields } from '../utils/date-fields';
+import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
+import { NgxDateTimeIntl } from './date-time-intl';
+import { NgxYearView } from './year-view';
 
 describe('NgxYearView', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
-    imports: [StandardYearView,
-        YearViewWithDateFilter,
-        YearViewWithMinDate],
-    providers: [provideNgxNativeDateAdapter(), NgxDateTimeIntl]
-}).compileComponents();
+            imports: [StandardYearView, YearViewWithDateFilter, YearViewWithMinDate],
+            providers: [provideNgxNativeDateAdapter(), NgxDateTimeIntl],
+        }).compileComponents();
     });
 
     describe('standard year view', () => {
@@ -34,24 +42,20 @@ describe('NgxYearView', () => {
             fixture = TestBed.createComponent(StandardYearView);
             fixture.detectChanges();
 
-            yearViewDebugElement = fixture.debugElement.query(
-                By.directive(NgxYearView)
-            );
+            yearViewDebugElement = fixture.debugElement.query(By.directive(NgxYearView));
             yearViewElement = yearViewDebugElement.nativeElement;
             testComponent = fixture.componentInstance;
             yearViewInstance = yearViewDebugElement.componentInstance;
         });
 
         it('should have 12 months', () => {
-            const cellEls = yearViewElement.querySelectorAll(
-                '.ngx-dt-calendar-cell'
-            );
+            const cellEls = yearViewElement.querySelectorAll('.ngx-dt-calendar-cell');
             expect(cellEls.length).toBe(12);
         });
 
         it('should show selected month if in same year', () => {
             const selectedElContent = yearViewElement.querySelector(
-                '.ngx-dt-calendar-cell-selected.ngx-dt-calendar-cell-content'
+                '.ngx-dt-calendar-cell-selected.ngx-dt-calendar-cell-content',
             );
             expect(selectedElContent!.innerHTML.trim()).toBe('Jan');
         });
@@ -61,41 +65,33 @@ describe('NgxYearView', () => {
             fixture.detectChanges();
 
             const selectedElContent = yearViewElement.querySelector(
-                '.ngx-calendar-body-selected.ngx-dt-calendar-cell-content'
+                '.ngx-calendar-body-selected.ngx-dt-calendar-cell-content',
             );
             expect(selectedElContent).toBeNull();
         });
 
         it('should fire change event on cell clicked', () => {
-            const cellDecember = yearViewElement.querySelector(
-                '[aria-label="December 2018"]'
-            );
+            const cellDecember = yearViewElement.querySelector('[aria-label="December 2018"]');
             dispatchMouseEvent(cellDecember, 'click');
             fixture.detectChanges();
 
             const selectedElContent = yearViewElement.querySelector(
-                '.ngx-dt-calendar-cell-active .ngx-dt-calendar-cell-content'
+                '.ngx-dt-calendar-cell-active .ngx-dt-calendar-cell-content',
             );
             expect(selectedElContent!.innerHTML.trim()).toBe('Dec');
         });
 
         it('should mark active date', () => {
-            const cellDecember = yearViewElement.querySelector(
-                '[aria-label="January 2018"]'
-            );
+            const cellDecember = yearViewElement.querySelector('[aria-label="January 2018"]');
             expect((cellDecember as HTMLElement).textContent.trim()).toBe('Jan');
-            expect(cellDecember!.classList).toContain(
-                'ngx-dt-calendar-cell-active'
-            );
+            expect(cellDecember!.classList).toContain('ngx-dt-calendar-cell-active');
         });
 
         it('should allow selection of month with less days than current active date', () => {
             testComponent.pickerMoment.set(fields(2017, JUL, 31));
             fixture.detectChanges();
 
-            const cellJune = yearViewElement.querySelector(
-                '[aria-label="June 2017"]'
-            );
+            const cellJune = yearViewElement.querySelector('[aria-label="June 2017"]');
             dispatchMouseEvent(cellJune, 'click');
             fixture.detectChanges();
 
@@ -103,53 +99,37 @@ describe('NgxYearView', () => {
         });
 
         it('should decrement month on left arrow press', () => {
-            const calendarBodyEl = yearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = yearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowLeft');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2017, DEC, 5)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2017, DEC, 5));
 
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowLeft');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2017, NOV, 5)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2017, NOV, 5));
         });
 
         it('should increment month on right arrow press', () => {
-            const calendarBodyEl = yearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = yearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowRight');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2018, FEB, 5)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2018, FEB, 5));
 
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowRight');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2018, MAR, 5)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2018, MAR, 5));
         });
 
         it('should go up a row on up arrow press', () => {
-            const calendarBodyEl = yearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = yearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowUp');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2017, OCT, 5)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2017, OCT, 5));
 
             testComponent.pickerMoment.set(fields(2018, JUL, 1));
             fixture.detectChanges();
@@ -157,9 +137,7 @@ describe('NgxYearView', () => {
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowUp');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2018, APR, 1)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2018, APR, 1));
 
             testComponent.pickerMoment.set(fields(2018, DEC, 10));
             fixture.detectChanges();
@@ -167,21 +145,15 @@ describe('NgxYearView', () => {
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowUp');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2018, SEP, 10)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2018, SEP, 10));
         });
 
         it('should go down a row on down arrow press', () => {
-            const calendarBodyEl = yearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = yearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowDown');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2018, APR, 5)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2018, APR, 5));
 
             testComponent.pickerMoment.set(fields(2018, JUN, 1));
             fixture.detectChanges();
@@ -189,9 +161,7 @@ describe('NgxYearView', () => {
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowDown');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2018, SEP, 1)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2018, SEP, 1));
 
             testComponent.pickerMoment.set(fields(2018, SEP, 30));
             fixture.detectChanges();
@@ -199,97 +169,71 @@ describe('NgxYearView', () => {
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowDown');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2018, DEC, 30)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2018, DEC, 30));
         });
 
         it('should go to first month of the year on home press', () => {
             testComponent.pickerMoment.set(fields(2018, SEP, 30));
             fixture.detectChanges();
 
-            const calendarBodyEl = yearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = yearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'Home');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2018, JAN, 30)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2018, JAN, 30));
 
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'Home');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2018, JAN, 30)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2018, JAN, 30));
         });
 
         it('should go to last month of the year on end press', () => {
             testComponent.pickerMoment.set(fields(2018, OCT, 31));
             fixture.detectChanges();
 
-            const calendarBodyEl = yearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = yearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'End');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2018, DEC, 31)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2018, DEC, 31));
 
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'End');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2018, DEC, 31)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2018, DEC, 31));
         });
 
         it('should go back one year on page up press', () => {
             testComponent.pickerMoment.set(fields(2016, FEB, 29));
             fixture.detectChanges();
 
-            const calendarBodyEl = yearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = yearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'PageUp');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2015, FEB, 28)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2015, FEB, 28));
 
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'PageUp');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2014, FEB, 28)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2014, FEB, 28));
         });
 
         it('should go forward one year on page down press', () => {
             testComponent.pickerMoment.set(fields(2016, FEB, 29));
             fixture.detectChanges();
 
-            const calendarBodyEl = yearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = yearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'PageDown');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2017, FEB, 28)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2017, FEB, 28));
 
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'PageDown');
             fixture.detectChanges();
 
-            expect(yearViewInstance.pickerMoment()).toEqual(
-                fields(2018, FEB, 28)
-            );
+            expect(yearViewInstance.pickerMoment()).toEqual(fields(2018, FEB, 28));
         });
     });
 
@@ -301,25 +245,15 @@ describe('NgxYearView', () => {
             fixture = TestBed.createComponent(YearViewWithDateFilter);
             fixture.detectChanges();
 
-            const yearViewDebugElement = fixture.debugElement.query(
-                By.directive(NgxYearView)
-            );
+            const yearViewDebugElement = fixture.debugElement.query(By.directive(NgxYearView));
             yearViewNativeElement = yearViewDebugElement.nativeElement;
         });
 
         it('should disable filtered months', () => {
-            const cellJan = yearViewNativeElement.querySelector(
-                '[aria-label="January 2018"]'
-            );
-            const cellFeb = yearViewNativeElement.querySelector(
-                '[aria-label="February 2018"]'
-            );
-            expect(cellJan!.classList).not.toContain(
-                'ngx-dt-calendar-cell-disabled'
-            );
-            expect(cellFeb!.classList).toContain(
-                'ngx-dt-calendar-cell-disabled'
-            );
+            const cellJan = yearViewNativeElement.querySelector('[aria-label="January 2018"]');
+            const cellFeb = yearViewNativeElement.querySelector('[aria-label="February 2018"]');
+            expect(cellJan!.classList).not.toContain('ngx-dt-calendar-cell-disabled');
+            expect(cellFeb!.classList).toContain('ngx-dt-calendar-cell-disabled');
         });
     });
 
@@ -329,7 +263,8 @@ describe('NgxYearView', () => {
         let yearViewElement: HTMLElement;
 
         const cell = (label: string) => yearViewElement.querySelector(`[aria-label="${label}"]`)!;
-        const isDisabled = (label: string) => cell(label).classList.contains('ngx-dt-calendar-cell-disabled');
+        const isDisabled = (label: string) =>
+            cell(label).classList.contains('ngx-dt-calendar-cell-disabled');
 
         beforeEach(() => {
             fixture = TestBed.createComponent(YearViewWithMinDate);
@@ -437,11 +372,12 @@ describe('NgxYearView', () => {
 @Component({
     template: `
         <ngx-date-time-year-view
-                [selected]="selected()"
-                [(pickerMoment)]="pickerMoment"
-                (selectedChange)="handleChange($event)" />
+            [selected]="selected()"
+            [(pickerMoment)]="pickerMoment"
+            (selectedChange)="handleChange($event)"
+        />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class StandardYearView {
     readonly selected = signal(fields(2018, JAN, 10));
@@ -454,11 +390,9 @@ class StandardYearView {
 
 @Component({
     template: `
-        <ngx-date-time-year-view
-                [(pickerMoment)]="pickerMoment"
-                [dateFilter]="dateFilter" />
+        <ngx-date-time-year-view [(pickerMoment)]="pickerMoment" [dateFilter]="dateFilter" />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class YearViewWithDateFilter {
     readonly pickerMoment = signal(fields(2018, JAN, 1));
@@ -470,15 +404,16 @@ class YearViewWithDateFilter {
 @Component({
     template: `
         <ngx-date-time-year-view
-                [pickerMoment]="pickerMoment()"
-                [minDate]="minDate()"
-                [maxDate]="maxDate()"
-                [yearOnly]="yearOnly()"
-                [dateFilter]="dateFilter()"
-                (monthSelected)="monthSelected($event)"
-                (selectedChange)="selectedChange($event)" />
+            [pickerMoment]="pickerMoment()"
+            [minDate]="minDate()"
+            [maxDate]="maxDate()"
+            [yearOnly]="yearOnly()"
+            [dateFilter]="dateFilter()"
+            (monthSelected)="monthSelected($event)"
+            (selectedChange)="selectedChange($event)"
+        />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class YearViewWithMinDate {
     readonly pickerMoment = signal(fields(2018, MAR, 20));
@@ -496,7 +431,7 @@ class YearViewWithMinDate {
             <ngx-date-time-year-view [(pickerMoment)]="pickerMoment" />
         </div>
     `,
-    imports: [NGX_DATE_TIME_IMPORTS, Dir]
+    imports: [NGX_DATE_TIME_IMPORTS, Dir],
 })
 class RightToLeftYearView {
     readonly pickerMoment = signal(fields(2018, JAN, 5));

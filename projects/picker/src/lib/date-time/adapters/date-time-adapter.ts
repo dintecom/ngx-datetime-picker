@@ -6,7 +6,7 @@ import type { DateTimeCalendar } from '../calendars/date-time-calendar';
 /** The locale of the dates of the picker, the LOCALE_ID of the application by default. */
 export const NGX_DATE_TIME_LOCALE = new InjectionToken<string>('NGX_DATE_TIME_LOCALE', {
     providedIn: 'root',
-    factory: () => inject(LOCALE_ID)
+    factory: () => inject(LOCALE_ID),
 });
 
 /** The time that the timer of a picker shows, for the format of its input: see DateTimeAdapter.getTimerFormat() */
@@ -72,7 +72,11 @@ export abstract class DateTimeAdapter<T> {
      * The date and time as text in the display format
      * @param calendar The calendar of the picker, see supportsCalendar(). The Gregorian one when not given.
      */
-    abstract format(date: NgxDateTimeFields, displayFormat: unknown, calendar?: DateTimeCalendar): string;
+    abstract format(
+        date: NgxDateTimeFields,
+        displayFormat: unknown,
+        calendar?: DateTimeCalendar,
+    ): string;
 
     /**
      * Reads the text typed into an input. The text must be in the display format, the one the picker shows
@@ -86,7 +90,7 @@ export abstract class DateTimeAdapter<T> {
         text: string,
         displayFormat: unknown,
         base: NgxDateTimeFields,
-        calendar?: DateTimeCalendar
+        calendar?: DateTimeCalendar,
     ): NgxDateTimeFields | null;
 
     /**
@@ -95,7 +99,10 @@ export abstract class DateTimeAdapter<T> {
      * cannot show and read is no value of it.
      * @param calendar The calendar of the picker: the years are the ones of the calendar
      */
-    abstract getYearRange(displayFormat: unknown, calendar?: DateTimeCalendar): [number, number] | null;
+    abstract getYearRange(
+        displayFormat: unknown,
+        calendar?: DateTimeCalendar,
+    ): [number, number] | null;
 
     /**
      * The name of the year: 2026, 2026年 in ja
@@ -109,7 +116,11 @@ export abstract class DateTimeAdapter<T> {
      * @param year The year of the calendar: a year of the Hebrew calendar has 12 or 13 months
      * @param calendar The calendar of the picker
      */
-    abstract getMonthNames(style: 'long' | 'short' | 'narrow', year?: number, calendar?: DateTimeCalendar): string[];
+    abstract getMonthNames(
+        style: 'long' | 'short' | 'narrow',
+        year?: number,
+        calendar?: DateTimeCalendar,
+    ): string[];
 
     /** The names of the days of the week, from Sunday */
     abstract getDayOfWeekNames(style: 'long' | 'short' | 'narrow'): string[];
@@ -152,7 +163,7 @@ export function injectDateTimeAdapter<T>(): DateTimeAdapter<T> {
     if (!adapter) {
         throw Error(
             'NgxDateTimePicker: No provider found for DateTimeAdapter. Add provideNgxNativeDateAdapter(), ' +
-                'provideNgxUnixTimestampAdapter(), provideNgxIsoStringAdapter() or a custom adapter to the providers of the application.'
+                'provideNgxUnixTimestampAdapter(), provideNgxIsoStringAdapter() or a custom adapter to the providers of the application.',
         );
     }
     return adapter;

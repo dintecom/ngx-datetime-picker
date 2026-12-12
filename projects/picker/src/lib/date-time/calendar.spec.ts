@@ -1,25 +1,25 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import {
     DEC,
     dispatchFakeEvent,
     dispatchKeyboardEvent,
     dispatchMouseEvent,
     FEB,
+    fields,
     JAN,
     MAR,
+    NGX_DATE_TIME_IMPORTS,
     NOV,
     OCT,
-    NGX_DATE_TIME_IMPORTS,
-    fields
 } from '../../test-helpers';
 import { NgxDateTimeFields } from '../utils/date-fields';
-import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
 import { DateTimeAdapter } from './adapters/date-time-adapter';
+import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
 import { NgxCalendar } from './calendar';
-import { NgxDateTimeIntl } from './date-time-intl';
-import { By } from '@angular/platform-browser';
 import { NgxCalendarView, NgxSelectMode } from './date-time-base';
+import { NgxDateTimeIntl } from './date-time-intl';
 
 describe('NgxCalendar', () => {
     beforeEach(() => {
@@ -28,9 +28,9 @@ describe('NgxCalendar', () => {
                 StandardCalendar,
                 CalendarWithCalendarWeeks,
                 CalendarWithMinMax,
-                CalendarWithDateFilter
+                CalendarWithDateFilter,
             ],
-            providers: [provideNgxNativeDateAdapter()]
+            providers: [provideNgxNativeDateAdapter()],
         });
     });
 
@@ -45,13 +45,11 @@ describe('NgxCalendar', () => {
             fixture = TestBed.createComponent(StandardCalendar);
             fixture.detectChanges();
 
-            const calendarDebugElement = fixture.debugElement.query(
-                By.directive(NgxCalendar)
-            );
+            const calendarDebugElement = fixture.debugElement.query(By.directive(NgxCalendar));
             calendarElement = calendarDebugElement.nativeElement;
 
             periodButton = calendarElement.querySelector(
-                '.ngx-dt-control-period-button'
+                '.ngx-dt-control-period-button',
             ) as HTMLElement;
             calendarInstance = calendarDebugElement.componentInstance;
             testComponent = fixture.componentInstance;
@@ -59,15 +57,11 @@ describe('NgxCalendar', () => {
 
         it('should be in month view with specified month active', () => {
             expect(calendarInstance.currentView()).toBe(NgxCalendarView.MONTH);
-            expect(calendarInstance.moment()).toEqual(
-                fields(2018, JAN, 31)
-            );
+            expect(calendarInstance.moment()).toEqual(fields(2018, JAN, 31));
         });
 
         it('should select date in month view', () => {
-            const monthCell = calendarElement.querySelector(
-                '[aria-label="January 31, 2018"]'
-            );
+            const monthCell = calendarElement.querySelector('[aria-label="January 31, 2018"]');
             (monthCell as HTMLElement).click();
 
             fixture.detectChanges();
@@ -80,24 +74,17 @@ describe('NgxCalendar', () => {
             fixture.detectChanges();
 
             expect(calendarInstance.currentView()).toBe(NgxCalendarView.MULTI_YEAR);
-            expect(calendarInstance.moment()).toEqual(
-                fields(2018, JAN, 31)
-            );
+            expect(calendarInstance.moment()).toEqual(fields(2018, JAN, 31));
 
-            (calendarElement.querySelector(
-                '.ngx-dt-calendar-cell-active'
-            ) as HTMLElement).click();
+            (calendarElement.querySelector('.ngx-dt-calendar-cell-active') as HTMLElement).click();
 
             fixture.detectChanges();
 
             expect(calendarInstance.currentView()).toBe(NgxCalendarView.YEAR);
 
-            (calendarElement.querySelector(
-                '.ngx-dt-calendar-cell-active'
-            ) as HTMLElement).click();
+            (calendarElement.querySelector('.ngx-dt-calendar-cell-active') as HTMLElement).click();
 
-            const normalizedMonth =
-                fixture.componentInstance.selectedMonth()!;
+            const normalizedMonth = fixture.componentInstance.selectedMonth()!;
             expect(normalizedMonth.month).toEqual(0);
         });
 
@@ -106,12 +93,8 @@ describe('NgxCalendar', () => {
             fixture.detectChanges();
 
             expect(calendarInstance.currentView()).toBe(NgxCalendarView.MULTI_YEAR);
-            expect(calendarInstance.moment()).toEqual(
-                fields(2018, JAN, 31)
-            );
-            (calendarElement.querySelector(
-                '.ngx-dt-calendar-cell-active'
-            ) as HTMLElement).click();
+            expect(calendarInstance.moment()).toEqual(fields(2018, JAN, 31));
+            (calendarElement.querySelector('.ngx-dt-calendar-cell-active') as HTMLElement).click();
 
             fixture.detectChanges();
 
@@ -121,12 +104,12 @@ describe('NgxCalendar', () => {
 
         it('should re-render when the i18n labels have changed', () => {
             const button = fixture.debugElement.nativeElement.querySelector(
-                '.ngx-dt-control-period-button'
+                '.ngx-dt-control-period-button',
             );
 
             TestBed.inject(NgxDateTimeIntl).labels.update(labels => ({
                 ...labels,
-                switchToMultiYearViewLabel: 'Go to multi-year view?'
+                switchToMultiYearViewLabel: 'Go to multi-year view?',
             }));
             fixture.detectChanges();
 
@@ -143,9 +126,13 @@ describe('NgxCalendar', () => {
         });
 
         it('should describe the period button and label the grid with the period text', () => {
-            const period = calendarElement.querySelector('.ngx-hidden-accessible[aria-live="polite"]')!;
+            const period = calendarElement.querySelector(
+                '.ngx-hidden-accessible[aria-live="polite"]',
+            )!;
             const labelOfGrid = () =>
-                calendarElement.querySelector('table[role="grid"]')!.getAttribute('aria-labelledby');
+                calendarElement
+                    .querySelector('table[role="grid"]')!
+                    .getAttribute('aria-labelledby');
 
             expect(period.id).toBeTruthy();
             expect(period.textContent.trim()).toBe('Jan 2018');
@@ -160,9 +147,7 @@ describe('NgxCalendar', () => {
         });
 
         it('should set all buttons to be `type="button"`', () => {
-            const invalidButtons = calendarElement.querySelectorAll(
-                'button:not([type="button"])'
-            );
+            const invalidButtons = calendarElement.querySelectorAll('button:not([type="button"])');
             expect(invalidButtons.length).toBe(0);
         });
 
@@ -172,7 +157,7 @@ describe('NgxCalendar', () => {
 
                 beforeEach(() => {
                     calendarMainEl = calendarElement.querySelector(
-                        '.ngx-dt-calendar-main'
+                        '.ngx-dt-calendar-main',
                     ) as HTMLElement;
                     expect(calendarMainEl).not.toBeNull();
 
@@ -181,9 +166,7 @@ describe('NgxCalendar', () => {
                 });
 
                 it('should initially set pickerMoment', () => {
-                    expect(calendarInstance.moment()).toEqual(
-                        fields(2018, JAN, 31)
-                    );
+                    expect(calendarInstance.moment()).toEqual(fields(2018, JAN, 31));
                 });
 
                 it('should make the calendar main focusable', () => {
@@ -192,7 +175,7 @@ describe('NgxCalendar', () => {
 
                 it('should not move focus to the active cell on init', () => {
                     const activeCell = calendarMainEl.querySelector(
-                        '.ngx-dt-calendar-cell-active'
+                        '.ngx-dt-calendar-cell-active',
                     ) as HTMLElement;
 
                     vi.spyOn(activeCell, 'focus');
@@ -212,7 +195,7 @@ describe('NgxCalendar', () => {
 
                     // The active cell of the new view
                     const activeCell = calendarMainEl.querySelector(
-                        'ngx-date-time-multi-year-view .ngx-dt-calendar-cell-active'
+                        'ngx-date-time-multi-year-view .ngx-dt-calendar-cell-active',
                     );
                     expect(activeCell).not.toBeNull();
                     expect(focus.mock.contexts).toContain(activeCell);
@@ -224,13 +207,13 @@ describe('NgxCalendar', () => {
                         dispatchMouseEvent(periodButton, 'click');
                         fixture.detectChanges();
 
-                        expect(calendarInstance.currentView()).toBe(
-                            NgxCalendarView.MULTI_YEAR
-                        );
+                        expect(calendarInstance.currentView()).toBe(NgxCalendarView.MULTI_YEAR);
 
-                        (calendarMainEl.querySelector(
-                            '.ngx-dt-calendar-cell-active'
-                        ) as HTMLElement).click();
+                        (
+                            calendarMainEl.querySelector(
+                                '.ngx-dt-calendar-cell-active',
+                            ) as HTMLElement
+                        ).click();
                         fixture.detectChanges();
 
                         expect(calendarInstance.currentView()).toBe(NgxCalendarView.YEAR);
@@ -238,23 +221,17 @@ describe('NgxCalendar', () => {
 
                     it('should return to month view on enter', () => {
                         const tableBodyEl = calendarMainEl.querySelector(
-                            '.ngx-dt-calendar-body'
+                            '.ngx-dt-calendar-body',
                         ) as HTMLElement;
 
-                        dispatchKeyboardEvent(
-                            tableBodyEl,
-                            'keydown',
-                            'ArrowRight'
-                        );
+                        dispatchKeyboardEvent(tableBodyEl, 'keydown', 'ArrowRight');
                         fixture.detectChanges();
 
                         dispatchKeyboardEvent(tableBodyEl, 'keydown', 'Enter');
                         fixture.detectChanges();
 
                         expect(calendarInstance.currentView()).toBe(NgxCalendarView.MONTH);
-                        expect(calendarInstance.moment()).toEqual(
-                            fields(2018, FEB, 28)
-                        );
+                        expect(calendarInstance.moment()).toEqual(fields(2018, FEB, 28));
                         expect(testComponent.selected()).toBeNull();
                     });
                 });
@@ -264,30 +241,22 @@ describe('NgxCalendar', () => {
                         dispatchMouseEvent(periodButton, 'click');
                         fixture.detectChanges();
 
-                        expect(calendarInstance.currentView()).toBe(
-                            NgxCalendarView.MULTI_YEAR
-                        );
+                        expect(calendarInstance.currentView()).toBe(NgxCalendarView.MULTI_YEAR);
                     });
 
                     it('should return to year view on enter', () => {
                         const tableBodyEl = calendarMainEl.querySelector(
-                            '.ngx-dt-calendar-body'
+                            '.ngx-dt-calendar-body',
                         ) as HTMLElement;
 
-                        dispatchKeyboardEvent(
-                            tableBodyEl,
-                            'keydown',
-                            'ArrowRight'
-                        );
+                        dispatchKeyboardEvent(tableBodyEl, 'keydown', 'ArrowRight');
                         fixture.detectChanges();
 
                         dispatchKeyboardEvent(tableBodyEl, 'keydown', 'Enter');
                         fixture.detectChanges();
 
                         expect(calendarInstance.currentView()).toBe(NgxCalendarView.YEAR);
-                        expect(calendarInstance.moment()).toEqual(
-                            fields(2019, JAN, 31)
-                        );
+                        expect(calendarInstance.moment()).toEqual(fields(2019, JAN, 31));
                         expect(testComponent.selected()).toBeNull();
                     });
                 });
@@ -308,19 +277,31 @@ describe('NgxCalendar', () => {
 
         it('should open in the start view', () => {
             expect(createCalendar({}).currentView()).toBe(NgxCalendarView.MONTH);
-            expect(createCalendar({ startView: NgxCalendarView.YEAR }).currentView()).toBe(NgxCalendarView.YEAR);
+            expect(createCalendar({ startView: NgxCalendarView.YEAR }).currentView()).toBe(
+                NgxCalendarView.YEAR,
+            );
         });
 
         it('should open in the year view with yearOnly', () => {
             expect(createCalendar({ yearOnly: true }).currentView()).toBe(NgxCalendarView.YEAR);
-            expect(createCalendar({ yearOnly: true, startView: NgxCalendarView.MULTI_YEAR }).currentView())
-                .toBe(NgxCalendarView.MULTI_YEAR);
+            expect(
+                createCalendar({
+                    yearOnly: true,
+                    startView: NgxCalendarView.MULTI_YEAR,
+                }).currentView(),
+            ).toBe(NgxCalendarView.MULTI_YEAR);
         });
 
         it('should open in the multi-year view with multiYearOnly', () => {
-            expect(createCalendar({ multiYearOnly: true }).currentView()).toBe(NgxCalendarView.MULTI_YEAR);
-            expect(createCalendar({ multiYearOnly: true, startView: NgxCalendarView.YEAR }).currentView())
-                .toBe(NgxCalendarView.MULTI_YEAR);
+            expect(createCalendar({ multiYearOnly: true }).currentView()).toBe(
+                NgxCalendarView.MULTI_YEAR,
+            );
+            expect(
+                createCalendar({
+                    multiYearOnly: true,
+                    startView: NgxCalendarView.YEAR,
+                }).currentView(),
+            ).toBe(NgxCalendarView.MULTI_YEAR);
         });
 
         // The date that the views give has the day and the time of the picker moment
@@ -362,12 +343,10 @@ describe('NgxCalendar', () => {
         beforeEach(() => {
             fixture = TestBed.createComponent(CalendarWithCalendarWeeks);
 
-            const calendarDebugElement = fixture.debugElement.query(
-                By.directive(NgxCalendar)
-            );
+            const calendarDebugElement = fixture.debugElement.query(By.directive(NgxCalendar));
             calendarInstance = calendarDebugElement.componentInstance;
             testComponent = fixture.componentInstance;
-            
+
             fixture.detectChanges();
         });
 
@@ -381,8 +360,10 @@ describe('NgxCalendar', () => {
         it('should show calendar weeks classes only when attribute showCalendarWeeks in true', () => {
             expect(calendarInstance.showCalendarWeeks()).toBe(false);
 
-            let weekNumberElement = fixture.debugElement.nativeElement.querySelector('.week-number');
-            let ngxCalendarWeeksElement = fixture.debugElement.nativeElement.querySelector('.ngx-calendar-weeks');
+            let weekNumberElement =
+                fixture.debugElement.nativeElement.querySelector('.week-number');
+            let ngxCalendarWeeksElement =
+                fixture.debugElement.nativeElement.querySelector('.ngx-calendar-weeks');
             expect(weekNumberElement).toBeNull();
             expect(ngxCalendarWeeksElement).toBeNull();
 
@@ -392,7 +373,8 @@ describe('NgxCalendar', () => {
             expect(calendarInstance.showCalendarWeeks()).toBe(true);
 
             weekNumberElement = fixture.debugElement.nativeElement.querySelector('.week-number');
-            ngxCalendarWeeksElement = fixture.debugElement.nativeElement.querySelector('.ngx-calendar-weeks');
+            ngxCalendarWeeksElement =
+                fixture.debugElement.nativeElement.querySelector('.ngx-calendar-weeks');
             expect(weekNumberElement).toBeTruthy();
             expect(ngxCalendarWeeksElement).toBeTruthy();
         });
@@ -408,9 +390,7 @@ describe('NgxCalendar', () => {
             fixture = TestBed.createComponent(CalendarWithMinMax);
             fixture.detectChanges();
 
-            const calendarDebugElement = fixture.debugElement.query(
-                By.directive(NgxCalendar)
-            );
+            const calendarDebugElement = fixture.debugElement.query(By.directive(NgxCalendar));
             calendarElement = calendarDebugElement.nativeElement;
 
             calendarInstance = calendarDebugElement.componentInstance;
@@ -420,7 +400,7 @@ describe('NgxCalendar', () => {
         /** The cells of the current view that are disabled */
         function disabledCells(): string[] {
             return Array.from(
-                calendarElement.querySelectorAll('.ngx-dt-calendar-cell-disabled')
+                calendarElement.querySelectorAll('.ngx-dt-calendar-cell-disabled'),
             ).map(cell => cell.textContent.trim());
         }
 
@@ -507,17 +487,13 @@ describe('NgxCalendar', () => {
             fixture = TestBed.createComponent(CalendarWithDateFilter);
             fixture.detectChanges();
 
-            const calendarDebugElement = fixture.debugElement.query(
-                By.directive(NgxCalendar)
-            );
+            const calendarDebugElement = fixture.debugElement.query(By.directive(NgxCalendar));
             calendarElement = calendarDebugElement.nativeElement;
             testComponent = fixture.componentInstance;
         });
 
         it('should disable and prevent selection of filtered dates', () => {
-            const monthCell = calendarElement.querySelector(
-                '[aria-label="January 2, 2018"]'
-            );
+            const monthCell = calendarElement.querySelector('[aria-label="January 2, 2018"]');
             expect(testComponent.selected()).toBeFalsy();
 
             (monthCell as HTMLElement).click();
@@ -531,13 +507,14 @@ describe('NgxCalendar', () => {
 @Component({
     template: `
         <ngx-date-time-calendar
-                [(selected)]="selected"
-                [selectMode]="selectMode()"
-                [pickerMoment]="pickerMoment()"
-                (monthSelected)="selectedMonth.set($event)"
-                (yearSelected)="selectedYear.set($event)" />
+            [(selected)]="selected"
+            [selectMode]="selectMode()"
+            [pickerMoment]="pickerMoment()"
+            (monthSelected)="selectedMonth.set($event)"
+            (yearSelected)="selectedYear.set($event)"
+        />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class StandardCalendar {
     readonly selectMode = signal<NgxSelectMode>('single');
@@ -549,12 +526,14 @@ class StandardCalendar {
 
 @Component({
     template: `
-        <ngx-date-time-calendar [selectMode]="selectMode()"
-                                [pickerMoment]="pickerMoment()"
-                                [minDate]="minDate()"
-                                [maxDate]="maxDate()" />
+        <ngx-date-time-calendar
+            [selectMode]="selectMode()"
+            [pickerMoment]="pickerMoment()"
+            [minDate]="minDate()"
+            [maxDate]="maxDate()"
+        />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class CalendarWithMinMax {
     readonly selectMode = signal<NgxSelectMode>('single');
@@ -565,11 +544,13 @@ class CalendarWithMinMax {
 
 @Component({
     template: `
-        <ngx-date-time-calendar [selectMode]="selectMode()"
-                                [pickerMoment]="pickerMoment()"
-                                [showCalendarWeeks]="showCalendarWeeks()" />
+        <ngx-date-time-calendar
+            [selectMode]="selectMode()"
+            [pickerMoment]="pickerMoment()"
+            [showCalendarWeeks]="showCalendarWeeks()"
+        />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class CalendarWithCalendarWeeks {
     readonly selectMode = signal<NgxSelectMode>('single');
@@ -579,12 +560,14 @@ class CalendarWithCalendarWeeks {
 
 @Component({
     template: `
-        <ngx-date-time-calendar [(selected)]="selected"
-                                [selectMode]="selectMode()"
-                                [pickerMoment]="pickerMoment()"
-                                [dateFilter]="dateFilter" />
+        <ngx-date-time-calendar
+            [(selected)]="selected"
+            [selectMode]="selectMode()"
+            [pickerMoment]="pickerMoment()"
+            [dateFilter]="dateFilter"
+        />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class CalendarWithDateFilter {
     readonly selectMode = signal<NgxSelectMode>('single');

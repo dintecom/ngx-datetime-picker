@@ -1,17 +1,25 @@
-<table class="ngx-dt-calendar-table ngx-dt-calendar-year-table" role="grid" [attr.aria-labelledby]="labelId()">
+<table
+    class="ngx-dt-calendar-table ngx-dt-calendar-year-table"
+    role="grid"
+    [attr.aria-labelledby]="labelId()"
+>
     <thead class="ngx-dt-calendar-header">
-    <tr>
-        <th class="ngx-dt-calendar-table-divider" aria-hidden="true" colspan="3"></th>
-    </tr>
+        <tr>
+            <th class="ngx-dt-calendar-table-divider" aria-hidden="true" colspan="3"></th>
+        </tr>
     </thead>
-    <tbody ngx-date-time-calendar-body tabindex="-1"
-           [rows]="months()" [numCols]="3" [cellRatio]="3 / 7"
-           [activeCell]="activeCell()"
-           [todayValue]="todayMonth()"
-           [selectedValues]="selectedMonths()"
-           [selectMode]="selectMode()"
-           [disabled]="disabled()"
-           (keydown)="handleCalendarKeydown($event)"
-           (selectedValueChange)="selectCalendarCell($event)">
-    </tbody>
+    <tbody
+        ngx-date-time-calendar-body
+        tabindex="-1"
+        [rows]="months()"
+        [numCols]="3"
+        [cellRatio]="3 / 7"
+        [activeCell]="activeCell()"
+        [todayValue]="todayMonth()"
+        [selectedValues]="selectedMonths()"
+        [selectMode]="selectMode()"
+        [disabled]="disabled()"
+        (keydown)="handleCalendarKeydown($event)"
+        (selectedValueChange)="selectCalendarCell($event)"
+    ></tbody>
 </table>

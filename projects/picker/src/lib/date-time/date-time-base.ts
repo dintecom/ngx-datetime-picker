@@ -10,20 +10,19 @@ import {
     numberAttribute,
     OutputEmitterRef,
     Signal,
-    signal
+    signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { DateTimeAdapter, injectDateTimeAdapter, NGX_DATE_TIME_LOCALE } from './adapters/date-time-adapter';
+import { addDays, compareFields, isSameFields, NgxDateTimeFields } from '../utils/date-fields';
+import {
+    DateTimeAdapter,
+    injectDateTimeAdapter,
+    NGX_DATE_TIME_LOCALE,
+} from './adapters/date-time-adapter';
 import { injectDateTimeFormats } from './adapters/date-time-format';
-import { NGX_DATE_TIME_OPTIONS } from './options';
 import { DateTimeCalendar } from './calendars/date-time-calendar';
 import { injectDateTimeCalendar } from './calendars/provide-calendar';
-import {
-    addDays,
-    compareFields,
-    isSameFields,
-    NgxDateTimeFields
-} from '../utils/date-fields';
+import { NGX_DATE_TIME_OPTIONS } from './options';
 
 let nextUniqueId = 0;
 
@@ -34,7 +33,14 @@ let nextUniqueId = 0;
 export const NGX_EDITED_DATE = new InjectionToken<Signal<unknown>>('NGX_EDITED_DATE');
 
 /** A date and time that no change of the clock moves, to see what a new value of the adapter keeps */
-const PROBE_FIELDS: NgxDateTimeFields = { year: 2000, month: 0, date: 15, hours: 12, minutes: 34, seconds: 56 };
+const PROBE_FIELDS: NgxDateTimeFields = {
+    year: 2000,
+    month: 0,
+    date: 15,
+    hours: 12,
+    minutes: 34,
+    seconds: 56,
+};
 
 const TIME_LOST =
     'NgxDateTimePicker: The date adapter makes a new value without the time, and the picker shows a timer: ' +
@@ -51,7 +57,10 @@ const DATE_LOST =
  * and calendar component, again for a calendar that changes. Runs in an injection context.
  * @docs-private
  */
-export function warnOfUnsupportedCalendar(adapter: DateTimeAdapter<unknown>, calendar: DateTimeCalendar): void {
+export function warnOfUnsupportedCalendar(
+    adapter: DateTimeAdapter<unknown>,
+    calendar: DateTimeCalendar,
+): void {
     if (!isDevMode()) {
         return;
     }
@@ -91,7 +100,7 @@ export type NgxSelectMode = 'single' | 'range' | 'rangeFrom' | 'rangeTo';
 export const NgxCalendarView = {
     MONTH: 'month',
     YEAR: 'year',
-    MULTI_YEAR: 'multi-year'
+    MULTI_YEAR: 'multi-year',
 } as const;
 
 /** A view of the calendar: 'month', 'year' or 'multi-year' */
@@ -129,7 +138,7 @@ export function isDateSelectable(
     date: NgxDateTimeFields | null,
     filter: ((date: NgxDateTimeFields) => boolean) | null | undefined,
     min: NgxDateTimeFields | null,
-    max: NgxDateTimeFields | null
+    max: NgxDateTimeFields | null,
 ): boolean {
     return (
         date !== null &&
@@ -151,7 +160,7 @@ export function isMonthSelectable(
     firstDayOnly: boolean,
     filter: ((date: NgxDateTimeFields) => boolean) | null | undefined,
     min: NgxDateTimeFields | null,
-    max: NgxDateTimeFields | null
+    max: NgxDateTimeFields | null,
 ): boolean {
     const first = calendar.fromCalendarDate({ year, month, date: 1 });
     const days = firstDayOnly ? 1 : calendar.getDaysInMonth(year, month);
@@ -176,7 +185,11 @@ export function rangeEnds<D>(values: readonly (D | null)[]): [D | null, D | null
  * The date a picker opens at when it has no startAt: the value, the 'from' of a range, the 'to' of rangeTo.
  * @docs-private
  */
-export function startDateOf<D>(mode: NgxSelectMode, value: D | null, values: readonly (D | null)[]): D | null {
+export function startDateOf<D>(
+    mode: NgxSelectMode,
+    value: D | null,
+    values: readonly (D | null)[],
+): D | null {
     return mode === 'single' ? value : (values[mode === 'rangeTo' ? 1 : 0] ?? null);
 }
 
@@ -184,7 +197,11 @@ export function startDateOf<D>(mode: NgxSelectMode, value: D | null, values: rea
  * The date a range picker takes the time of its 'to' from when it has no endAt: the 'to' of the range.
  * @docs-private
  */
-export function endDateOf<D>(mode: NgxSelectMode, value: D | null, values: readonly (D | null)[]): D | null {
+export function endDateOf<D>(
+    mode: NgxSelectMode,
+    value: D | null,
+    values: readonly (D | null)[],
+): D | null {
     return mode === 'single' ? value : mode === 'rangeTo' ? null : (values[1] ?? null);
 }
 
@@ -214,7 +231,7 @@ export function currentFields<T>(adapter: DateTimeAdapter<T>): NgxDateTimeFields
 export function existingFields<T>(
     adapter: DateTimeAdapter<T>,
     fields: NgxDateTimeFields,
-    previous: T | null = null
+    previous: T | null = null,
 ): NgxDateTimeFields {
     return adapter.toFields(adapter.fromFields(fields, previous));
 }
@@ -224,7 +241,11 @@ export function existingFields<T>(
  * it keeps what the fields lack, as its milliseconds.
  * @docs-private
  */
-export function dateOfFields<T>(adapter: DateTimeAdapter<T>, fields: NgxDateTimeFields, previous: T | null): T {
+export function dateOfFields<T>(
+    adapter: DateTimeAdapter<T>,
+    fields: NgxDateTimeFields,
+    previous: T | null,
+): T {
     return previous !== null && isSameFields(adapter.toFields(previous), fields)
         ? previous
         : adapter.fromFields(fields, previous);
@@ -235,7 +256,7 @@ export function dateOfFields<T>(adapter: DateTimeAdapter<T>, fields: NgxDateTime
  * @docs-private
  */
 export function momentInput<T>(
-    adapter: DateTimeAdapter<T>
+    adapter: DateTimeAdapter<T>,
 ): (value: NgxDateTimeFields | null | undefined) => NgxDateTimeFields {
     return value => value ?? currentFields(adapter);
 }
@@ -319,16 +340,22 @@ export abstract class NgxDateTimeBase<T> {
     protected readonly toDate = dateInput(this.dateTimeAdapter);
 
     /** Whether to show the second's timer. Global option. */
-    readonly showSecondsTimer = input(this.options.showSecondsTimer, { transform: booleanAttribute });
+    readonly showSecondsTimer = input(this.options.showSecondsTimer, {
+        transform: booleanAttribute,
+    });
 
     /** Whether the timer and the input have the 12-hour clock, null takes it from the locale. Global option. */
-    readonly hour12Timer = input<boolean | null, unknown>(this.options.hour12Timer, { transform: hour12TimerInput });
+    readonly hour12Timer = input<boolean | null, unknown>(this.options.hour12Timer, {
+        transform: hour12TimerInput,
+    });
 
     /** The view that the calendar should start in. */
     readonly startView = input<NgxCalendarView>(NgxCalendarView.MONTH);
 
     /** Whether to show calendar weeks in the calendar. Global option. */
-    readonly showCalendarWeeks = input(this.options.showCalendarWeeks, { transform: booleanAttribute });
+    readonly showCalendarWeeks = input(this.options.showCalendarWeeks, {
+        transform: booleanAttribute,
+    });
 
     /** Whether to show only the year and multi-year views. */
     readonly yearOnly = input(false, { transform: booleanAttribute });
@@ -337,13 +364,19 @@ export abstract class NgxDateTimeBase<T> {
     readonly multiYearOnly = input(false, { transform: booleanAttribute });
 
     /** Hours to change per step. Global option. */
-    readonly stepHour = input(this.options.stepHour, { transform: numberInput(this.options.stepHour) });
+    readonly stepHour = input(this.options.stepHour, {
+        transform: numberInput(this.options.stepHour),
+    });
 
     /** Minutes to change per step. Global option. */
-    readonly stepMinute = input(this.options.stepMinute, { transform: numberInput(this.options.stepMinute) });
+    readonly stepMinute = input(this.options.stepMinute, {
+        transform: numberInput(this.options.stepMinute),
+    });
 
     /** Seconds to change per step. Global option. */
-    readonly stepSecond = input(this.options.stepSecond, { transform: numberInput(this.options.stepSecond) });
+    readonly stepSecond = input(this.options.stepSecond, {
+        transform: numberInput(this.options.stepSecond),
+    });
 
     /**
      * Whether the hour, minute and second boxes go from the max to the min and back (59 → 0)
@@ -356,12 +389,12 @@ export abstract class NgxDateTimeBase<T> {
      * 0 applies it at once. Global option.
      */
     readonly timerInputDebounce = input(this.options.timerInputDebounce, {
-        transform: numberInput(this.options.timerInputDebounce)
+        transform: numberInput(this.options.timerInputDebounce),
     });
 
     /** The first day of week: 0 is Sunday, 6 is Saturday, null takes it from the locale. Global option. */
     readonly firstDayOfWeek = input<number | null, unknown>(this.options.firstDayOfWeek, {
-        transform: firstDayOfWeekInput
+        transform: firstDayOfWeekInput,
     });
 
     /** Whether to hide dates in other months at the start or end of the current month. Global option. */
@@ -383,13 +416,23 @@ export abstract class NgxDateTimeBase<T> {
             const warned = new Set<string>();
             effect(() => {
                 const type = this.pickerType();
-                const probe = this.dateTimeAdapter.toFields(this.dateTimeAdapter.fromFields(PROBE_FIELDS));
-                const timeLost = probe.hours !== PROBE_FIELDS.hours || probe.minutes !== PROBE_FIELDS.minutes ||
+                const probe = this.dateTimeAdapter.toFields(
+                    this.dateTimeAdapter.fromFields(PROBE_FIELDS),
+                );
+                const timeLost =
+                    probe.hours !== PROBE_FIELDS.hours ||
+                    probe.minutes !== PROBE_FIELDS.minutes ||
                     probe.seconds !== PROBE_FIELDS.seconds;
-                const dateLost = probe.year !== PROBE_FIELDS.year || probe.month !== PROBE_FIELDS.month ||
+                const dateLost =
+                    probe.year !== PROBE_FIELDS.year ||
+                    probe.month !== PROBE_FIELDS.month ||
                     probe.date !== PROBE_FIELDS.date;
                 const message =
-                    type !== 'date' && timeLost ? TIME_LOST : type !== 'time' && dateLost ? DATE_LOST : null;
+                    type !== 'date' && timeLost
+                        ? TIME_LOST
+                        : type !== 'time' && dateLost
+                          ? DATE_LOST
+                          : null;
                 if (message && !warned.has(message)) {
                     warned.add(message);
                     console.warn(message);
@@ -445,7 +488,7 @@ export abstract class NgxDateTimeBase<T> {
     readonly editedDate = computed<T | null>(() =>
         this.selectMode() === 'single'
             ? (this.selected() ?? this.startDate())
-            : (this.selecteds().find(date => date !== null) ?? this.startDate() ?? this.endDate())
+            : (this.selecteds().find(date => date !== null) ?? this.startDate() ?? this.endDate()),
     );
 
     /**
@@ -480,7 +523,8 @@ export abstract class NgxDateTimeBase<T> {
         const filter = this.dateTimeFilter();
         // The date that a selection gives
         return filter
-            ? (fields: NgxDateTimeFields) => filter(dateOfFields(this.dateTimeAdapter, fields, this.editedDate()))
+            ? (fields: NgxDateTimeFields) =>
+                  filter(dateOfFields(this.dateTimeAdapter, fields, this.editedDate()))
             : null;
     });
 
@@ -511,14 +555,16 @@ export abstract class NgxDateTimeBase<T> {
      * so that the timer and the text of the input agree. Null takes it from the locale.
      */
     readonly timerHour12 = computed<boolean | null>(
-        () => this.hour12Timer() ?? this.dateTimeAdapter.getFormatHour12(this.formatString())
+        () => this.hour12Timer() ?? this.dateTimeAdapter.getFormatHour12(this.formatString()),
     );
 
     /**
      * Whether a click on a date confirms it and closes the picker: the popup with the calendar only.
      * @docs-private
      */
-    readonly confirmsOnSelect = computed(() => this.pickerMode() === 'popup' && this.pickerType() === 'date');
+    readonly confirmsOnSelect = computed(
+        () => this.pickerMode() === 'popup' && this.pickerType() === 'date',
+    );
 
     get isInSingleMode(): boolean {
         return this.selectMode() === 'single';
@@ -544,8 +590,8 @@ export abstract class NgxDateTimeBase<T> {
             const previous = this.selecteds();
             this.select(
                 value.map((fields, index) =>
-                    fields === null ? null : dateOfFields(adapter, fields, previous[index] ?? null)
-                )
+                    fields === null ? null : dateOfFields(adapter, fields, previous[index] ?? null),
+                ),
             );
         } else {
             this.select(dateOfFields(adapter, value, this.selected()));
@@ -559,7 +605,9 @@ export abstract class NgxDateTimeBase<T> {
 
     /** Emits the month selected in the year view. It is not a change of the selected date. */
     selectMonth(normalizedMonth: NgxDateTimeFields): void {
-        this.monthSelected.emit(this.dateTimeAdapter.fromFields(normalizedMonth, this.editedDate()));
+        this.monthSelected.emit(
+            this.dateTimeAdapter.fromFields(normalizedMonth, this.editedDate()),
+        );
     }
 
     /** Emits the date clicked in the month view */
@@ -571,7 +619,7 @@ export abstract class NgxDateTimeBase<T> {
     private withTimer(format: unknown): unknown {
         return this.dateTimeAdapter.getTimerFormat(format, {
             seconds: this.showSecondsTimer(),
-            hour12: this.hour12Timer()
+            hour12: this.hour12Timer(),
         });
     }
 }

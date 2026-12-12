@@ -1,6 +1,6 @@
 import { Provider } from '@angular/core';
-import { IntlCalendar, NGX_INTL_CALENDAR_ID } from './intl-calendar';
 import { provideNgxCalendar } from '../provide-calendar';
+import { IntlCalendar, NGX_INTL_CALENDAR_ID } from './intl-calendar';
 
 /**
  * Provides a calendar of Intl: 'persian', 'islamic-umalqura', 'hebrew', 'buddhist', 'japanese', 'chinese'…
@@ -17,5 +17,8 @@ import { provideNgxCalendar } from '../provide-calendar';
  * ```
  */
 export function provideNgxIntlCalendar(id: string): Provider[] {
-    return [...provideNgxCalendar(IntlCalendar), { provide: NGX_INTL_CALENDAR_ID, useValue: () => id }];
+    return [
+        ...provideNgxCalendar(IntlCalendar),
+        { provide: NGX_INTL_CALENDAR_ID, useValue: () => id },
+    ];
 }

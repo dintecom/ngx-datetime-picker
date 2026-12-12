@@ -1,17 +1,16 @@
 import { Component, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { NGX_DATE_TIME_IMPORTS } from '../../../../test-helpers';
-import { NGX_DATE_TIME_LOCALE } from '../date-time-adapter';
+import { dispatchMouseEvent, NGX_DATE_TIME_IMPORTS } from '../../../../test-helpers';
 import { NgxDateTime } from '../../date-time';
+import { NgxPickerType } from '../../date-time-base';
+import { NGX_DATE_TIME_LOCALE } from '../date-time-adapter';
 import { NgxNativeDateAdapter } from '../native-date/native-date-adapter-directive';
 import { provideNgxNativeDateAdapter } from '../native-date/provide-native-date-adapter';
 import { NgxUnixTimestampAdapter } from '../unix-timestamp/unix-timestamp-adapter-directive';
-import { NgxIsoStringAdapter } from './iso-string-adapter-directive';
 import { NGX_ISO_STRING_ADAPTER_OPTIONS, NgxIsoStringAdapterOptions } from './iso-string-adapter';
+import { NgxIsoStringAdapter } from './iso-string-adapter-directive';
 import { provideNgxIsoStringAdapter } from './provide-iso-string-adapter';
-import { NgxPickerType } from '../../date-time-base';
-import { dispatchMouseEvent } from '../../../../test-helpers';
 
 @Component({
     imports: [NGX_DATE_TIME_IMPORTS, ReactiveFormsModule, NgxIsoStringAdapter],
@@ -24,8 +23,13 @@ import { dispatchMouseEvent } from '../../../../test-helpers';
             <ngx-date-time #stringPicker />
         </div>
 
-        <ngx-date-time-inline id="inline" ngxIsoStringAdapter="" pickerType="date" [formControl]="day" />
-    `
+        <ngx-date-time-inline
+            id="inline"
+            ngxIsoStringAdapter=""
+            pickerType="date"
+            [formControl]="day"
+        />
+    `,
 })
 class MixedForm {
     readonly options = signal<NgxIsoStringAdapterOptions>({ timeZone: 'America/New_York' });
@@ -42,14 +46,19 @@ class MixedForm {
             <input [ngxDateTime]="picker" [formControl]="string" />
         </div>
         <ngx-date-time #picker />
-    `
+    `,
 })
 class PickerOutside {
     readonly string = new FormControl<string | null>('2026-12-09');
 }
 
 @Component({
-    imports: [NGX_DATE_TIME_IMPORTS, ReactiveFormsModule, NgxNativeDateAdapter, NgxUnixTimestampAdapter],
+    imports: [
+        NGX_DATE_TIME_IMPORTS,
+        ReactiveFormsModule,
+        NgxNativeDateAdapter,
+        NgxUnixTimestampAdapter,
+    ],
     template: `
         <ng-container ngxNativeDateAdapter>
             <input id="date" [ngxDateTime]="datePicker" [formControl]="date" />
@@ -59,7 +68,7 @@ class PickerOutside {
             <input id="timestamp" [ngxDateTime]="timestampPicker" [formControl]="timestamp" />
             <ngx-date-time #timestampPicker pickerType="date" />
         </ng-container>
-    `
+    `,
 })
 class OtherAdapters {
     readonly date = new FormControl<Date | null>(new Date(2026, 11, 9));
@@ -71,9 +80,13 @@ class OtherAdapters {
     template: `
         <div [ngxIsoStringAdapter]="{ kind: kind() }">
             <input [ngxDateTime]="picker" [formControl]="control" [ngxDateTimeFilter]="filter" />
-            <ngx-date-time #picker [pickerType]="pickerType()" (dateSelected)="selected.push($event)" />
+            <ngx-date-time
+                #picker
+                [pickerType]="pickerType()"
+                (dateSelected)="selected.push($event)"
+            />
         </div>
-    `
+    `,
 })
 class KindPicker {
     readonly kind = signal<'dateTime' | 'date' | 'time'>('date');
@@ -96,7 +109,7 @@ class KindPicker {
     template: `
         <input [ngxDateTime]="picker" [formControl]="string" />
         <ngx-date-time #picker />
-    `
+    `,
 })
 class TokyoPicker {
     readonly string = new FormControl<string | null>('2026-12-09T09:36:33-05:00');
@@ -108,7 +121,7 @@ class TokyoPicker {
         <div [ngxIsoStringAdapter]="{ timeZone: 'America/New_York' }">
             <app-tokyo-picker />
         </div>
-    `
+    `,
 })
 class ProviderInsideTheDirective {}
 
@@ -116,9 +129,16 @@ describe('the kind of the new values of the adapter of the ISO 8601 strings', ()
     let fixture: ComponentFixture<KindPicker>;
     let component: KindPicker;
 
-    function create(kind: 'dateTime' | 'date' | 'time', pickerType: NgxPickerType, value: string | null): void {
+    function create(
+        kind: 'dateTime' | 'date' | 'time',
+        pickerType: NgxPickerType,
+        value: string | null,
+    ): void {
         TestBed.configureTestingModule({
-            providers: [provideNgxNativeDateAdapter(), { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' }]
+            providers: [
+                provideNgxNativeDateAdapter(),
+                { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' },
+            ],
         });
         fixture = TestBed.createComponent(KindPicker);
         component = fixture.componentInstance;
@@ -169,21 +189,31 @@ describe('the kind of the new values of the adapter of the ISO 8601 strings', ()
 
         await open();
         await click('.ngx-dt-calendar-control .ngx-dt-control-arrow-button', 1);
-        expect(document.querySelector('.ngx-dt-control-period-button')?.textContent).toContain('Jan 2027');
+        expect(document.querySelector('.ngx-dt-control-period-button')?.textContent).toContain(
+            'Jan 2027',
+        );
 
         await click('.ngx-dt-calendar-control .ngx-dt-control-arrow-button', 0);
         await click('.ngx-dt-calendar-cell[aria-label="December 14, 2026"]');
         // The day that was clicked, a date of the form of the value: before, it was '00:00:00'
         expect(component.selected).toEqual(['2026-12-14T00:00:00']);
         expect(component.filtered.length).toBeGreaterThan(0);
-        expect(component.filtered.every(date => date?.startsWith('2026-') || date?.startsWith('2027-'))).toBe(true);
+        expect(
+            component.filtered.every(
+                date => date?.startsWith('2026-') || date?.startsWith('2027-'),
+            ),
+        ).toBe(true);
     });
 
     it('should make a new value of the kind in a picker without a value', async () => {
         create('date', 'date', null);
         await open();
         const today = new Date();
-        const label = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric' }).format(today);
+        const label = new Intl.DateTimeFormat('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+        }).format(today);
         const iso = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
             .map((part, index) => String(part).padStart(index ? 2 : 4, '0'))
             .join('-');
@@ -220,10 +250,13 @@ describe('the kind of the new values of the adapter of the ISO 8601 strings', ()
 });
 
 describe('the adapter directives', () => {
-    async function create<C>(component: new () => C, providers = provideNgxNativeDateAdapter()): Promise<ComponentFixture<C>> {
+    async function create<C>(
+        component: new () => C,
+        providers = provideNgxNativeDateAdapter(),
+    ): Promise<ComponentFixture<C>> {
         TestBed.configureTestingModule({
             imports: [component],
-            providers: [...providers, { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' }]
+            providers: [...providers, { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' }],
         });
         const fixture = TestBed.createComponent(component);
         fixture.detectChanges();
@@ -247,7 +280,11 @@ describe('the adapter directives', () => {
         const overlay = document.querySelector('.cdk-overlay-container')!;
         (overlay.querySelector('[aria-label="December 20, 2026"]') as HTMLElement).click();
         fixture.detectChanges();
-        (Array.from(overlay.querySelectorAll('button')).find(b => b.textContent?.trim() === 'Set') as HTMLElement).click();
+        (
+            Array.from(overlay.querySelectorAll('button')).find(
+                b => b.textContent?.trim() === 'Set',
+            ) as HTMLElement
+        ).click();
         fixture.detectChanges();
         await fixture.whenStable();
 
@@ -257,7 +294,11 @@ describe('the adapter directives', () => {
     it('should give an inline picker the strings with the directive on it', async () => {
         const fixture = await create(MixedForm);
 
-        (fixture.nativeElement.querySelector('#inline [aria-label="December 21, 2026"]') as HTMLElement).click();
+        (
+            fixture.nativeElement.querySelector(
+                '#inline [aria-label="December 21, 2026"]',
+            ) as HTMLElement
+        ).click();
         fixture.detectChanges();
         await fixture.whenStable();
 
@@ -280,8 +321,8 @@ describe('the adapter directives', () => {
             providers: [
                 provideNgxNativeDateAdapter(),
                 { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' },
-                { provide: NGX_ISO_STRING_ADAPTER_OPTIONS, useValue: { timeZone: 'Asia/Tokyo' } }
-            ]
+                { provide: NGX_ISO_STRING_ADAPTER_OPTIONS, useValue: { timeZone: 'Asia/Tokyo' } },
+            ],
         });
         const fixture = TestBed.createComponent(MixedForm);
         fixture.componentInstance.options.set({ timeZone: undefined, kind: 'dateTime' });
@@ -296,8 +337,8 @@ describe('the adapter directives', () => {
             providers: [
                 provideNgxNativeDateAdapter(),
                 { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' },
-                { provide: NGX_ISO_STRING_ADAPTER_OPTIONS, useValue: { timeZone: 'Asia/Tokyo' } }
-            ]
+                { provide: NGX_ISO_STRING_ADAPTER_OPTIONS, useValue: { timeZone: 'Asia/Tokyo' } },
+            ],
         });
         const fixture = TestBed.createComponent(MixedForm);
         const browser = new Intl.DateTimeFormat('en-US', {
@@ -305,7 +346,7 @@ describe('the adapter directives', () => {
             month: 'numeric',
             day: 'numeric',
             hour: 'numeric',
-            minute: 'numeric'
+            minute: 'numeric',
         }).format(new Date('2026-12-09T09:36:33-05:00'));
 
         for (const timeZone of [null, '']) {
@@ -318,7 +359,9 @@ describe('the adapter directives', () => {
 
     it('should keep the formats of the place of a native adapter', async () => {
         const fixture = await create(MixedForm, [
-            provideNgxNativeDateAdapter({ dateTimePickerInput: { year: 'numeric', month: 'long', day: 'numeric' } })
+            provideNgxNativeDateAdapter({
+                dateTimePickerInput: { year: 'numeric', month: 'long', day: 'numeric' },
+            }),
         ]);
 
         expect(text(fixture, '#string')).toBe('December 9, 2026');

@@ -1,5 +1,5 @@
-import { Component, inject } from '@angular/core';
 import { Overlay } from '@angular/cdk/overlay';
+import { Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { NGX_DATE_TIME_IMPORTS } from '../../test-helpers';
 import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
@@ -12,7 +12,7 @@ import { NgxDateTime } from './date-time';
         <input [ngxDateTime]="picker" />
         <ngx-date-time #picker panelClass="sized-popup" [scrollStrategy]="reposition" />
         <div style="height: 3000px"></div>
-    `
+    `,
 })
 class ScrolledPage {
     /** The input is near the bottom of the viewport: the popup opens above it */
@@ -45,7 +45,9 @@ describe('the popup of the picker', () => {
         fixture.detectChanges();
         await fixture.whenStable();
         const pane = document.querySelector('.ngx-dt-popup')!;
-        expect(pane.getBoundingClientRect().bottom).toBeLessThanOrEqual(input.getBoundingClientRect().top + 1);
+        expect(pane.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+            input.getBoundingClientRect().top + 1,
+        );
 
         // The input goes up to the top of the viewport: there is room below it now
         window.scrollBy(0, innerHeight - 160);
@@ -53,6 +55,8 @@ describe('the popup of the picker', () => {
         await fixture.whenStable();
 
         expect(input.getBoundingClientRect().top).toBeLessThan(200);
-        expect(pane.getBoundingClientRect().bottom).toBeLessThanOrEqual(input.getBoundingClientRect().top + 1);
+        expect(pane.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+            input.getBoundingClientRect().top + 1,
+        );
     });
 });

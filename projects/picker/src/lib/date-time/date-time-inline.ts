@@ -8,7 +8,7 @@ import {
     output,
     signal,
     untracked,
-    viewChild
+    viewChild,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import {
@@ -18,7 +18,7 @@ import {
     NgxPickerType,
     NgxSelectMode,
     selectModeInput,
-    startDateOf
+    startDateOf,
 } from './date-time-base';
 import { NgxDateTimeContainer } from './date-time-container';
 
@@ -36,13 +36,17 @@ import { NgxDateTimeContainer } from './date-time-container';
         }
     `,
     host: {
-        class: 'ngx-dt-inline'
+        class: 'ngx-dt-inline',
     },
     providers: [
         { provide: NgxDateTimeBase, useExisting: forwardRef(() => NgxDateTimeInline) },
-        { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => NgxDateTimeInline), multi: true }
+        {
+            provide: NG_VALUE_ACCESSOR,
+            useExisting: forwardRef(() => NgxDateTimeInline),
+            multi: true,
+        },
     ],
-    imports: [NgxDateTimeContainer]
+    imports: [NgxDateTimeContainer],
 })
 export class NgxDateTimeInline<T> extends NgxDateTimeBase<T> implements ControlValueAccessor {
     private readonly container = viewChild(NgxDateTimeContainer);
@@ -53,7 +57,9 @@ export class NgxDateTimeInline<T> extends NgxDateTimeBase<T> implements ControlV
     /** Whether the picker is disabled, see isDisabled for the state in use. */
     readonly disabled = input(false, { transform: booleanAttribute });
 
-    readonly selectMode = input<NgxSelectMode, NgxSelectMode>('single', { transform: selectModeInput });
+    readonly selectMode = input<NgxSelectMode, NgxSelectMode>('single', {
+        transform: selectModeInput,
+    });
 
     /** The date to open the calendar to initially, see startDate for the one in use. */
     readonly startAt = input<T | null, unknown>(null, { transform: this.toDate });
@@ -72,12 +78,12 @@ export class NgxDateTimeInline<T> extends NgxDateTimeBase<T> implements ControlV
 
     /** The value of the single mode, see selected for the value in use. */
     readonly value = input<T | null | undefined, unknown>(undefined, {
-        transform: value => (value === undefined ? undefined : this.toDate(value))
+        transform: value => (value === undefined ? undefined : this.toDate(value)),
     });
 
     /** The values of the range modes, see selecteds for the values in use. */
     readonly values = input<(T | null)[] | undefined, unknown[] | null | undefined>(undefined, {
-        transform: values => (values === undefined ? undefined : this.toDates(values))
+        transform: values => (values === undefined ? undefined : this.toDates(values)),
     });
 
     /** Emits the year selected in the multi-year view. It is not a change of the selected date. */
@@ -129,12 +135,12 @@ export class NgxDateTimeInline<T> extends NgxDateTimeBase<T> implements ControlV
      * otherwise the value (the 'from' one in the range modes).
      */
     readonly startDate = computed<T | null>(
-        () => this.startAt() ?? startDateOf(this.selectMode(), this.selected(), this.selecteds())
+        () => this.startAt() ?? startDateOf(this.selectMode(), this.selected(), this.selecteds()),
     );
 
     /** The end date for range calendar: the endAt input, otherwise the 'to' value */
     readonly endDate = computed<T | null>(
-        () => this.endAt() ?? endDateOf(this.selectMode(), this.selected(), this.selecteds())
+        () => this.endAt() ?? endDateOf(this.selectMode(), this.selected(), this.selecteds()),
     );
 
     private onModelChange?: (value: T | (T | null)[]) => void;

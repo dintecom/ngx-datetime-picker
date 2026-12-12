@@ -1,20 +1,19 @@
-import {
-    Component,
-    inject,
-    Provider,
-    Type,
-    signal
-} from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 import { DEFAULT_DIALOG_CONFIG, DialogConfig } from '@angular/cdk/dialog';
 import { BlockScrollStrategy, Overlay, ScrollStrategy } from '@angular/cdk/overlay';
-import { NgxDateTimeInput } from './date-time-input';
-import { NgxDateTime } from './date-time';
+import { Component, inject, Provider, signal, Type } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import {
+    dispatchKeyboardEvent,
+    dispatchMouseEvent,
+    mockAnimations,
+    nextEmission,
+} from '../../test-helpers';
 import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
-import { provideNgxDateTime } from './options';
+import { NgxDateTime } from './date-time';
 import { NgxCalendarView, NgxPickerType } from './date-time-base';
-import { dispatchKeyboardEvent, dispatchMouseEvent, mockAnimations, nextEmission } from '../../test-helpers';
+import { NgxDateTimeInput } from './date-time-input';
+import { provideNgxDateTime } from './options';
 
 const TEMPLATE = `
     <input [ngxDateTime]="dt" [value]="date()">
@@ -32,7 +31,7 @@ const IMPORTS = [NgxDateTimeInput, NgxDateTime];
 
 @Component({
     template: TEMPLATE,
-    imports: IMPORTS
+    imports: IMPORTS,
 })
 class DialogPicker {
     readonly date = signal(new Date(2020, 0, 1));
@@ -50,7 +49,7 @@ class DialogPicker {
 @Component({
     template: TEMPLATE,
     imports: IMPORTS,
-    providers: [provideNgxDateTime({ multiYear: { yearRows: 2, yearsPerRow: 3 } })]
+    providers: [provideNgxDateTime({ multiYear: { yearRows: 2, yearsPerRow: 3 } })],
 })
 class PageOptionsDialogPicker extends DialogPicker {
     override readonly startView = signal<NgxCalendarView>(NgxCalendarView.MULTI_YEAR);
@@ -59,14 +58,11 @@ class PageOptionsDialogPicker extends DialogPicker {
 describe('NgxDateTime in the dialog mode', () => {
     function createComponent<C extends DialogPicker>(
         component: Type<C>,
-        providers: Provider[] = []
+        providers: Provider[] = [],
     ): ComponentFixture<C> {
         TestBed.configureTestingModule({
             imports: [component],
-            providers: [
-                provideNgxNativeDateAdapter(),
-                ...providers
-            ]
+            providers: [provideNgxNativeDateAdapter(), ...providers],
         });
         const fixture = TestBed.createComponent(component);
         fixture.detectChanges();
@@ -74,9 +70,7 @@ describe('NgxDateTime in the dialog mode', () => {
     }
 
     function getPicker(fixture: ComponentFixture<unknown>): NgxDateTime<Date> {
-        return fixture.debugElement
-            .query(By.directive(NgxDateTime))
-            .injector.get(NgxDateTime);
+        return fixture.debugElement.query(By.directive(NgxDateTime)).injector.get(NgxDateTime);
     }
 
     async function open(fixture: ComponentFixture<unknown>): Promise<void> {
@@ -104,7 +98,9 @@ describe('NgxDateTime in the dialog mode', () => {
 
         await open(fixture);
 
-        expect(getPane()!.querySelector('cdk-dialog-container ngx-date-time-container')).not.toBeNull();
+        expect(
+            getPane()!.querySelector('cdk-dialog-container ngx-date-time-container'),
+        ).not.toBeNull();
         expect(getPicker(fixture).isOpen()).toBe(true);
         expect(fixture.componentInstance.opened()).toBe(1);
 
@@ -140,7 +136,10 @@ describe('NgxDateTime in the dialog mode', () => {
         fixture.detectChanges();
         await open(fixture);
 
-        dispatchMouseEvent(getPane()!.querySelector('.ngx-dt-calendar-cell[aria-label="January 1, 2020"]'), 'click');
+        dispatchMouseEvent(
+            getPane()!.querySelector('.ngx-dt-calendar-cell[aria-label="January 1, 2020"]'),
+            'click',
+        );
         await fixture.whenStable();
 
         expect(getPane()).not.toBeNull();
@@ -181,7 +180,7 @@ describe('NgxDateTime in the dialog mode', () => {
         TestBed.configureTestingModule({
             imports: [DialogPicker],
             providers: [provideNgxNativeDateAdapter()],
-            animationsEnabled: true
+            animationsEnabled: true,
         });
         const fixture = TestBed.createComponent(DialogPicker);
         fixture.detectChanges();
@@ -212,10 +211,10 @@ describe('NgxDateTime in the dialog mode', () => {
         let allow = false;
         const config: DialogConfig = {
             ...new DialogConfig(),
-            closePredicate: () => allow
+            closePredicate: () => allow,
         };
         const fixture = createComponent(DialogPicker, [
-            { provide: DEFAULT_DIALOG_CONFIG, useValue: config }
+            { provide: DEFAULT_DIALOG_CONFIG, useValue: config },
         ]);
         await open(fixture);
 
@@ -275,8 +274,8 @@ describe('NgxDateTime in the dialog mode', () => {
     it('should take the scroll strategy of the dialogs, not the one of the popup', async () => {
         const fixture = createComponent(DialogPicker, [
             provideNgxDateTime({
-                scrollStrategy: () => inject(Overlay).scrollStrategies.noop()
-            })
+                scrollStrategy: () => inject(Overlay).scrollStrategies.noop(),
+            }),
         ]);
 
         await open(fixture);
@@ -306,10 +305,10 @@ describe('NgxDateTime in the dialog mode', () => {
             ...new DialogConfig(),
             disableClose: true,
             panelClass: 'project-dialog',
-            backdropClass: 'project-backdrop'
+            backdropClass: 'project-backdrop',
         };
         const fixture = createComponent(DialogPicker, [
-            { provide: DEFAULT_DIALOG_CONFIG, useValue: config }
+            { provide: DEFAULT_DIALOG_CONFIG, useValue: config },
         ]);
         fixture.componentInstance.panelClass.set('my-panel');
         fixture.detectChanges();
@@ -320,7 +319,9 @@ describe('NgxDateTime in the dialog mode', () => {
         expect(classes).toContain('project-dialog');
         expect(classes).toContain('ngx-dt-dialog');
         expect(classes).toContain('my-panel');
-        expect(document.querySelector('.cdk-overlay-backdrop')!.classList).toContain('project-backdrop');
+        expect(document.querySelector('.cdk-overlay-backdrop')!.classList).toContain(
+            'project-backdrop',
+        );
 
         // disableClose of the project: ESCAPE does not close the dialog
         await pressEscape(fixture);
@@ -337,7 +338,9 @@ describe('NgxDateTime in the dialog mode', () => {
 
         await open(fixture);
 
-        const years = getPane()!.querySelectorAll('ngx-date-time-multi-year-view .ngx-dt-calendar-cell');
+        const years = getPane()!.querySelectorAll(
+            'ngx-date-time-multi-year-view .ngx-dt-calendar-cell',
+        );
         expect(years.length).toBe(6);
 
         getPicker(fixture).close();

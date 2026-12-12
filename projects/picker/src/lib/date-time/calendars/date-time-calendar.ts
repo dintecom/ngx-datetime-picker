@@ -65,7 +65,11 @@ export abstract class DateTimeCalendar {
     /** The same month, day and time in another year: the last month or day of a shorter year or month */
     addYears(fields: NgxDateTimeFields, amount: number): NgxDateTimeFields {
         const { year, month } = this.toCalendarDate(fields);
-        return this.onDay(fields, year + amount, Math.min(month, this.getMonthsInYear(year + amount) - 1));
+        return this.onDay(
+            fields,
+            year + amount,
+            Math.min(month, this.getMonthsInYear(year + amount) - 1),
+        );
     }
 
     /** The first day of the month that the date is in, at 00:00 */

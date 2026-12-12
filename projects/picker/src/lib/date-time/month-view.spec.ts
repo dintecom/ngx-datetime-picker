@@ -1,27 +1,29 @@
-import { DateTimeAdapter } from './adapters/date-time-adapter';
-import { NgxMonthView } from './month-view';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NgxDateTimeIntl } from './date-time-intl';
-import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
-import { DEC, FEB, JAN, MAR, NOV, NGX_DATE_TIME_IMPORTS, fields } from '../../test-helpers';
-import { NgxDateTimeFields } from '../utils/date-fields';
-import {
-    Component,
-    DebugElement,
-    signal
-} from '@angular/core';
-import { By } from '@angular/platform-browser';
 import { Dir } from '@angular/cdk/bidi';
-import { dispatchKeyboardEvent } from '../../test-helpers';
+import { Component, DebugElement, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import {
+    DEC,
+    FEB,
+    JAN,
+    MAR,
+    NGX_DATE_TIME_IMPORTS,
+    NOV,
+    dispatchKeyboardEvent,
+    fields,
+} from '../../test-helpers';
+import { NgxDateTimeFields } from '../utils/date-fields';
+import { DateTimeAdapter } from './adapters/date-time-adapter';
+import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
+import { NgxDateTimeIntl } from './date-time-intl';
+import { NgxMonthView } from './month-view';
 
 describe('NgxMonthView', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
-    imports: [StandardMonthView,
-        MonthViewWithDateFilter,
-        MonthViewWithWeekNumbers],
-    providers: [provideNgxNativeDateAdapter(), NgxDateTimeIntl]
-}).compileComponents();
+            imports: [StandardMonthView, MonthViewWithDateFilter, MonthViewWithWeekNumbers],
+            providers: [provideNgxNativeDateAdapter(), NgxDateTimeIntl],
+        }).compileComponents();
     });
 
     describe('standard month view', () => {
@@ -35,74 +37,58 @@ describe('NgxMonthView', () => {
             fixture = TestBed.createComponent(StandardMonthView);
             fixture.detectChanges();
 
-            monthViewDebugElement = fixture.debugElement.query(
-                By.directive(NgxMonthView)
-            );
+            monthViewDebugElement = fixture.debugElement.query(By.directive(NgxMonthView));
             monthViewElement = monthViewDebugElement.nativeElement;
             testComponent = fixture.componentInstance;
             monthViewInstance = monthViewDebugElement.componentInstance;
         });
 
         it('should have 42 calendar day cells', () => {
-            const cellEls = monthViewElement.querySelectorAll(
-                '.ngx-dt-calendar-cell'
-            );
+            const cellEls = monthViewElement.querySelectorAll('.ngx-dt-calendar-cell');
             expect(cellEls.length).toBe(42);
         });
 
         it('should show selected date if in same month', () => {
-            const selectedEl = monthViewElement.querySelector(
-                '.ngx-dt-calendar-cell-selected'
-            );
+            const selectedEl = monthViewElement.querySelector('.ngx-dt-calendar-cell-selected');
             expect(selectedEl!.innerHTML.trim()).toBe('10');
         });
 
         it('should NOT show selected date if in different month', () => {
             testComponent.selected.set(fields(2018, MAR, 10));
             fixture.detectChanges();
-            const selectedEl = monthViewElement.querySelector(
-                '.ngx-dt-calendar-cell-selected'
-            );
+            const selectedEl = monthViewElement.querySelector('.ngx-dt-calendar-cell-selected');
             expect(selectedEl).toBeNull();
         });
 
         it('should mark active date', () => {
             const selectedElContent = monthViewElement.querySelector(
-                '.ngx-dt-calendar-cell-active .ngx-dt-calendar-cell-content'
+                '.ngx-dt-calendar-cell-active .ngx-dt-calendar-cell-content',
             );
             expect(selectedElContent!.innerHTML.trim()).toBe('5');
         });
 
         it('should set Sunday as first day of week by default', () => {
             expect(monthViewInstance.weekStart()).toBe(0);
-            const weekdayCells = monthViewElement.querySelectorAll(
-                '.ngx-dt-weekday'
-            );
+            const weekdayCells = monthViewElement.querySelectorAll('.ngx-dt-weekday');
             expect(weekdayCells[0].getAttribute('aria-label')).toBe('Sunday');
         });
 
         it('should set Monday as first day of week if firstDayOfWeek set to 1', () => {
             testComponent.firstDayOfWeek.set(1);
             fixture.detectChanges();
-            const weekdayCells = monthViewElement.querySelectorAll(
-                '.ngx-dt-weekday'
-            );
+            const weekdayCells = monthViewElement.querySelectorAll('.ngx-dt-weekday');
             expect(weekdayCells[0].getAttribute('aria-label')).toBe('Monday');
         });
 
         it('should set Saturday as first day of week if firstDayOfWeek set to 6', () => {
             testComponent.firstDayOfWeek.set(6);
             fixture.detectChanges();
-            const weekdayCells = monthViewElement.querySelectorAll(
-                '.ngx-dt-weekday'
-            );
+            const weekdayCells = monthViewElement.querySelectorAll('.ngx-dt-weekday');
             expect(weekdayCells[0].getAttribute('aria-label')).toBe('Saturday');
         });
 
         it('should decrement date on left arrow press', () => {
-            const calendarBodyEl = monthViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = monthViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowLeft');
             fixture.detectChanges();
             expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 4));
@@ -117,9 +103,7 @@ describe('NgxMonthView', () => {
         });
 
         it('should increment date on right arrow press', () => {
-            const calendarBodyEl = monthViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = monthViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowRight');
             fixture.detectChanges();
 
@@ -133,16 +117,16 @@ describe('NgxMonthView', () => {
 
         it('should read the key of the event, not its keyCode', () => {
             const calendarBodyEl = monthViewElement.querySelector('.ngx-dt-calendar-body')!;
-            calendarBodyEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+            calendarBodyEl.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+            );
             fixture.detectChanges();
 
             expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 6));
         });
 
         it('should go up a row on up arrow press', () => {
-            const calendarBodyEl = monthViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = monthViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowUp');
             fixture.detectChanges();
 
@@ -158,9 +142,7 @@ describe('NgxMonthView', () => {
         });
 
         it('should go down a row on down arrow press', () => {
-            const calendarBodyEl = monthViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = monthViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowDown');
             fixture.detectChanges();
 
@@ -176,9 +158,7 @@ describe('NgxMonthView', () => {
             testComponent.pickerMoment.set(fields(2018, JAN, 7));
             fixture.detectChanges();
 
-            const calendarBodyEl = monthViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = monthViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'Home');
             fixture.detectChanges();
 
@@ -194,9 +174,7 @@ describe('NgxMonthView', () => {
             testComponent.pickerMoment.set(fields(2018, JAN, 7));
             fixture.detectChanges();
 
-            const calendarBodyEl = monthViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = monthViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'End');
             fixture.detectChanges();
 
@@ -209,9 +187,7 @@ describe('NgxMonthView', () => {
         });
 
         it('should go back one month on page up press', () => {
-            const calendarBodyEl = monthViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = monthViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'PageUp');
             fixture.detectChanges();
 
@@ -224,9 +200,7 @@ describe('NgxMonthView', () => {
         });
 
         it('should go forward one month on page down press', () => {
-            const calendarBodyEl = monthViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = monthViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'PageDown');
             fixture.detectChanges();
 
@@ -239,9 +213,7 @@ describe('NgxMonthView', () => {
         });
 
         it('should select active date on enter', () => {
-            const calendarBodyEl = monthViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = monthViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowLeft');
             fixture.detectChanges();
 
@@ -254,9 +226,7 @@ describe('NgxMonthView', () => {
         });
 
         it('should select active date on space', () => {
-            const calendarBodyEl = monthViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = monthViewElement.querySelector('.ngx-dt-calendar-body');
             const event = dispatchKeyboardEvent(calendarBodyEl, 'keydown', ' ');
             fixture.detectChanges();
 
@@ -281,7 +251,11 @@ describe('NgxMonthView', () => {
         const pressEnterOn = (date: NgxDateTimeFields) => {
             testComponent.pickerMoment.set(date);
             fixture.detectChanges();
-            dispatchKeyboardEvent(fixture.nativeElement.querySelector('.ngx-dt-calendar-body'), 'keydown', 'Enter');
+            dispatchKeyboardEvent(
+                fixture.nativeElement.querySelector('.ngx-dt-calendar-body'),
+                'keydown',
+                'Enter',
+            );
         };
 
         beforeEach(() => {
@@ -312,25 +286,15 @@ describe('NgxMonthView', () => {
             fixture = TestBed.createComponent(MonthViewWithDateFilter);
             fixture.detectChanges();
 
-            const monthViewDebugElement = fixture.debugElement.query(
-                By.directive(NgxMonthView)
-            );
+            const monthViewDebugElement = fixture.debugElement.query(By.directive(NgxMonthView));
             monthViewNativeElement = monthViewDebugElement.nativeElement;
         });
 
         it('should disable filtered dates', () => {
-            const cellOne = monthViewNativeElement.querySelector(
-                '[aria-label="January 1, 2018"]'
-            );
-            const cellTwo = monthViewNativeElement.querySelector(
-                '[aria-label="January 2, 2018"]'
-            );
-            expect(cellOne!.classList).toContain(
-                'ngx-dt-calendar-cell-disabled'
-            );
-            expect(cellTwo!.classList).not.toContain(
-                'ngx-dt-calendar-cell-disabled'
-            );
+            const cellOne = monthViewNativeElement.querySelector('[aria-label="January 1, 2018"]');
+            const cellTwo = monthViewNativeElement.querySelector('[aria-label="January 2, 2018"]');
+            expect(cellOne!.classList).toContain('ngx-dt-calendar-cell-disabled');
+            expect(cellTwo!.classList).not.toContain('ngx-dt-calendar-cell-disabled');
         });
     });
 
@@ -343,9 +307,7 @@ describe('NgxMonthView', () => {
         beforeEach(() => {
             fixture = TestBed.createComponent(StandardMonthView);
 
-            monthViewDebugElement = fixture.debugElement.query(
-                By.directive(NgxMonthView)
-            );
+            monthViewDebugElement = fixture.debugElement.query(By.directive(NgxMonthView));
             adapter = monthViewDebugElement.injector.get(DateTimeAdapter);
             monthViewElement = monthViewDebugElement.nativeElement;
         });
@@ -354,9 +316,7 @@ describe('NgxMonthView', () => {
             adapter.setLocale('nl-NL');
 
             fixture.detectChanges();
-            const weekdayCells = monthViewElement.querySelectorAll(
-                '.ngx-dt-weekday'
-            );
+            const weekdayCells = monthViewElement.querySelectorAll('.ngx-dt-weekday');
             expect(weekdayCells[0].getAttribute('aria-label')).toBe('maandag');
         });
 
@@ -364,23 +324,21 @@ describe('NgxMonthView', () => {
             adapter.setLocale('nl-NL');
 
             fixture.detectChanges();
-            const weekdayCellsNl = monthViewElement.querySelectorAll(
-                '.ngx-dt-weekday'
-            );
+            const weekdayCellsNl = monthViewElement.querySelectorAll('.ngx-dt-weekday');
             expect(weekdayCellsNl[0].getAttribute('aria-label')).toBe('maandag');
 
             adapter.setLocale('en-US');
 
             fixture.detectChanges();
-            const weekdayCellsUs = monthViewElement.querySelectorAll(
-                '.ngx-dt-weekday'
-            );
+            const weekdayCellsUs = monthViewElement.querySelectorAll('.ngx-dt-weekday');
             expect(weekdayCellsUs[0].getAttribute('aria-label')).toBe('Sunday');
         });
 
         it('should write the days in the digits of the locale', () => {
-            const dayNames = () => [...monthViewElement.querySelectorAll('.ngx-dt-calendar-cell-content')]
-                .map(cell => cell.textContent!.trim());
+            const dayNames = () =>
+                [...monthViewElement.querySelectorAll('.ngx-dt-calendar-cell-content')].map(cell =>
+                    cell.textContent!.trim(),
+                );
 
             adapter.setLocale('ar-EG');
             fixture.detectChanges();
@@ -396,8 +354,10 @@ describe('NgxMonthView', () => {
     describe('month view with the week numbers', () => {
         let fixture: ComponentFixture<MonthViewWithWeekNumbers>;
 
-        const weekNumbers = () => [...fixture.nativeElement.querySelectorAll('.week-number li')]
-            .map((item: HTMLElement) => item.textContent.trim());
+        const weekNumbers = () =>
+            [...fixture.nativeElement.querySelectorAll('.week-number li')].map(
+                (item: HTMLElement) => item.textContent.trim(),
+            );
 
         beforeEach(() => {
             fixture = TestBed.createComponent(MonthViewWithWeekNumbers);
@@ -449,11 +409,12 @@ describe('NgxMonthView', () => {
 @Component({
     template: `
         <ngx-date-time-month-view
-                [(selected)]="selected"
-                [firstDayOfWeek]="firstDayOfWeek()"
-                [(pickerMoment)]="pickerMoment" />
+            [(selected)]="selected"
+            [firstDayOfWeek]="firstDayOfWeek()"
+            [(pickerMoment)]="pickerMoment"
+        />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class StandardMonthView {
     readonly selected = signal(fields(2018, JAN, 10));
@@ -463,11 +424,9 @@ class StandardMonthView {
 
 @Component({
     template: `
-        <ngx-date-time-month-view
-                [(pickerMoment)]="pickerMoment"
-                [dateFilter]="dateFilter" />
+        <ngx-date-time-month-view [(pickerMoment)]="pickerMoment" [dateFilter]="dateFilter" />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class MonthViewWithDateFilter {
     readonly pickerMoment = signal(fields(2018, JAN, 1));
@@ -479,12 +438,13 @@ class MonthViewWithDateFilter {
 @Component({
     template: `
         <ngx-date-time-month-view
-                [pickerMoment]="pickerMoment()"
-                [minDate]="minDate"
-                [maxDate]="maxDate"
-                (selectedChange)="selectedChange($event)" />
+            [pickerMoment]="pickerMoment()"
+            [minDate]="minDate"
+            [maxDate]="maxDate"
+            (selectedChange)="selectedChange($event)"
+        />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class MonthViewWithMinMax {
     readonly pickerMoment = signal(fields(2018, JAN, 15));
@@ -497,7 +457,7 @@ class MonthViewWithMinMax {
     template: `
         <ngx-date-time-month-view [showCalendarWeeks]="true" [pickerMoment]="pickerMoment()" />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class MonthViewWithWeekNumbers {
     readonly pickerMoment = signal(fields(2026, JAN, 15));
@@ -509,7 +469,7 @@ class MonthViewWithWeekNumbers {
             <ngx-date-time-month-view [(pickerMoment)]="pickerMoment" />
         </div>
     `,
-    imports: [NGX_DATE_TIME_IMPORTS, Dir]
+    imports: [NGX_DATE_TIME_IMPORTS, Dir],
 })
 class RightToLeftMonthView {
     readonly pickerMoment = signal(fields(2018, JAN, 5));

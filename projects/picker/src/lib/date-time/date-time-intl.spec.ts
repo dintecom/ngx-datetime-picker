@@ -3,7 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { NGX_DATE_TIME_DEFAULT_LABELS, NgxDateTimeIntl } from './date-time-intl';
 
 class FrenchIntl extends NgxDateTimeIntl {
-    override readonly labels = signal({ ...NGX_DATE_TIME_DEFAULT_LABELS, cancelBtnLabel: 'Annuler' });
+    override readonly labels = signal({
+        ...NGX_DATE_TIME_DEFAULT_LABELS,
+        cancelBtnLabel: 'Annuler',
+    });
 }
 
 describe('NgxDateTimeIntl', () => {
@@ -13,7 +16,7 @@ describe('NgxDateTimeIntl', () => {
 
     it('should take the labels of a subclass', () => {
         TestBed.configureTestingModule({
-            providers: [{ provide: NgxDateTimeIntl, useClass: FrenchIntl }]
+            providers: [{ provide: NgxDateTimeIntl, useClass: FrenchIntl }],
         });
         const labels = TestBed.inject(NgxDateTimeIntl).labels();
 

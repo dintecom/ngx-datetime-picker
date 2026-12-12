@@ -8,10 +8,7 @@
         [attr.aria-label]="prevButtonLabel()"
         (click)="previousClicked()"
     >
-        <span
-            class="ngx-dt-control-content ngx-dt-control-button-content"
-            tabindex="-1"
-        >
+        <span class="ngx-dt-control-content ngx-dt-control-button-content" tabindex="-1">
             <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="20 0 250.738 250.738"
@@ -38,17 +35,12 @@
             [disabled]="disabled()"
             (click)="toggleViews()"
         >
-            <span
-                class="ngx-dt-control-content ngx-dt-control-button-content"
-                tabindex="-1"
-            >
+            <span class="ngx-dt-control-content ngx-dt-control-button-content" tabindex="-1">
                 {{ periodButtonText() }}
 
                 <span
                     class="ngx-dt-control-button-arrow"
-                    [style.transform]="
-                        'rotate(' + (isMonthView() ? 0 : 180) + 'deg)'
-                    "
+                    [style.transform]="'rotate(' + (isMonthView() ? 0 : 180) + 'deg)'"
                 >
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
@@ -77,14 +69,8 @@
         [attr.aria-label]="nextButtonLabel()"
         (click)="nextClicked()"
     >
-        <span
-            class="ngx-dt-control-content ngx-dt-control-button-content"
-            tabindex="-1"
-        >
-            <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="-20 0 250.738 250.738"
-            >
+        <span class="ngx-dt-control-content ngx-dt-control-button-content" tabindex="-1">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 0 250.738 250.738">
                 <path
                     style="fill-rule: evenodd; clip-rule: evenodd"
                     d="M191.75,111.689L84.766,5.291c-7.1-7.055-18.613-7.055-25.713,0
@@ -113,7 +99,8 @@
                 [disabled]="disabled()"
                 [labelId]="periodLabelId"
                 (pickerMomentChange)="handlePickerMomentChange($event)"
-                (selectedChange)="dateSelected($event)" />
+                (selectedChange)="dateSelected($event)"
+            />
         }
         @case (NgxCalendarView.YEAR) {
             <ngx-date-time-year-view
@@ -129,7 +116,8 @@
                 [labelId]="periodLabelId"
                 (pickerMomentChange)="handlePickerMomentChange($event)"
                 (monthSelected)="monthSelected.emit($event)"
-                (selectedChange)="goToDateInView($event, NgxCalendarView.MONTH)" />
+                (selectedChange)="goToDateInView($event, NgxCalendarView.MONTH)"
+            />
         }
         @case (NgxCalendarView.MULTI_YEAR) {
             <ngx-date-time-multi-year-view
@@ -146,7 +134,8 @@
                 [labelId]="periodLabelId"
                 (pickerMomentChange)="handlePickerMomentChange($event)"
                 (yearSelected)="yearSelected.emit($event)"
-                (selectedChange)="goToDateInView($event, NgxCalendarView.YEAR)" />
+                (selectedChange)="goToDateInView($event, NgxCalendarView.YEAR)"
+            />
         }
     }
 </div>

@@ -1,21 +1,23 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { NgxDateTimeIntl } from './date-time-intl';
-import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
-import { DEC, JAN, JUL, JUN, NGX_DATE_TIME_IMPORTS, fields } from '../../test-helpers';
-import { NgxDateTimeFields } from '../utils/date-fields';
-import {
-    Component,
-    DebugElement,
-    signal
-} from '@angular/core';
-import { By } from '@angular/platform-browser';
 import { Dir } from '@angular/cdk/bidi';
+import { Component, DebugElement, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import {
-    NgxMultiYearView,
-} from './multi-year-view';
-import { dispatchMouseEvent, dispatchKeyboardEvent } from '../../test-helpers';
-import { provideNgxDateTime } from './options';
+    DEC,
+    JAN,
+    JUL,
+    JUN,
+    NGX_DATE_TIME_IMPORTS,
+    dispatchKeyboardEvent,
+    dispatchMouseEvent,
+    fields,
+} from '../../test-helpers';
+import { NgxDateTimeFields } from '../utils/date-fields';
 import { DateTimeAdapter } from './adapters/date-time-adapter';
+import { provideNgxNativeDateAdapter } from './adapters/native-date/provide-native-date-adapter';
+import { NgxDateTimeIntl } from './date-time-intl';
+import { NgxMultiYearView } from './multi-year-view';
+import { provideNgxDateTime } from './options';
 
 const YEAR_ROWS = 7;
 const YEARS_PER_ROW = 3;
@@ -23,11 +25,15 @@ const YEARS_PER_ROW = 3;
 describe('NgxMultiYearView', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
-    imports: [StandardMultiYearView,
-        MultiYearViewWithDateFilter,
-        MultiYearViewWithMinDate],
-    providers: [provideNgxNativeDateAdapter(), NgxDateTimeIntl, provideNgxDateTime({ multiYear: { yearRows: YEAR_ROWS, yearsPerRow: YEARS_PER_ROW } }),]
-}).compileComponents();
+            imports: [StandardMultiYearView, MultiYearViewWithDateFilter, MultiYearViewWithMinDate],
+            providers: [
+                provideNgxNativeDateAdapter(),
+                NgxDateTimeIntl,
+                provideNgxDateTime({
+                    multiYear: { yearRows: YEAR_ROWS, yearsPerRow: YEARS_PER_ROW },
+                }),
+            ],
+        }).compileComponents();
     });
 
     describe('standard multi-years view', () => {
@@ -41,9 +47,7 @@ describe('NgxMultiYearView', () => {
             fixture = TestBed.createComponent(StandardMultiYearView);
             fixture.detectChanges();
 
-            multiYearViewDebugElement = fixture.debugElement.query(
-                By.directive(NgxMultiYearView)
-            );
+            multiYearViewDebugElement = fixture.debugElement.query(By.directive(NgxMultiYearView));
             multiYearViewElement = multiYearViewDebugElement.nativeElement;
             testComponent = fixture.componentInstance;
             multiYearViewInstance = multiYearViewDebugElement.componentInstance;
@@ -53,20 +57,26 @@ describe('NgxMultiYearView', () => {
             TestBed.inject(DateTimeAdapter).setLocale('ar-EG');
             fixture.detectChanges();
 
-            expect(multiYearViewElement.querySelector('.ngx-dt-calendar-cell-selected')!.textContent!.trim()).toBe('٢٠٢٠');
-            expect(multiYearViewElement.querySelector('.ngx-dt-calendar-header th')!.textContent!.trim()).toBe('٢٠١٦ - ٢٠٣٦');
+            expect(
+                multiYearViewElement
+                    .querySelector('.ngx-dt-calendar-cell-selected')!
+                    .textContent!.trim(),
+            ).toBe('٢٠٢٠');
+            expect(
+                multiYearViewElement
+                    .querySelector('.ngx-dt-calendar-header th')!
+                    .textContent!.trim(),
+            ).toBe('٢٠١٦ - ٢٠٣٦');
         });
 
         it('should have correct number of years', () => {
-            const cellEls = multiYearViewElement.querySelectorAll(
-                '.ngx-dt-calendar-cell'
-            );
+            const cellEls = multiYearViewElement.querySelectorAll('.ngx-dt-calendar-cell');
             expect(cellEls.length).toBe(YEARS_PER_ROW * YEAR_ROWS);
         });
 
         it('should shows selected year if in same range', () => {
             const selectedElContent = multiYearViewElement.querySelector(
-                '.ngx-dt-calendar-cell-selected.ngx-dt-calendar-cell-content'
+                '.ngx-dt-calendar-cell-selected.ngx-dt-calendar-cell-content',
             );
             expect(selectedElContent!.innerHTML.trim()).toBe('2020');
         });
@@ -76,181 +86,145 @@ describe('NgxMultiYearView', () => {
             fixture.detectChanges();
 
             const selectedElContent = multiYearViewElement.querySelector(
-                '.ngx-calendar-body-selected.ngx-dt-calendar-cell-content'
+                '.ngx-calendar-body-selected.ngx-dt-calendar-cell-content',
             );
             expect(selectedElContent).toBeNull();
         });
 
         it('should fire change event on cell clicked', () => {
-            const cellDecember = multiYearViewElement.querySelector(
-                '[aria-label="2030"]'
-            );
+            const cellDecember = multiYearViewElement.querySelector('[aria-label="2030"]');
             dispatchMouseEvent(cellDecember, 'click');
             fixture.detectChanges();
 
             const selectedElContent = multiYearViewElement.querySelector(
-                '.ngx-dt-calendar-cell-active .ngx-dt-calendar-cell-content'
+                '.ngx-dt-calendar-cell-active .ngx-dt-calendar-cell-content',
             );
             expect(selectedElContent!.innerHTML.trim()).toBe('2030');
         });
 
         it('should mark active date', () => {
-            const cell2017 = multiYearViewElement.querySelector(
-                '[aria-label="2018"]'
-            );
+            const cell2017 = multiYearViewElement.querySelector('[aria-label="2018"]');
             expect((cell2017 as HTMLElement).textContent.trim()).toBe('2018');
             expect(cell2017!.classList).toContain('ngx-dt-calendar-cell-active');
         });
 
         it('should decrement year on left arrow press', () => {
-            const calendarBodyEl = multiYearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = multiYearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowLeft');
             fixture.detectChanges();
 
-            expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2017, JAN, 5)
-            );
+            expect(multiYearViewInstance.pickerMoment()).toEqual(fields(2017, JAN, 5));
 
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowLeft');
             fixture.detectChanges();
 
-            expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2016, JAN, 5)
-            );
+            expect(multiYearViewInstance.pickerMoment()).toEqual(fields(2016, JAN, 5));
         });
 
         it('should increment year on right arrow press', () => {
-            const calendarBodyEl = multiYearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = multiYearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowRight');
             fixture.detectChanges();
 
-            expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2019, JAN, 5)
-            );
+            expect(multiYearViewInstance.pickerMoment()).toEqual(fields(2019, JAN, 5));
 
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowRight');
             fixture.detectChanges();
 
-            expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2020, JAN, 5)
-            );
+            expect(multiYearViewInstance.pickerMoment()).toEqual(fields(2020, JAN, 5));
         });
 
         it('should go up a row on up arrow press', () => {
-            const calendarBodyEl = multiYearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = multiYearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowUp');
             fixture.detectChanges();
 
             expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2018 - YEARS_PER_ROW, JAN, 5)
+                fields(2018 - YEARS_PER_ROW, JAN, 5),
             );
 
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowUp');
             fixture.detectChanges();
 
             expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2018 - YEARS_PER_ROW * 2, JAN, 5)
+                fields(2018 - YEARS_PER_ROW * 2, JAN, 5),
             );
         });
 
         it('should go down a row on down arrow press', () => {
-            const calendarBodyEl = multiYearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = multiYearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowDown');
             fixture.detectChanges();
 
             expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2018 + YEARS_PER_ROW, JAN, 5)
+                fields(2018 + YEARS_PER_ROW, JAN, 5),
             );
 
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'ArrowDown');
             fixture.detectChanges();
 
             expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2018 + YEARS_PER_ROW * 2, JAN, 5)
+                fields(2018 + YEARS_PER_ROW * 2, JAN, 5),
             );
         });
 
         it('should go to first year in current range on home press', () => {
-            const calendarBodyEl = multiYearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = multiYearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'Home');
             fixture.detectChanges();
 
-            expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2016, JAN, 5)
-            );
+            expect(multiYearViewInstance.pickerMoment()).toEqual(fields(2016, JAN, 5));
 
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'Home');
             fixture.detectChanges();
 
-            expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2016, JAN, 5)
-            );
+            expect(multiYearViewInstance.pickerMoment()).toEqual(fields(2016, JAN, 5));
         });
 
         it('should go to last year in current range on end press', () => {
-            const calendarBodyEl = multiYearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = multiYearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'End');
             fixture.detectChanges();
 
-            expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2036, JAN, 5)
-            );
+            expect(multiYearViewInstance.pickerMoment()).toEqual(fields(2036, JAN, 5));
 
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'End');
             fixture.detectChanges();
 
-            expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2036, JAN, 5)
-            );
+            expect(multiYearViewInstance.pickerMoment()).toEqual(fields(2036, JAN, 5));
         });
 
         it('should go to same index in previous year range page up press', () => {
-            const calendarBodyEl = multiYearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = multiYearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'PageUp');
             fixture.detectChanges();
 
             expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2018 - YEARS_PER_ROW * YEAR_ROWS, JAN, 5)
+                fields(2018 - YEARS_PER_ROW * YEAR_ROWS, JAN, 5),
             );
 
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'PageUp');
             fixture.detectChanges();
 
             expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2018 - YEARS_PER_ROW * YEAR_ROWS * 2, JAN, 5)
+                fields(2018 - YEARS_PER_ROW * YEAR_ROWS * 2, JAN, 5),
             );
         });
 
         it('should go to same index in next year range on page down press', () => {
-            const calendarBodyEl = multiYearViewElement.querySelector(
-                '.ngx-dt-calendar-body'
-            );
+            const calendarBodyEl = multiYearViewElement.querySelector('.ngx-dt-calendar-body');
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'PageDown');
             fixture.detectChanges();
 
             expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2018 + YEARS_PER_ROW * YEAR_ROWS, JAN, 5)
+                fields(2018 + YEARS_PER_ROW * YEAR_ROWS, JAN, 5),
             );
 
             dispatchKeyboardEvent(calendarBodyEl, 'keydown', 'PageDown');
             fixture.detectChanges();
 
             expect(multiYearViewInstance.pickerMoment()).toEqual(
-                fields(2018 + YEARS_PER_ROW * YEAR_ROWS * 2, JAN, 5)
+                fields(2018 + YEARS_PER_ROW * YEAR_ROWS * 2, JAN, 5),
             );
         });
     });
@@ -260,30 +234,20 @@ describe('NgxMultiYearView', () => {
         let multiYearViewElement: Element;
 
         beforeEach(() => {
-            fixture = TestBed.createComponent(
-                MultiYearViewWithDateFilter
-            );
+            fixture = TestBed.createComponent(MultiYearViewWithDateFilter);
             fixture.detectChanges();
 
             const multiYearViewDebugElement = fixture.debugElement.query(
-                By.directive(NgxMultiYearView)
+                By.directive(NgxMultiYearView),
             );
             multiYearViewElement = multiYearViewDebugElement.nativeElement;
         });
 
         it('should disable filtered years', () => {
-            const cell2018 = multiYearViewElement.querySelector(
-                '[aria-label="2018"]'
-            );
-            const cell2019 = multiYearViewElement.querySelector(
-                '[aria-label="2019"]'
-            );
-            expect(cell2019!.classList).not.toContain(
-                'ngx-dt-calendar-cell-disabled'
-            );
-            expect(cell2018!.classList).toContain(
-                'ngx-dt-calendar-cell-disabled'
-            );
+            const cell2018 = multiYearViewElement.querySelector('[aria-label="2018"]');
+            const cell2019 = multiYearViewElement.querySelector('[aria-label="2019"]');
+            expect(cell2019!.classList).not.toContain('ngx-dt-calendar-cell-disabled');
+            expect(cell2018!.classList).toContain('ngx-dt-calendar-cell-disabled');
         });
     });
 
@@ -292,15 +256,19 @@ describe('NgxMultiYearView', () => {
         let testComponent: MultiYearViewWithMinDate;
         let multiYearViewElement: HTMLElement;
 
-        const cell = (year: number) => multiYearViewElement.querySelector(`[aria-label="${year}"]`)!;
-        const isDisabled = (year: number) => cell(year).classList.contains('ngx-dt-calendar-cell-disabled');
+        const cell = (year: number) =>
+            multiYearViewElement.querySelector(`[aria-label="${year}"]`)!;
+        const isDisabled = (year: number) =>
+            cell(year).classList.contains('ngx-dt-calendar-cell-disabled');
 
         beforeEach(() => {
             fixture = TestBed.createComponent(MultiYearViewWithMinDate);
             fixture.detectChanges();
 
             testComponent = fixture.componentInstance;
-            multiYearViewElement = fixture.debugElement.query(By.directive(NgxMultiYearView)).nativeElement;
+            multiYearViewElement = fixture.debugElement.query(
+                By.directive(NgxMultiYearView),
+            ).nativeElement;
         });
 
         it('should enable the year of the min date when one of its days is selectable', () => {
@@ -423,11 +391,12 @@ describe('NgxMultiYearView', () => {
 @Component({
     template: `
         <ngx-date-time-multi-year-view
-                [selected]="selected()"
-                [(pickerMoment)]="pickerMoment"
-                (selectedChange)="handleChange($event)" />
+            [selected]="selected()"
+            [(pickerMoment)]="pickerMoment"
+            (selectedChange)="handleChange($event)"
+        />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class StandardMultiYearView {
     readonly selected = signal(fields(2020, JAN, 10));
@@ -440,11 +409,9 @@ class StandardMultiYearView {
 
 @Component({
     template: `
-        <ngx-date-time-multi-year-view
-                [(pickerMoment)]="pickerMoment"
-                [dateFilter]="dateFilter" />
+        <ngx-date-time-multi-year-view [(pickerMoment)]="pickerMoment" [dateFilter]="dateFilter" />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class MultiYearViewWithDateFilter {
     readonly pickerMoment = signal(fields(2018, JAN, 1));
@@ -456,16 +423,17 @@ class MultiYearViewWithDateFilter {
 @Component({
     template: `
         <ngx-date-time-multi-year-view
-                [pickerMoment]="pickerMoment()"
-                [minDate]="minDate()"
-                [maxDate]="maxDate()"
-                [yearOnly]="yearOnly()"
-                [multiYearOnly]="multiYearOnly()"
-                [dateFilter]="dateFilter()"
-                (yearSelected)="yearSelected($event)"
-                (selectedChange)="selectedChange($event)" />
+            [pickerMoment]="pickerMoment()"
+            [minDate]="minDate()"
+            [maxDate]="maxDate()"
+            [yearOnly]="yearOnly()"
+            [multiYearOnly]="multiYearOnly()"
+            [dateFilter]="dateFilter()"
+            (yearSelected)="yearSelected($event)"
+            (selectedChange)="selectedChange($event)"
+        />
     `,
-    imports: [NGX_DATE_TIME_IMPORTS]
+    imports: [NGX_DATE_TIME_IMPORTS],
 })
 class MultiYearViewWithMinDate {
     readonly pickerMoment = signal(fields(2018, JUN, 20));
@@ -484,7 +452,7 @@ class MultiYearViewWithMinDate {
             <ngx-date-time-multi-year-view [(pickerMoment)]="pickerMoment" />
         </div>
     `,
-    imports: [NGX_DATE_TIME_IMPORTS, Dir]
+    imports: [NGX_DATE_TIME_IMPORTS, Dir],
 })
 class RightToLeftMultiYearView {
     readonly pickerMoment = signal(fields(2018, JAN, 5));
