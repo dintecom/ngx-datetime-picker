@@ -10,7 +10,9 @@ All notable changes to this project will be documented in this file. See [commit
 
 ### Features
 
+* a range on two form controls and the longest range ([8a2b738](https://github.com/dintecom/ngx-datetime-picker/commit/8a2b738f42e66607963e51ab432982fc440ff29c))
 * calendars of Intl and of the application ([cd75154](https://github.com/dintecom/ngx-datetime-picker/commit/cd75154ce86a06e4ed4875e739c91d82a6ff3d3d))
+* design tokens for theming, the components bring their styles ([142b3e2](https://github.com/dintecom/ngx-datetime-picker/commit/142b3e229518a938e12dad90fbf6271bc6af1f95))
 * Ngx prefix, adapters on the date and time on the clock, ng update to 22.4 ([a49506a](https://github.com/dintecom/ngx-datetime-picker/commit/a49506a7d585e667b5d9ef3fcd478f6907724970))
 
 ### Bug Fixes
