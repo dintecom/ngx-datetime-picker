@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [22.4.0](https://github.com/dintecom/ngx-datetime-picker/compare/v22.3.3...v22.4.0) (2026-12-12)
+
+### ⚠ BREAKING CHANGES
+
+* Ngx prefix, adapters on the date and time on the clock, ng update to 22.4
+
+### Features
+
+* calendars of Intl and of the application ([cd75154](https://github.com/dintecom/ngx-datetime-picker/commit/cd75154ce86a06e4ed4875e739c91d82a6ff3d3d))
+* Ngx prefix, adapters on the date and time on the clock, ng update to 22.4 ([a49506a](https://github.com/dintecom/ngx-datetime-picker/commit/a49506a7d585e667b5d9ef3fcd478f6907724970))
+
+### Bug Fixes
+
+* a disabled trigger does not open the picker ([e3fb885](https://github.com/dintecom/ngx-datetime-picker/commit/e3fb885b631833f40957066abff2dea7d937095c))
+* disabled pickers, the timestamp 0, ranges, the timer over DST and the digits of the locale ([d41a336](https://github.com/dintecom/ngx-datetime-picker/commit/d41a33656e73779e06ea8ef1082023ecf4df375a))
+* labels centered in any font, the dialog as large as the popup, one range of two inputs ([482e060](https://github.com/dintecom/ngx-datetime-picker/commit/482e0600d6ecd95c62c6ef79b22ace013af0724f))
+* the calendar enables a month and a year by the date they select ([1042349](https://github.com/dintecom/ngx-datetime-picker/commit/10423491921d4772bc969adeb0f8ed32adbc0767))
+* the clock, the week numbers and AM/PM follow the locale ([c5eabb2](https://github.com/dintecom/ngx-datetime-picker/commit/c5eabb29d1948a4f122ad0faea848265abf99612))
+* the timer box ignores letters and keeps the PM of a typed hour ([8ffb74e](https://github.com/dintecom/ngx-datetime-picker/commit/8ffb74e1f1b57373ac8a79a2c32cb2a09ce837ca))
+* valueChanges emits once per typed text, an ISO date is the local midnight ([eb5a605](https://github.com/dintecom/ngx-datetime-picker/commit/eb5a6058ebd84127b5b615b5822bdfadaffb80c6))
 
 ## [22.3.3](https://github.com/dintecom/ngx-datetime-picker/compare/v22.3.2...v22.3.3) (2026-12-03)
 
