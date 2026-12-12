@@ -196,8 +196,9 @@ describe('IntlCalendar', () => {
 
         it('should be the Gregorian calendar for an id that Intl has not, with one warning', () => {
             const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-            // Not an id of a calendar for Intl.DateTimeFormat, which throws a RangeError, and an unknown one
-            for (const id of ['gregorian', 'foo']) {
+            // Not an id of a calendar for Intl.DateTimeFormat, which throws a RangeError, and an unknown one.
+            // The test files share the page, the warning is once per id in it: ids no other test takes
+            for (const id of ['ethiopian', 'foo']) {
                 const calendar = calendarOf(id);
                 expect(calendar.id).toBe('gregory');
                 expect(calendar.toCalendarDate(createFields(2026, 2, 21))).toEqual({
@@ -208,7 +209,7 @@ describe('IntlCalendar', () => {
                 expect(calendarOf(id).id).toBe('gregory');
             }
             expect(warn).toHaveBeenCalledTimes(2);
-            expect(warn).toHaveBeenCalledWith(expect.stringContaining('no calendar "gregorian"'));
+            expect(warn).toHaveBeenCalledWith(expect.stringContaining('no calendar "ethiopian"'));
             expect(warn).toHaveBeenCalledWith(expect.stringContaining('no calendar "foo"'));
         });
     });
