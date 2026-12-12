@@ -114,6 +114,11 @@
                 "glob": "{migration,package}.json",
                 "input": "projects/picker/schematics",
                 "output": "schematics"
+              },
+              {
+                "glob": "_{index,tokens}.scss",
+                "input": "projects/picker/src/sass",
+                "output": "sass"
               }
             ]
           },

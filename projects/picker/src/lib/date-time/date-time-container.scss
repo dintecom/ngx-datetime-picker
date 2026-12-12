@@ -1,0 +1,181 @@
+// The content of a picker and its frames: the popup, the dialog and the inline picker
+@use '../../sass/tokens';
+
+// The pane of the dialog mode: a CDK dialog, its container has no look of its own
+.ngx-dt-dialog {
+    max-width: 85vw;
+
+    .cdk-dialog-container {
+        outline: none;
+    }
+}
+
+.ngx-dt-container,
+.ngx-dt-container * {
+    box-sizing: border-box;
+}
+
+.ngx-dt-container {
+    display: block;
+    background: tokens.get(container-background);
+    color: tokens.get(container-text-color);
+    font-family: tokens.get(text-font);
+    font-size: tokens.get(container-text-size);
+    pointer-events: auto;
+}
+
+.ngx-dt-container-row {
+    border-bottom: 1px solid tokens.get(divider-color);
+
+    &:last-child {
+        border-bottom: none;
+    }
+}
+
+.ngx-dt-popup-container,
+.ngx-dt-inline-container {
+    position: relative;
+    width: 18.5em;
+    overflow: hidden;
+    border-radius: tokens.get(container-shape);
+    box-shadow: tokens.get(container-elevation-shadow);
+
+    .ngx-dt-calendar {
+        height: 20.25em;
+    }
+}
+
+// The dialog: as large as the popup. What does not fit in the height of the screen scrolls inside it,
+// the Cancel and Set buttons stay at its bottom
+.ngx-dt-dialog-container {
+    // The width of the calendar and the timer: the token, or the one of the popup
+    --_ngx-dt-dialog-width: #{tokens.get(dialog-width)};
+    display: flex;
+    flex-direction: column;
+    max-height: 95dvh;
+    overflow: hidden;
+    border-radius: tokens.get(dialog-container-shape);
+    box-shadow: tokens.get(dialog-container-elevation-shadow);
+
+    .ngx-dt-container-inner {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+
+    // The rows keep their height, they scroll above the buttons
+    .ngx-dt-container-content {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+
+        > * {
+            flex: none;
+        }
+    }
+
+    .ngx-dt-calendar,
+    .ngx-dt-timer,
+    .ngx-dt-container-info {
+        width: var(--_ngx-dt-dialog-width);
+    }
+
+    // The height follows the width, so that the days are round as in the popup:
+    // the six rows of the month view are as high as the seven columns are wide.
+    // 1em is the padding at the sides of the view, 5.25em the controls and the weekdays above the rows.
+    .ngx-dt-calendar {
+        height: calc((var(--_ngx-dt-dialog-width) - 1em) * 6 / 7 + 5.25em);
+    }
+
+    // At the bottom of the dialog, under the rows that scroll
+    .ngx-dt-container-buttons {
+        flex: none;
+        margin-top: auto;
+    }
+}
+
+// A phone, the Handset breakpoints of the CDK: the dialog takes the whole screen,
+// the calendar and the timer are in the middle of it
+@media (max-width: 599.98px) and (orientation: portrait),
+    (max-width: 959.98px) and (orientation: landscape) {
+    // The CDK sets the max sizes of the dialog config of the project inline on the pane: only !important beats them
+    .ngx-dt-dialog {
+        width: 100vw;
+        height: 100dvh;
+        max-width: none !important;
+        max-height: none !important;
+    }
+
+    .ngx-dt-dialog-container {
+        --_ngx-dt-dialog-width: #{tokens.get(dialog-width, min(100vw, 25em))};
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        border-radius: 0;
+
+        .ngx-dt-container-content {
+            align-items: center;
+        }
+    }
+}
+
+// The rows above them end with no line of their own: the last one of the content is its last child
+.ngx-dt-container-buttons {
+    display: flex;
+    width: 100%;
+    height: 2em;
+    border-top: 1px solid tokens.get(divider-color);
+    color: tokens.get(action-button-text-color);
+}
+
+.ngx-dt-container-control-button {
+    width: 50%;
+    height: 100%;
+
+    .ngx-dt-control-button-content {
+        width: 100%;
+        height: 100%;
+    }
+
+    &:not(:disabled):hover > .ngx-dt-control-button-content {
+        background-color: tokens.get(action-button-hover-state-background-color);
+    }
+}
+
+.ngx-dt-container-info {
+    padding: 0 0.5em;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.ngx-dt-container-range {
+    &:last-child {
+        border-top: 1px solid tokens.get(divider-color);
+    }
+}
+
+.ngx-dt-container-range-content {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5em 0;
+    font-size: 0.8em;
+}
+
+.ngx-dt-container-info-active {
+    color: tokens.get(range-info-active-text-color);
+}
+
+// Its controls are disabled themselves: they take no clicks and have the cursor of the page
+.ngx-dt-container-disabled {
+    opacity: 0.35;
+}
+
+// With reduced motion the picker opens and closes at once
+@media (prefers-reduced-motion: reduce) {
+    .ngx-dt-container {
+        --ngx-dt-enter-animation-duration: 0;
+        --ngx-dt-leave-animation-duration: 0;
+    }
+}

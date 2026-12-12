@@ -1,0 +1,39 @@
+// The theming of the picker: @use '@dintecom/ngx-datetime-picker/theming' as ngx-dt;
+@use 'tokens';
+
+/// Sets tokens of the picker on the element of the rule, for the pickers inside it:
+/// `html { @include ngx-dt.overrides((primary: #00796b)); }`. The keys are the names of the tokens
+/// without `--ngx-dt-`, an unknown one is an error.
+@mixin overrides($tokens) {
+    @each $name, $value in $tokens {
+        @if not tokens.has($name) {
+            @error 'Unknown token #{$name} of the picker. The tokens: #{tokens.names()}';
+        }
+        --ngx-dt-#{$name}: #{$value};
+    }
+}
+
+/// A dark theme: `@include ngx-dt.overrides(ngx-dt.$dark-tokens)`
+$dark-tokens: (
+    primary: #9fa8da,
+    on-primary: rgba(0, 0, 0, 0.87),
+    surface: #424242,
+    on-surface: #fff,
+    tooltip-background-color: rgba(97, 97, 97, 0.92),
+);
+
+/// The system tokens of an Angular Material 3 theme: the picker takes the colors, the corners and the font
+/// of mat.theme. `html { @include ngx-dt.overrides(ngx-dt.$material-tokens); }`
+$material-tokens: (
+    primary: var(--mat-sys-primary),
+    on-primary: var(--mat-sys-on-primary),
+    surface: var(--mat-sys-surface-container-high),
+    on-surface: var(--mat-sys-on-surface),
+    on-surface-variant: var(--mat-sys-on-surface-variant),
+    outline: var(--mat-sys-outline),
+    outline-variant: var(--mat-sys-outline-variant),
+    control-shape: var(--mat-sys-corner-extra-small),
+    surface-shape: var(--mat-sys-corner-large),
+    tooltip-shape: var(--mat-sys-corner-extra-small),
+    text-font: var(--mat-sys-body-medium-font),
+);

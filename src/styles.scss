@@ -1,4 +1,5 @@
-@use '../projects/picker/src/sass/picker.scss';
+// The themes of the Theming tab: the overlays of the pickers take them from their panelClass
+@use 'app/demos/theming';
 
 html,
 body {
@@ -246,46 +247,4 @@ textarea {
     code.hljs + code.hljs {
         margin-top: 1.5em;
     }
-}
-
-// The styled dialog of the Picker Modes tab: the backdrop and the pane of a picker are not in the view of a component
-.custom-backdrop {
-    background-color: rgba(103, 58, 183, 0.5);
-    backdrop-filter: blur(4px);
-}
-
-.custom-panel .ngx-dt-container {
-    border-radius: 12px;
-    border: 2px solid #9575cd;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-}
-
-// The parts of the picker that have their own colors
-.custom-panel .ngx-dt-calendar-control,
-.custom-panel .ngx-dt-calendar-cell,
-.custom-panel .ngx-dt-timer-hour12,
-.custom-panel .ngx-dt-container-buttons {
-    color: white;
-}
-
-.custom-panel .ngx-dt-calendar-header {
-    color: rgba(255, 255, 255, 0.7);
-}
-
-.custom-panel .ngx-dt-calendar-cell-selected {
-    background-color: white;
-    color: #764ba2;
-}
-
-.custom-panel
-    .ngx-dt-calendar-cell-disabled
-    > .ngx-dt-calendar-cell-content:not(.ngx-dt-calendar-cell-selected) {
-    color: rgba(255, 255, 255, 0.4);
-}
-
-.custom-panel .ngx-dt-timer-input {
-    color: white;
-    background: transparent;
-    border-color: rgba(255, 255, 255, 0.7);
 }

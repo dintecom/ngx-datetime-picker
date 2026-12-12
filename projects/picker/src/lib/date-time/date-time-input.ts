@@ -436,7 +436,7 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         // A value confirmed in the picker
         this.dtPickerSub = picker.confirmSelectedChange.subscribe(selecteds => {
             // An end of ngxDateTimeRange takes its end of the range, the other input the other one:
-            // the picker drops the other end that the selected one puts out of the range, as Material does
+            // the picker drops the other end that the selected one puts out of the range
             const [from, to] = Array.isArray(selecteds) ? rangeEnds(selecteds) : [null, null];
             const isFrom = this.selectMode() === 'rangeFrom';
             const value = this.isEndOfRange() ? (isFrom ? from : to) : selecteds;

@@ -1,0 +1,85 @@
+// The calendar: its controls above the view
+@use '../../sass/tokens';
+
+.ngx-dt-calendar {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.ngx-dt-calendar-control {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 0.5em;
+}
+
+.ngx-dt-calendar-control-content {
+    flex: 1 1 auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.ngx-dt-calendar .ngx-dt-control-arrow-button {
+    color: tokens.get(calendar-navigation-button-icon-color);
+
+    // Right to left the arrows of the month and the years point outwards
+    &:dir(rtl) svg {
+        transform: scaleX(-1);
+    }
+}
+
+.ngx-dt-control-period-button {
+    color: tokens.get(calendar-period-button-text-color);
+
+    .ngx-dt-control-button-content {
+        height: 1.5em;
+        padding: 0 0.5em;
+        border-radius: tokens.get(control-shape);
+    }
+
+    &:not(:disabled):hover > .ngx-dt-control-button-content {
+        background-color: tokens.get(control-hover-state-background-color);
+    }
+
+    .ngx-dt-control-button-arrow {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 1em;
+        height: 1em;
+        margin: 0.1em;
+        transition: transform 200ms ease;
+
+        svg {
+            fill: currentColor;
+        }
+    }
+}
+
+// The period of a calendar with one view: the text of the period button without the button
+.ngx-dt-control-period-text {
+    display: block;
+    align-content: center;
+    height: 1.5em;
+    padding: 0 0.5em;
+    color: tokens.get(calendar-period-button-text-color);
+    white-space: nowrap;
+    text-box: trim-both cap alphabetic;
+    cursor: default;
+}
+
+.ngx-dt-calendar-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    padding: 0 0.5em 0.5em;
+    outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ngx-dt-control-period-button .ngx-dt-control-button-arrow {
+        transition: none;
+    }
+}

@@ -3,7 +3,7 @@ import { NgxDateTimeDuration } from './date-time-duration';
 import type { NgxDateTimeInput } from './date-time-input';
 
 /**
- * The 'from' and the 'to' of one range on two form controls, as `mat-date-range-input` of Material.
+ * The 'from' and the 'to' of one range on two form controls.
  * It goes on an element around a `rangeFrom` and a `rangeTo` input: the control of each one has a date,
  * the end of the range of that input, and the picker of each one shows the whole range.
  *

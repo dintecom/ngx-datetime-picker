@@ -1,0 +1,91 @@
+// The themes of the Theming tab. They are global: the popups and the dialogs of the pickers are overlays,
+// out of the view of the component, and take the tokens from their panelClass
+@use '../../../projects/picker/src/sass' as ngx-dt;
+
+// A color of the brand: the base tokens give the colors of all the parts
+.brand-theme {
+    --ngx-dt-primary: #00796b;
+    --ngx-dt-on-primary: #fff;
+}
+
+// The dark set of the picker
+.dark-theme {
+    @include ngx-dt.overrides(ngx-dt.$dark-tokens);
+}
+
+// The demo has no Angular Material: these are the system variables that mat.theme sets for the azure palette
+.material-theme {
+    --mat-sys-primary: #005cbb;
+    --mat-sys-on-primary: #fff;
+    --mat-sys-surface-container-high: #e9e7eb;
+    --mat-sys-on-surface: #1a1b1f;
+    --mat-sys-on-surface-variant: #44474e;
+    --mat-sys-outline: #74777f;
+    --mat-sys-outline-variant: #c4c6d0;
+    --mat-sys-corner-extra-small: 4px;
+    --mat-sys-corner-large: 16px;
+    --mat-sys-body-medium-font: Roboto, system-ui, sans-serif;
+
+    @include ngx-dt.overrides(ngx-dt.$material-tokens);
+}
+
+// Rounded squares instead of circles, and larger corners
+.square-theme {
+    @include ngx-dt.overrides(
+        (
+            calendar-date-shape: 8px,
+            control-shape: 6px,
+            surface-shape: 12px,
+        )
+    );
+}
+
+// The whole picker smaller: its parts are in em
+.compact-theme {
+    @include ngx-dt.overrides(
+        (
+            container-text-size: 0.85rem,
+        )
+    );
+}
+
+// The tokens of single parts: the range, today, the dates that cannot be selected and their hint
+.parts-theme {
+    @include ngx-dt.overrides(
+        (
+            calendar-date-in-range-state-background-color: #ffe0b2,
+            calendar-date-preview-state-background-color: #fff3e0,
+            calendar-date-preview-state-outline-color: #ef6c00,
+            calendar-date-today-outline-color: #ef6c00,
+            calendar-date-disabled-state-hatch-color: rgba(198, 40, 40, 0.25),
+            calendar-header-text-color: #ef6c00,
+            tooltip-background-color: #bf360c,
+        )
+    );
+}
+
+// The styled dialog: the backdrop and the pane of a picker take the classes of its inputs
+.custom-backdrop {
+    background-color: rgba(103, 58, 183, 0.5);
+    backdrop-filter: blur(4px);
+}
+
+.custom-panel {
+    @include ngx-dt.overrides(
+        (
+            container-background: linear-gradient(135deg, #667eea 0%, #764ba2 100%),
+            dialog-container-shape: 12px,
+            surface: #764ba2,
+            on-surface: white,
+            primary: white,
+            on-primary: #764ba2,
+            calendar-date-selected-state-text-color: #764ba2,
+            calendar-header-text-color: rgba(255, 255, 255, 0.7),
+        )
+    );
+}
+
+// A frame that the tokens do not give: a rule with one class more than the one of the picker
+.custom-panel .ngx-dt-container {
+    border: 2px solid #9575cd;
+}

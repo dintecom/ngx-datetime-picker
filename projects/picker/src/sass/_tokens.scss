@@ -1,0 +1,137 @@
+// The design tokens of the picker: CSS variables `--ngx-dt-<name>`, set by the application on any element
+// around the picker, as :root, a class of its theme or the panelClass of the picker.
+// The defaults are not declared: each use has its default inside var(), so a token set on any level
+// reaches all the uses, the derived ones included.
+@use 'sass:map';
+
+// The default of each token
+$_defaults: ();
+
+/// The value of a token: the CSS variable with its default
+/// @param $default another default than the one of the token, as the one of a phone
+@function get($name, $default: null) {
+    @if not map.has-key($_defaults, $name) {
+        @error 'Unknown token #{$name} of the picker';
+    }
+    @if $default == null {
+        $default: map.get($_defaults, $name);
+    }
+    @return var(--ngx-dt-#{$name}, $default);
+}
+
+/// A share of the color of a token over transparency: the derived colors show on any background
+@function mix($name, $percent) {
+    @return color-mix(in srgb, get($name) $percent, transparent);
+}
+
+/// Whether the picker has the token
+@function has($name) {
+    @return map.has-key($_defaults, $name);
+}
+
+/// The names of the tokens
+@function names() {
+    @return map.keys($_defaults);
+}
+
+@function _add($tokens) {
+    @return map.merge($_defaults, $tokens);
+}
+
+// The base tokens: the colors, the corners and the font of the whole picker
+$_defaults: _add(
+    (
+        primary: #3f51b5,
+        on-primary: #fff,
+        surface: #fff,
+        on-surface: rgba(0, 0, 0, 0.87),
+    )
+);
+$_defaults: _add(
+    (
+        on-surface-variant: mix(on-surface, 46%),
+        outline: mix(on-surface, 57%),
+        outline-variant: mix(on-surface, 14%),
+        control-shape: 3px,
+        surface-shape: 4px,
+        text-font: inherit,
+    )
+);
+
+// The container: the popup, the dialog and the inline picker
+$_defaults: _add(
+    (
+        container-background: get(surface),
+        container-text-color: get(on-surface),
+        container-text-size: 1rem,
+        container-shape: get(surface-shape),
+        container-elevation-shadow: (
+            0 5px 5px -3px rgba(0, 0, 0, 0.2),
+            0 8px 10px 1px rgba(0, 0, 0, 0.14),
+            0 3px 14px 2px rgba(0, 0, 0, 0.12),
+        ),
+        dialog-container-shape: get(surface-shape),
+        dialog-container-elevation-shadow: (
+            0 11px 15px -7px rgba(0, 0, 0, 0.2),
+            0 24px 38px 3px rgba(0, 0, 0, 0.14),
+            0 9px 46px 8px rgba(0, 0, 0, 0.12),
+        ),
+        dialog-width: 18.5em,
+        enter-animation-duration: 400ms,
+        leave-animation-duration: 100ms,
+        divider-color: get(outline-variant),
+        control-hover-state-background-color: mix(on-surface, 14%),
+    )
+);
+
+// The calendar
+$_defaults: _add(
+    (
+        calendar-period-button-text-color: get(on-surface),
+        calendar-navigation-button-icon-color: get(on-surface),
+        calendar-header-text-color: get(on-surface-variant),
+        calendar-week-number-text-color: get(on-surface),
+        calendar-date-text-color: get(on-surface),
+        calendar-date-shape: 999px,
+        calendar-date-selected-state-background-color: get(primary),
+        calendar-date-selected-state-text-color: mix(on-primary, 85%),
+        calendar-date-today-outline-color: color-mix(in srgb, currentColor 45%, transparent),
+        calendar-date-hover-state-background-color: mix(on-surface, 5%),
+        calendar-date-disabled-state-text-color: get(on-surface-variant),
+        calendar-date-disabled-state-hatch-color: color-mix(in srgb, currentColor 25%, transparent),
+        calendar-date-in-range-state-background-color: mix(primary, 20%),
+        calendar-date-preview-state-background-color: mix(primary, 12%),
+        calendar-date-preview-state-outline-color: get(primary),
+        tooltip-background-color: rgba(33, 33, 33, 0.92),
+        tooltip-text-color: #fff,
+        tooltip-shape: get(surface-shape),
+        tooltip-text-size: 0.75rem,
+    )
+);
+$_defaults: _add(
+    (
+        calendar-date-today-selected-state-outline-color: get(
+                calendar-date-selected-state-text-color
+            ),
+        calendar-date-focus-state-background-color: get(calendar-date-hover-state-background-color),
+        // The arrows of the calendar and the timer: the shape of the dates
+        icon-button-shape: get(calendar-date-shape),
+    )
+);
+
+// The timer, the range info and the buttons
+$_defaults: _add(
+    (
+        timer-input-text-color: get(on-surface),
+        timer-input-background-color: transparent,
+        timer-input-outline-color: get(outline),
+        timer-input-focus-state-outline-color: get(primary),
+        timer-input-disabled-state-text-color: mix(on-surface, 44%),
+        timer-input-disabled-state-background-color: mix(on-surface, 4%),
+        timer-input-shape: get(control-shape),
+        timer-hour12-color: get(primary),
+        range-info-active-text-color: get(primary),
+        action-button-text-color: get(primary),
+        action-button-hover-state-background-color: get(control-hover-state-background-color),
+    )
+);

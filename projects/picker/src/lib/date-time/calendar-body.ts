@@ -23,6 +23,7 @@ import {
     untracked,
     viewChild,
     ViewContainerRef,
+    ViewEncapsulation,
 } from '@angular/core';
 import { NgxSelectMode } from './date-time-base';
 
@@ -63,6 +64,8 @@ const TOOLTIP_POSITIONS: ConnectedPosition[] = [
     selector: '[ngx-date-time-calendar-body]',
     exportAs: 'ngxDateTimeCalendarBody',
     templateUrl: './calendar-body.html',
+    styleUrl: './calendar-body.scss',
+    encapsulation: ViewEncapsulation.None,
     host: {
         class: 'ngx-dt-calendar-body',
     },

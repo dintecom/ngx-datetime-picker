@@ -5,10 +5,11 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
     NgxDateTime,
+    NgxDateTimeInline,
     NgxDateTimeInput,
     NgxDateTimeTrigger,
 } from '../../../projects/picker/src/public-api';
-import { Code, html, scss, ts } from '../code';
+import { Code, html, ts } from '../code';
 import { controlValue } from '../control-value';
 
 const CODE = {
@@ -20,6 +21,12 @@ const CODE = {
         ts`// Or for all the pickers, in the providers
 provideNgxDateTime({ pickerMode: 'dialog' })`,
     ],
+    inline: html`
+        <!-- In the page, a form control itself: no input -->
+        <ngx-date-time-inline pickerType="date" [formControl]="date" />
+
+        <ngx-date-time-inline selectMode="range" pickerType="dateTime" [formControl]="range" />
+    `,
     scrollStrategy: [
         ts`// block() (the default of the popup), reposition(), close(), noop()
 readonly reposition = inject(Overlay).scrollStrategies.reposition();`,
@@ -30,56 +37,6 @@ readonly reposition = inject(Overlay).scrollStrategies.reposition();`,
 provideNgxDateTime({
   scrollStrategy: () => inject(Overlay).scrollStrategies.close()
 })`,
-    ],
-    // The styles of the example are in src/styles.scss
-    backdropAndPanelClasses: [
-        html`
-            <ngx-date-time
-                #picker
-                pickerMode="dialog"
-                backdropClass="custom-backdrop"
-                panelClass="custom-panel"
-            />
-        `,
-        scss`// In the global styles: the backdrop and the pane are not in the view of the component
-.custom-backdrop {
-  background-color: rgba(103, 58, 183, 0.5);
-  backdrop-filter: blur(4px);
-}
-
-.custom-panel .ngx-dt-container {
-  border-radius: 12px;
-  border: 2px solid #9575cd;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-}
-
-// The parts of the picker that have their own colors
-.custom-panel .ngx-dt-calendar-control,
-.custom-panel .ngx-dt-calendar-cell,
-.custom-panel .ngx-dt-timer-hour12,
-.custom-panel .ngx-dt-container-buttons {
-  color: white;
-}
-
-.custom-panel .ngx-dt-calendar-header {
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.custom-panel .ngx-dt-calendar-cell-selected {
-  background-color: white;
-  color: #764ba2;
-}
-
-.custom-panel .ngx-dt-calendar-cell-disabled > .ngx-dt-calendar-cell-content:not(.ngx-dt-calendar-cell-selected) {
-  color: rgba(255, 255, 255, 0.4);
-}
-
-.custom-panel .ngx-dt-timer-input {
-  color: white;
-  background: transparent;
-  border-color: rgba(255, 255, 255, 0.7);
-}`,
     ],
 };
 
@@ -92,15 +49,16 @@ provideNgxDateTime({
         NgxDateTime,
         NgxDateTimeTrigger,
         NgxDateTimeInput,
+        NgxDateTimeInline,
         RouterLink,
     ],
     template: `
         <div class="demo-container">
             <h2 class="demo-title">🎈 Picker Modes</h2>
             <p class="demo-description">
-                The picker opens as a popup at the input or as a dialog in the middle of the screen.
-                A picker that is always on the page is on the
-                <a routerLink="/inline-picker">Inline Picker</a>
+                The picker opens as a popup at the input or as a dialog in the middle of the screen,
+                or it is always on the page. Their colors and shapes are on the
+                <a routerLink="/theming">Theming</a>
                 tab.
             </p>
 
@@ -156,6 +114,42 @@ provideNgxDateTime({
             </section>
 
             <section class="demo-section">
+                <h3>📌 Inline</h3>
+                <p class="hint">
+                    <code>ngx-date-time-inline</code>
+                    is in the page itself, a form control without an input. It has the inputs of
+                    <code>ngx-date-time</code>
+                    that do not concern the popup, and no Cancel and Set buttons: a selected date is
+                    its value at once.
+                </p>
+                <div class="mode-cards">
+                    <div class="mode-card" role="group" aria-labelledby="inline-date-title">
+                        <h4 id="inline-date-title">A date</h4>
+                        <ngx-date-time-inline pickerType="date" [formControl]="inlineDateControl" />
+                        @if (inlineDate()) {
+                            <div class="selected-value">{{ inlineDate() | date: 'fullDate' }}</div>
+                        }
+                    </div>
+                    <div class="mode-card" role="group" aria-labelledby="inline-range-title">
+                        <h4 id="inline-range-title">A range of dates and times</h4>
+                        <ngx-date-time-inline
+                            selectMode="range"
+                            pickerType="dateTime"
+                            [formControl]="inlineRangeControl"
+                        />
+                        @let from = inlineRange()[0];
+                        @let to = inlineRange()[1];
+                        @if (from || to) {
+                            <div class="selected-value">
+                                {{ from | date: 'short' }} – {{ to | date: 'short' }}
+                            </div>
+                        }
+                    </div>
+                </div>
+                <app-code [code]="code.inline" />
+            </section>
+
+            <section class="demo-section">
                 <h3>📜 Scroll Strategy</h3>
                 <p class="hint">
                     What the open picker does when the page scrolls. The popup blocks the scroll by
@@ -182,39 +176,6 @@ provideNgxDateTime({
                     <ngx-date-time #dt3 [scrollStrategy]="reposition" />
                 </div>
                 <app-code [code]="code.scrollStrategy" />
-            </section>
-
-            <section class="demo-section">
-                <h3>🎨 Backdrop and Panel Classes</h3>
-                <p class="hint">
-                    <code>backdropClass</code>
-                    is on the backdrop,
-                    <code>panelClass</code>
-                    on the overlay pane, in the popup and in the dialog alike. The surface of the
-                    picker is
-                    <code>.ngx-dt-container</code>
-                    in the pane: style it, so that it plays the animations of the picker.
-                </p>
-                <div class="input-group">
-                    <label for="styled">Styled dialog:</label>
-                    <input
-                        id="styled"
-                        [formControl]="styledDateControl"
-                        [ngxDateTime]="dt4"
-                        [ngxDateTimeTrigger]="dt4"
-                        placeholder="Click to see custom styling"
-                    />
-                    <ngx-date-time
-                        #dt4
-                        pickerMode="dialog"
-                        backdropClass="custom-backdrop"
-                        panelClass="custom-panel"
-                    />
-                    @if (styledDate()) {
-                        <div class="selected-value">{{ styledDate() | date: 'full' }}</div>
-                    }
-                </div>
-                <app-code [code]="code.backdropAndPanelClasses" />
             </section>
 
             <section class="demo-section">
@@ -286,6 +247,15 @@ provideNgxDateTime({
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
         }
 
+        .mode-card ngx-date-time-inline {
+            max-width: 100%;
+        }
+
+        /* The value under an inline picker: apart from its shadow */
+        .mode-card > .selected-value {
+            margin-top: 1rem;
+        }
+
         .mode-card ul {
             margin: 0 0 1rem;
             padding-left: 1.25rem;
@@ -305,6 +275,10 @@ export class PickerModes {
     protected readonly dialogDateControl = new FormControl<Date | null>(null);
     protected readonly dialogDate = controlValue(this.dialogDateControl);
     protected readonly repositionDateControl = new FormControl<Date | null>(null);
-    protected readonly styledDateControl = new FormControl<Date | null>(null);
-    protected readonly styledDate = controlValue(this.styledDateControl);
+    protected readonly inlineDateControl = new FormControl<Date | null>(null);
+    protected readonly inlineDate = controlValue(this.inlineDateControl);
+    protected readonly inlineRangeControl = new FormControl<(Date | null)[]>([], {
+        nonNullable: true,
+    });
+    protected readonly inlineRange = controlValue(this.inlineRangeControl);
 }

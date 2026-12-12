@@ -20,7 +20,9 @@ The update from 22.3.x and earlier changes the TypeScript code, the templates an
   `(select)`, `(pickerClosing)`, `multiyearOnly`, `multi-years`, the `pickerType` values, `fullPickerInput` and swapped `exportAs` names
   of [Renamed and changed](#renamed-and-changed);
 - the providers that are not needed any more (`provideOwlDateTime()` without options, `provideOwlDialog()` …)
-  are taken out of their arrays, and the removed `strictFormat` out of the templates and the options.
+  are taken out of their arrays, and the removed `strictFormat` out of the templates and the options;
+- `picker.min.css` is taken out of the `styles` of `angular.json` and out of the `@use` and `@import`
+  of the stylesheets, see [Styles](#styles).
 
 Where it cannot change the TypeScript code, it leaves a comment `TODO(@dintecom/ngx-datetime-picker)` and counts it
 in its output. It also lists the files that name `owl-dialog-container`, see [Dialog mode](#dialog-mode).
@@ -168,6 +170,23 @@ before it closes.
 The dialog is as large as the popup, `--ngx-dt-dialog-width` is `18.5em` instead of `58vh` or `80vw`;
 on a phone it takes the whole screen.
 See [Dialog mode](README.md#dialog-mode).
+
+## Styles
+
+The components bring their styles: `assets/style/picker.min.css` is gone, nothing is added to the styles
+of the application. The colors, the corners and the font are CSS variables, the tokens of
+[Theming](README.md#theming): a theme sets them instead of rules for the classes of the picker.
+
+- The styles of the picker come after the global styles of the application: a rule of the application for
+  a class of the picker needs one class more than the rule of the picker, or a token.
+- The popup and the inline picker have round corners, `container-shape`; the dialog `4px` instead of `2px`.
+- The text of the popup is `on-surface`, it does not take the color of the page. The inputs of the timer
+  have no background, their frame turns `primary` with the focus.
+- A button or a date lights up with the focus of the keyboard, not after a click (`:focus-visible`).
+- The frame of an input of the timer is `.ngx-dt-timer-field`, an element around `.ngx-dt-timer-input`: the input
+  itself has no border and no background.
+- `ngx-dt-trigger-disabled` is not styled: the trigger is an element of the application. A disabled
+  button trigger is `:disabled` itself.
 
 ## Signal inputs
 

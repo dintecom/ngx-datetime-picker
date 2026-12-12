@@ -1,0 +1,11 @@
+// The timer: the hours, the minutes, the seconds and AM/PM
+.ngx-dt-timer {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+    height: 7em;
+    padding: 0.5em;
+    outline: none;
+    // The time is written hours first in any direction, as in the text of the input
+    direction: ltr;
+}

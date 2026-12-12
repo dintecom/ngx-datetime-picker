@@ -8,6 +8,7 @@ import {
     linkedSignal,
     output,
     viewChild,
+    ViewEncapsulation,
 } from '@angular/core';
 import { NgxDateTimeFields } from '../utils/date-fields';
 import { LocaleDigits, localeDigits } from '../utils/locale-utils';
@@ -28,6 +29,8 @@ import { NGX_DATE_TIME_OPTIONS } from './options';
 @Component({
     selector: 'ngx-date-time-multi-year-view',
     templateUrl: './multi-year-view.html',
+    styleUrls: ['./calendar-view.scss', './controls.scss'],
+    encapsulation: ViewEncapsulation.None,
     host: {
         class: 'ngx-dt-calendar-view ngx-dt-calendar-multi-year-view',
     },

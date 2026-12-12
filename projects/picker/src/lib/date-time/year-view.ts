@@ -7,6 +7,7 @@ import {
     input,
     output,
     viewChild,
+    ViewEncapsulation,
 } from '@angular/core';
 import { NgxDateTimeFields } from '../utils/date-fields';
 import { injectDateTimeAdapter } from './adapters/date-time-adapter';
@@ -27,6 +28,8 @@ const MONTHS_PER_ROW = 3;
     selector: 'ngx-date-time-year-view',
     exportAs: 'ngxYearView',
     templateUrl: './year-view.html',
+    styleUrl: './calendar-view.scss',
+    encapsulation: ViewEncapsulation.None,
     host: {
         class: 'ngx-dt-calendar-view',
     },

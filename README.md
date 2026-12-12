@@ -45,25 +45,12 @@ and replaces the removed modules and provider functions. What is left to change 
 
 ### Styles
 
-Add the styles of the picker, in `styles.scss`:
-
-```scss
-@use '@dintecom/ngx-datetime-picker/assets/style/picker.min.css';
-```
-
-or in the `styles` of `angular.json`:
-
-```json
-"styles": [
-    "node_modules/@dintecom/ngx-datetime-picker/assets/style/picker.min.css",
-    "src/styles.scss"
-]
-```
-
-The overlay styles of the CDK (`overlay-prebuilt.css`) are not needed: the CDK adds them itself.
+The components bring their styles: there is no stylesheet to add. The overlay styles of the CDK
+(`overlay-prebuilt.css`) are not needed either, the CDK adds them itself. The colors, the corners and the font
+are CSS variables, see [Theming](#theming).
 
 In the calendar a day that cannot be selected is hatched, and the pointer or the focus on it shows why: before
-`min`, after `max` or out of the longest range. The color of the hatching is `--ngx-dt-disabled-hatch-color`.
+`min`, after `max` or out of the longest range.
 A day of another month is smaller, as it can be selected. In the range modes the pointer shows the range that
 a click would select.
 
@@ -212,7 +199,7 @@ It is a length of time on the calendar and the clock, `NgxDateTimeDuration`: `ye
 ### Animation
 
 The popup and the dialog animate their opening and closing, no animation providers are needed.
-The durations are CSS variables of the container: `--ngx-dt-enter-animation-duration` (400 ms by default)
+The durations are [tokens](#theming): `--ngx-dt-enter-animation-duration` (400 ms by default)
 and `--ngx-dt-leave-animation-duration` (100 ms), `0` turns an animation off.
 They are off for a user who asks for reduced motion (`prefers-reduced-motion`).
 
@@ -741,6 +728,9 @@ as the model is `null`: show the message of `ngxDateTimeParse` first.
 | `ngxDateTimeTrigger` | `NgxDateTime<T>` | `null`             | The picker the trigger opens.                                                      |
 | `disabled`           | boolean          | the picker's state | Whether the trigger is disabled. When not set, it follows the state of the picker. |
 
+A disabled trigger has the `ngx-dt-trigger-disabled` class, a button is disabled itself: the trigger is
+an element of the application, its styles are the application's.
+
 ## Properties for `ngx-date-time-inline`
 
 The inline picker has the inputs of `ngx-date-time` that do not concern the popup and the dialog:
@@ -848,10 +838,134 @@ The picker does not read `MAT_DIALOG_DEFAULT_OPTIONS`, the defaults of the dialo
 Escape and a backdrop click play the leave animation of the picker before the dialog closes, navigation closes it at once.
 A `closePredicate` of the config is kept: the picker asks it before it closes the dialog on Escape and a backdrop click.
 
-The dialog is as large as the popup: its calendar is `--ngx-dt-dialog-width` wide, `18.5em`. On a phone,
+The dialog is as large as the popup: its calendar is `--ngx-dt-dialog-width` wide, `18.5em`, see [Theming](#theming). On a phone,
 the `Handset` breakpoints of the CDK (below 600px in the portrait orientation, below 960px in the landscape one),
 it takes the whole screen, its calendar is up to `25em` wide in the middle. What does not fit in the height of
 the screen scrolls inside the dialog, the Cancel and Set buttons stay at its bottom.
+
+## Theming
+
+The look of the picker is a set of CSS variables, its tokens: `--ngx-dt-<name>`. Set them on any element
+around the picker: `:root` for the whole application, the class of a theme, the `panelClass` of a picker for its
+popup or dialog (they are overlays, out of the place of the picker), or `ngx-date-time-inline`.
+
+```css
+:root {
+    --ngx-dt-primary: #00796b;
+}
+
+.dark-theme {
+    --ngx-dt-primary: #9fa8da;
+    --ngx-dt-surface: #424242;
+    --ngx-dt-on-surface: #fff;
+}
+```
+
+The base tokens give the colors, the corners and the font of all the parts: a theme sets a few of them.
+A token of a part changes that part only, its default comes from the base ones.
+
+With Sass, `overrides` sets the tokens and checks their names:
+
+```scss
+@use '@dintecom/ngx-datetime-picker/theming' as ngx-dt;
+
+html {
+    @include ngx-dt.overrides(
+        (
+            primary: #00796b,
+            surface-shape: 8px,
+        )
+    );
+}
+
+.dark-theme {
+    @include ngx-dt.overrides(ngx-dt.$dark-tokens);
+}
+```
+
+`ngx-dt.$dark-tokens` is a dark theme. `ngx-dt.$material-tokens` takes the colors, the corners and the font
+of an Angular Material 3 theme, the `--mat-sys-*` variables of `mat.theme`.
+
+The styles of the picker come with its components, after the global styles of the application. A rule of
+the application for a class of the picker needs one class more than the rule of the picker, as
+`.my-panel .ngx-dt-container`. A token needs none.
+
+### Base tokens
+
+| Token                | Default               | Of                                                               |
+| :------------------- | :-------------------- | :--------------------------------------------------------------- |
+| `primary`            | `#3f51b5`             | the selected dates, the range, AM/PM, the Cancel and Set buttons |
+| `on-primary`         | `#fff`                | the text on `primary`                                            |
+| `surface`            | `#fff`                | the background                                                   |
+| `on-surface`         | `rgba(0, 0, 0, 0.87)` | the text                                                         |
+| `on-surface-variant` | 46% of `on-surface`   | the weekdays, the dates that cannot be selected                  |
+| `outline`            | 57% of `on-surface`   | the frame of the inputs of the timer                             |
+| `outline-variant`    | 14% of `on-surface`   | the lines between the parts                                      |
+| `control-shape`      | `3px`                 | the period button, the inputs of the timer, AM/PM                |
+| `surface-shape`      | `4px`                 | the popup, the dialog, the inline picker, the hint of a date     |
+| `text-font`          | the font of the page  | the font                                                         |
+
+A share of a color, as 46% of `on-surface`, is that color over transparency: it shows on any background.
+
+### The container
+
+| Token                                  | Default                                 | Of                                                                        |
+| :------------------------------------- | :-------------------------------------- | :------------------------------------------------------------------------ |
+| `container-background`                 | `surface`                               | the background, a gradient too                                            |
+| `container-text-color`                 | `on-surface`                            | the text                                                                  |
+| `container-text-size`                  | `1rem`                                  | the size of the whole picker: its parts are in `em`                       |
+| `container-shape`                      | `surface-shape`                         | the corners of the popup and of the inline picker                         |
+| `container-elevation-shadow`           | a shadow                                | the popup and the inline picker                                           |
+| `dialog-container-shape`               | `surface-shape`                         | the corners of the dialog, none on a phone                                |
+| `dialog-container-elevation-shadow`    | a shadow                                | the dialog                                                                |
+| `dialog-width`                         | `18.5em`, on a phone `min(100vw, 25em)` | the calendar and the timer of the dialog, see [Dialog mode](#dialog-mode) |
+| `enter-animation-duration`             | `400ms`                                 | the opening, see [Animation](#animation)                                  |
+| `leave-animation-duration`             | `100ms`                                 | the closing                                                               |
+| `divider-color`                        | `outline-variant`                       | the lines between the parts                                               |
+| `icon-button-shape`                    | `calendar-date-shape`                   | the arrows of the calendar and the timer, under the pointer               |
+| `control-hover-state-background-color` | 14% of `on-surface`                     | a button under the pointer or with the focus of the keyboard              |
+
+### The calendar
+
+| Token                                              | Default                                      | Of                                                                                                                             |
+| :------------------------------------------------- | :------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| `calendar-period-button-text-color`                | `on-surface`                                 | the month or the years above the view                                                                                          |
+| `calendar-navigation-button-icon-color`            | `on-surface`                                 | the arrows                                                                                                                     |
+| `calendar-header-text-color`                       | `on-surface-variant`                         | the weekdays, the years over the years                                                                                         |
+| `calendar-week-number-text-color`                  | `on-surface`                                 | the week numbers                                                                                                               |
+| `calendar-date-text-color`                         | `on-surface`                                 | the days, the months and the years                                                                                             |
+| `calendar-date-shape`                              | `999px`, a circle                            | the dates and the ends of a range: a length, a percentage is of the width and the height, an oval on the wide months and years |
+| `calendar-date-selected-state-background-color`    | `primary`                                    | a selected date                                                                                                                |
+| `calendar-date-selected-state-text-color`          | 85% of `on-primary`                          | its text                                                                                                                       |
+| `calendar-date-today-outline-color`                | 45% of the color of the text                 | the ring of today                                                                                                              |
+| `calendar-date-today-selected-state-outline-color` | `calendar-date-selected-state-text-color`    | the ring of today when it is selected                                                                                          |
+| `calendar-date-hover-state-background-color`       | 5% of `on-surface`                           | a date under the pointer                                                                                                       |
+| `calendar-date-focus-state-background-color`       | `calendar-date-hover-state-background-color` | the date with the focus of the keyboard                                                                                        |
+| `calendar-date-disabled-state-text-color`          | `on-surface-variant`                         | a date that cannot be selected                                                                                                 |
+| `calendar-date-disabled-state-hatch-color`         | 25% of the color of the text                 | its hatching                                                                                                                   |
+| `calendar-date-in-range-state-background-color`    | 20% of `primary`                             | the band of the selected range                                                                                                 |
+| `calendar-date-preview-state-background-color`     | 12% of `primary`                             | the band of the range that a click would select                                                                                |
+| `calendar-date-preview-state-outline-color`        | `primary`                                    | the dashed circle of its end under the pointer                                                                                 |
+| `tooltip-background-color`                         | `rgba(33, 33, 33, 0.92)`                     | the hint of a date that cannot be selected                                                                                     |
+| `tooltip-text-color`                               | `#fff`                                       | its text                                                                                                                       |
+| `tooltip-shape`                                    | `surface-shape`                              | its corners                                                                                                                    |
+| `tooltip-text-size`                                | `0.75rem`                                    | the size of its text                                                                                                           |
+
+### The timer, the range and the buttons
+
+| Token                                         | Default                                | Of                                           |
+| :-------------------------------------------- | :------------------------------------- | :------------------------------------------- |
+| `timer-input-text-color`                      | `on-surface`                           | the hours, the minutes and the seconds       |
+| `timer-input-background-color`                | `transparent`                          | the background of their inputs               |
+| `timer-input-outline-color`                   | `outline`                              | the frame of the inputs                      |
+| `timer-input-focus-state-outline-color`       | `primary`                              | the frame of the input with the focus        |
+| `timer-input-disabled-state-text-color`       | 44% of `on-surface`                    | a disabled input and AM/PM                   |
+| `timer-input-disabled-state-background-color` | 4% of `on-surface`                     | their background                             |
+| `timer-input-shape`                           | `control-shape`                        | the corners of the inputs and of AM/PM       |
+| `timer-hour12-color`                          | `primary`                              | AM/PM, its background under the pointer      |
+| `range-info-active-text-color`                | `primary`                              | the end of the range that the picker selects |
+| `action-button-text-color`                    | `primary`                              | the Cancel and Set buttons                   |
+| `action-button-hover-state-background-color`  | `control-hover-state-background-color` | a Cancel or Set button under the pointer     |
 
 ## Localization and DateTime Format
 
@@ -999,9 +1113,9 @@ as the input does (`AM` and `PM` for `en-US`, `ص` and `م` for `ar-EG`). Labels
 npm start          # the demo, at http://localhost:4200
 npm test           # the tests of the library
 npm run test:schematics  # the tests of the ng update migration
+npm run test:styles      # the tests of the stylesheets and the theming
 npm run lint
 npm run build:lib  # the package, in dist/picker
-npm run build:css  # its styles, after build:lib
 ```
 
 The demo is in `src`: a tab is a file in `src/app/demos` and a route in `src/app/app.routes.ts`.

@@ -1,7 +1,7 @@
 import { logging } from '@angular-devkit/core';
 import { HostTree } from '@angular-devkit/schematics';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { migrateTree } from './index';
+import { migrateTree, removeOldStylesheet } from './index';
 import { AngularCompiler, loadCompiler } from './migrate-template';
 
 let ng: AngularCompiler;
@@ -268,6 +268,81 @@ export class Carousel { options: OwlOptions = {}; }
         };
         const { tree } = run(files);
         for (const [path, text] of Object.entries(files)) expect(tree.readText(path)).toBe(text);
+    });
+
+    it('takes the imports of picker.min.css out of the stylesheets', () => {
+        const { tree, messages } = run({
+            '/src/styles.scss': [
+                `@use 'bootstrap';`,
+                `@use '@dintecom/ngx-datetime-picker/assets/style/picker.min.css';`,
+                '.a { color: red; }',
+                '',
+            ].join('\n'),
+            '/src/legacy.scss': `@import '~@dintecom/ngx-datetime-picker/assets/style/picker.min.css';\n`,
+            '/src/other.css': `@import 'other/picker.min.css';\n`,
+        });
+        expect(tree.readText('/src/styles.scss')).toBe(`@use 'bootstrap';\n.a { color: red; }\n`);
+        expect(tree.readText('/src/legacy.scss')).toBe('');
+        expect(tree.readText('/src/other.css')).toBe(`@import 'other/picker.min.css';\n`);
+        expect(messages).toContain(
+            '2 import(s) of picker.min.css taken out: the components bring their styles.',
+        );
+    });
+
+    describe('in angular.json', () => {
+        const OLD = 'node_modules/@dintecom/ngx-datetime-picker/assets/style/picker.min.css';
+
+        async function removeIn(
+            workspace: unknown,
+        ): Promise<{ tree: HostTree; messages: string[] }> {
+            const tree = new HostTree();
+            if (workspace) tree.create('/angular.json', JSON.stringify(workspace, null, 2));
+            const logger = new logging.Logger('test');
+            const messages: string[] = [];
+            logger.subscribe(entry => messages.push(entry.message));
+            await removeOldStylesheet(tree, logger);
+            return { tree, messages };
+        }
+
+        it('takes picker.min.css out of the styles of the targets', async () => {
+            const { tree, messages } = await removeIn({
+                version: 1,
+                projects: {
+                    app: {
+                        root: '',
+                        projectType: 'application',
+                        architect: {
+                            build: {
+                                builder: '@angular/build:application',
+                                options: { styles: ['src/styles.scss', OLD] },
+                                configurations: {
+                                    production: {
+                                        styles: [{ input: OLD, inject: true }, 'src/prod.scss'],
+                                    },
+                                },
+                            },
+                            test: {
+                                builder: '@angular/build:unit-test',
+                                options: { styles: ['src/styles.scss'] },
+                            },
+                        },
+                    },
+                },
+            });
+            const architect = JSON.parse(tree.readText('/angular.json')).projects.app.architect;
+            expect(architect.build.options.styles).toEqual(['src/styles.scss']);
+            expect(architect.build.configurations.production.styles).toEqual(['src/prod.scss']);
+            expect(architect.test.options.styles).toEqual(['src/styles.scss']);
+            expect(messages).toEqual([
+                'picker.min.css taken out of the styles of angular.json: the components bring their styles.',
+            ]);
+        });
+
+        it('leaves a project without angular.json alone', async () => {
+            const { tree, messages } = await removeIn(null);
+            expect(tree.exists('/angular.json')).toBe(false);
+            expect(messages).toEqual([]);
+        });
     });
 
     it('keeps the byte order mark of a file', () => {

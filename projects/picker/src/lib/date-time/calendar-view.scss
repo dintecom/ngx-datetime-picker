@@ -1,0 +1,72 @@
+// The views of the calendar: the table of the days, the months or the years under its header
+@use '../../sass/tokens';
+
+.ngx-dt-calendar-view {
+    display: flex;
+    flex: 1 1 auto;
+
+    // The column of the week numbers. A padding, not a margin of the table: the days are as high as
+    // they are wide, their padding is a percentage of the width of the view
+    &.ngx-calendar-weeks {
+        padding-inline-start: 1.8em;
+    }
+}
+
+.ngx-dt-calendar-multi-year-view {
+    align-items: center;
+
+    .ngx-dt-calendar-table {
+        width: calc(100% - 3em);
+    }
+
+    .ngx-dt-calendar-header th {
+        padding-bottom: 0.25em;
+    }
+}
+
+.ngx-dt-calendar-table {
+    width: 100%;
+    border-collapse: collapse;
+    border-spacing: 0;
+}
+
+.ngx-dt-calendar-header {
+    color: tokens.get(calendar-header-text-color);
+
+    // Explicitly: a reset of the page, such as th { text-align: inherit } of Bootstrap, must not move it
+    th {
+        text-align: center;
+    }
+}
+
+.ngx-dt-weekday {
+    padding-bottom: 1em;
+    font-size: 0.7em;
+    font-weight: 400;
+}
+
+.ngx-dt-calendar-table-divider {
+    position: relative;
+    height: 1px;
+    padding-bottom: 0.5em;
+
+    &::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        inset-inline: -0.5em;
+        height: 1px;
+        background: tokens.get(divider-color);
+    }
+
+    // Over the column of the week numbers too
+    &.ngx-calendar-weeks::after {
+        inset-inline-start: -2.3em;
+    }
+}
+
+// Over the column of the week numbers: a cell of no width, as the headers of the rows in the body
+.ngx-dt-calendar-row-header-space {
+    width: 0;
+    padding-inline: 0;
+}

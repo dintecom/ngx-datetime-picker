@@ -9,6 +9,7 @@ import {
     input,
     output,
     viewChild,
+    ViewEncapsulation,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { of, Subject, timer } from 'rxjs';
@@ -23,6 +24,8 @@ import { NGX_DATE_TIME_OPTIONS } from './options';
     selector: 'ngx-date-time-timer-box',
     exportAs: 'ngxDateTimeTimerBox',
     templateUrl: './timer-box.html',
+    styleUrls: ['./timer-box.scss', './controls.scss'],
+    encapsulation: ViewEncapsulation.None,
     host: {
         class: 'ngx-dt-timer-box',
     },

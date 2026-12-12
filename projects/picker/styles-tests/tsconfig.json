@@ -1,0 +1,13 @@
+/* The tests of the stylesheets: Sass in Node, the files read by Vite */
+{
+  "compilerOptions": {
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "types": ["vite/client"]
+  },
+  "include": ["**/*.ts"]
+}

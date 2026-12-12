@@ -5,8 +5,9 @@ import {
     NgxDateTime,
     NgxDateTimeInput,
     NgxDateTimeTrigger,
+    NgxHourInput,
 } from '../../../projects/picker/src/public-api';
-import { Code, html } from '../code';
+import { Code, html, ts } from '../code';
 import { controlValue } from '../control-value';
 
 const CODE = {
@@ -27,6 +28,18 @@ const CODE = {
         <input [ngxDateTime]="picker" [ngxDateTimeTrigger]="picker" [formControl]="time" />
         <ngx-date-time #picker pickerType="time" [hour12Timer]="false" />
     `,
+    hourInput: [
+        html`
+            <ngx-hour-input
+                [formControl]="hour"
+                [hour12Timer]="false"
+                [step]="2"
+                [min]="8"
+                [max]="20"
+            />
+        `,
+        ts`readonly hour = new FormControl(14); // an hour from 0 to 23`,
+    ],
 };
 
 @Component({
@@ -38,6 +51,7 @@ const CODE = {
         NgxDateTime,
         NgxDateTimeTrigger,
         NgxDateTimeInput,
+        NgxHourInput,
     ],
     template: `
         <div class="demo-container boxed-hints">
@@ -138,6 +152,29 @@ const CODE = {
                 </div>
                 <app-code [code]="code.hour24Clock" />
             </section>
+
+            <section class="demo-section">
+                <h3 id="hour-input-title">🕓 Hour Input</h3>
+                <p class="hint">
+                    <code>ngx-hour-input</code>
+                    is an hour without a picker: a number from 0 to 23, as in the timer. Here on the
+                    24-hour clock, the arrows step by 2 hours from 8 to 20.
+                </p>
+                <div class="input-group" role="group" aria-labelledby="hour-input-title">
+                    <ngx-hour-input
+                        [formControl]="hourControl"
+                        [hour12Timer]="false"
+                        [step]="2"
+                        [min]="8"
+                        [max]="20"
+                    />
+                    <div class="selected-value">
+                        Selected:
+                        <strong>{{ hour() }}</strong>
+                    </div>
+                </div>
+                <app-code [code]="code.hourInput" />
+            </section>
         </div>
     `,
     styles: `
@@ -168,4 +205,6 @@ export class BasicUsage {
     protected readonly dateTime = controlValue(this.dateTimeControl);
     protected readonly hour24TimeControl = new FormControl<Date | null>(null);
     protected readonly hour24Time = controlValue(this.hour24TimeControl);
+    protected readonly hourControl = new FormControl(14);
+    protected readonly hour = controlValue(this.hourControl);
 }

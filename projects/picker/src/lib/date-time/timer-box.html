@@ -9,7 +9,7 @@
     [attr.aria-label]="upBtnAriaLabel()"
     (click)="upBtnClicked()"
 >
-    <span class="ngx-dt-control-button-content" tabindex="-1">
+    <span class="ngx-dt-control-button-content">
         <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 36 451.847 451.846"
@@ -25,20 +25,20 @@
     </span>
 </button>
 <label class="ngx-dt-timer-content">
-    <input
-        class="ngx-dt-timer-input"
-        maxlength="2"
-        inputmode="numeric"
-        [value]="displayValue"
-        [disabled]="disabled()"
-        (keydown.arrowup)="!upDisabled() && upBtnClicked()"
-        (keydown.arrowdown)="!downDisabled() && downBtnClicked()"
-        (input)="handleInputChange(valueInput.value)"
-        (focusin)="focusIn()"
-        (focusout)="focusOut(valueInput.value)"
-        (wheel)="handleWheel($event)"
-        #valueInput
-    />
+    <span class="ngx-dt-timer-field" (wheel)="handleWheel($event)">
+        <input
+            class="ngx-dt-timer-input"
+            maxlength="2"
+            inputmode="numeric"
+            [value]="displayValue"
+            [disabled]="disabled()"
+            (keydown.arrowup)="!upDisabled() && upBtnClicked()"
+            (keydown.arrowdown)="!downDisabled() && downBtnClicked()"
+            (input)="handleInputChange(valueInput.value)"
+            (focusin)="focusIn()"
+            (focusout)="focusOut(valueInput.value)"
+            #valueInput
+    /></span>
     <span class="ngx-hidden-accessible">{{ inputLabel() }}</span>
 </label>
 <button
@@ -49,7 +49,7 @@
     [attr.aria-label]="downBtnAriaLabel()"
     (click)="downBtnClicked()"
 >
-    <span class="ngx-dt-control-button-content" tabindex="-1">
+    <span class="ngx-dt-control-button-content">
         <svg
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 -36 451.847 451.846"

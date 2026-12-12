@@ -57,10 +57,7 @@
                     (keydown)="handleKeydownOnInfoGroup($event, to, 0)"
                     #from
                 >
-                    <span
-                        class="ngx-dt-control-content ngx-dt-container-range-content"
-                        tabindex="-1"
-                    >
+                    <span class="ngx-dt-control-content ngx-dt-container-range-content">
                         <span class="ngx-dt-container-info-label"
                             >{{ pickerIntl.labels().rangeFromLabel }}:</span
                         >
@@ -78,10 +75,7 @@
                     (keydown)="handleKeydownOnInfoGroup($event, from, 1)"
                     #to
                 >
-                    <span
-                        class="ngx-dt-control-content ngx-dt-container-range-content"
-                        tabindex="-1"
-                    >
+                    <span class="ngx-dt-control-content ngx-dt-container-range-content">
                         <span class="ngx-dt-container-info-label"
                             >{{ pickerIntl.labels().rangeToLabel }}:</span
                         >
@@ -99,7 +93,7 @@
                 tabindex="0"
                 (click)="onCancelClicked()"
             >
-                <span class="ngx-dt-control-content ngx-dt-control-button-content" tabindex="-1">
+                <span class="ngx-dt-control-content ngx-dt-control-button-content">
                     <span class="ngx-dt-control-button-label">{{
                         pickerIntl.labels().cancelBtnLabel
                     }}</span>
@@ -112,7 +106,7 @@
                 [disabled]="!isEnabled()"
                 (click)="onSetClicked()"
             >
-                <span class="ngx-dt-control-content ngx-dt-control-button-content" tabindex="-1">
+                <span class="ngx-dt-control-content ngx-dt-control-button-content">
                     <span class="ngx-dt-control-button-label">{{
                         pickerIntl.labels().setBtnLabel
                     }}</span>

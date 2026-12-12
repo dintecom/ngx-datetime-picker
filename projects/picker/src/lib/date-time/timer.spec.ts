@@ -105,10 +105,27 @@ describe('NgxTimer', () => {
             expect(upHourBtn!.getAttribute('aria-label')).toBe('Plus an hour');
         });
 
+        it('should keep the whole line in the input of a box: its field is trimmed to the digits', () => {
+            const input = timerElement.querySelector<HTMLInputElement>('.ngx-dt-timer-input')!;
+            const field = input.parentElement!;
+            expect(field.classList).toContain('ngx-dt-timer-field');
+            // The selection of the input takes its line, higher than the digits the field is trimmed to
+            expect(getComputedStyle(input).getPropertyValue('text-box-trim')).not.toBe('trim-both');
+            expect(input.offsetHeight).toBeGreaterThan(
+                parseFloat(getComputedStyle(input).fontSize),
+            );
+            expect(field.offsetHeight).toBeGreaterThan(input.offsetHeight);
+        });
+
         it('should step the hour with the mouse wheel over its box', () => {
             const hourInput = timerElement.querySelector('.ngx-dt-timer-input');
 
-            const wheelUp = new WheelEvent('wheel', { deltaY: -100, cancelable: true });
+            // The wheel bubbles, as in a browser: the field around the input takes it
+            const wheelUp = new WheelEvent('wheel', {
+                deltaY: -100,
+                cancelable: true,
+                bubbles: true,
+            });
             hourInput!.dispatchEvent(wheelUp);
             fixture.detectChanges();
 
@@ -116,7 +133,9 @@ describe('NgxTimer', () => {
             // The page does not scroll
             expect(wheelUp.defaultPrevented).toBe(true);
 
-            hourInput!.dispatchEvent(new WheelEvent('wheel', { deltaY: 100, cancelable: true }));
+            hourInput!.dispatchEvent(
+                new WheelEvent('wheel', { deltaY: 100, cancelable: true, bubbles: true }),
+            );
             fixture.detectChanges();
 
             expect(testComponent.pickerMoment()).toEqual(fields(2018, JAN, 31, 12, 30, 30));
@@ -643,7 +662,9 @@ describe('NgxTimer', () => {
                 expect(button.disabled).toBe(true);
             }
 
-            hourCell.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, cancelable: true }));
+            hourCell.dispatchEvent(
+                new WheelEvent('wheel', { deltaY: -100, cancelable: true, bubbles: true }),
+            );
             fixture.detectChanges();
 
             expect(fixture.componentInstance.value()).toBe(9);

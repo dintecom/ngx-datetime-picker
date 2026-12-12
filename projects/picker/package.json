@@ -36,8 +36,8 @@
   },
   "exports": {
     ".": "./src/public-api.ts",
-    "./assets/style/picker.min.css": {
-      "default": "./assets/style/picker.min.css"
+    "./theming": {
+      "sass": "./sass/_index.scss"
     }
   }
 }

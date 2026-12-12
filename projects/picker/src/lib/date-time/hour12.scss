@@ -1,0 +1,66 @@
+// The AM/PM button of the timer and of ngx-hour-input
+@use '../../sass/tokens';
+
+.ngx-dt-timer-hour12 {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: tokens.get(timer-hour12-color);
+
+    // Before the time from right to left, as in the text of the input
+    &:dir(rtl) {
+        order: -1;
+    }
+
+    // As large as the input of the timer: the same font, height, padding, border and width
+    .ngx-dt-timer-hour12-box {
+        min-width: 2em;
+        height: 1.8em;
+        border: 1px solid tokens.get(timer-hour12-color);
+        border-radius: tokens.get(timer-input-shape);
+        font-size: 1.2em;
+
+        // The names of AM and PM, hidden, in the cell of the label: the button is as wide as the longer one,
+        // its width does not change when AM turns into PM, whatever the font and the locale
+        .ngx-dt-control-button-content {
+            display: grid;
+            place-items: center;
+            width: 100%;
+            height: 100%;
+            padding: 0 0.2em;
+
+            &::before,
+            &::after,
+            .ngx-dt-control-button-label {
+                grid-area: 1 / 1;
+            }
+
+            &::before,
+            &::after {
+                height: 0;
+                overflow: hidden;
+                visibility: hidden;
+            }
+
+            &::before {
+                content: attr(data-am);
+            }
+
+            &::after {
+                content: attr(data-pm);
+            }
+        }
+
+        // The background is the one of the button: it is round with its border, under it
+        &:not(:disabled):is(:hover, :focus-visible) {
+            background-color: tokens.get(timer-hour12-color);
+            color: tokens.get(on-primary);
+        }
+
+        // As a disabled input of the timer
+        &:disabled {
+            background-color: tokens.get(timer-input-disabled-state-background-color);
+            color: tokens.get(timer-input-disabled-state-text-color);
+        }
+    }
+}

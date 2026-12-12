@@ -1,0 +1,94 @@
+// A box of the timer: its arrows around the input of the hours, the minutes or the seconds
+@use '../../sass/tokens';
+
+.ngx-dt-timer-box {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    width: 25%;
+    height: 100%;
+}
+
+.ngx-dt-timer-content {
+    flex: 1 1 auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    margin: 0.2em 0;
+}
+
+// The field of a box, the frame around its input: as high as the AM/PM button. Its line is trimmed to the digits,
+// so they are in its middle whatever the font. The input inside is not trimmed: the selection takes its whole line,
+// and the focus does not move the digits
+.ngx-dt-timer-field {
+    display: block;
+    align-content: center;
+    width: 2em;
+    height: 1.8em;
+    padding: 0 0.2em;
+    border: 1px solid tokens.get(timer-input-outline-color);
+    border-radius: tokens.get(timer-input-shape);
+    background-color: tokens.get(timer-input-background-color);
+    font-size: 1.2em;
+    text-align: center;
+    text-box: trim-both cap alphabetic;
+    cursor: text;
+
+    &:focus-within {
+        border-color: tokens.get(timer-input-focus-state-outline-color);
+    }
+
+    &:has(:disabled) {
+        background-color: tokens.get(timer-input-disabled-state-background-color);
+        cursor: default;
+    }
+}
+
+.ngx-dt-timer-input {
+    display: inline-block;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: none;
+    color: tokens.get(timer-input-text-color);
+    // The font of the field: a browser gives the inputs a font of its own
+    font: inherit;
+    text-align: center;
+
+    &:disabled {
+        color: tokens.get(timer-input-disabled-state-text-color);
+    }
+}
+
+// The colon before the minutes and the seconds
+.ngx-dt-timer-divider {
+    position: absolute;
+    left: -0.3em;
+    align-self: flex-end;
+    width: 0.6em;
+    height: 100%;
+
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        width: 0.35em;
+        height: 0.35em;
+        border-radius: 50%;
+        background-color: currentColor;
+        transform: translateX(-50%);
+    }
+
+    &::before {
+        top: 37%;
+    }
+
+    &::after {
+        bottom: 38%;
+    }
+}

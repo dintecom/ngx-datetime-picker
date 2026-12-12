@@ -11,6 +11,7 @@ import {
     OnInit,
     signal,
     viewChild,
+    ViewEncapsulation,
 } from '@angular/core';
 import { Subject } from 'rxjs';
 import {
@@ -69,6 +70,8 @@ function earlierOf(
 @Component({
     selector: 'ngx-date-time-container',
     templateUrl: './date-time-container.html',
+    styleUrls: ['./date-time-container.scss', './controls.scss'],
+    encapsulation: ViewEncapsulation.None,
     host: {
         class: 'ngx-dt-container',
         // The popup is a dialog itself. In the dialog mode the CDK dialog has the role and the label, from its config

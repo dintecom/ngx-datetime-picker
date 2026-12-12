@@ -1,0 +1,183 @@
+// The cells of a view: the days, the months or the years, the week numbers, and the hint of a cell.
+// The states that only narrow a rule are in :where(): an application overrides a rule with one class more
+@use '../../sass/tokens';
+
+// The week numbers: each in the middle of its row, in the padding of the view before the days.
+// The header of a row is a cell of no width, so the days keep their width; its number goes out
+// of the table into the padding
+.ngx-dt-calendar-row-header {
+    position: relative;
+    width: 0;
+    padding: 0;
+}
+
+.ngx-dt-calendar-row-header-content {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: block;
+    align-content: center;
+    // From the edge of the calendar to the days: 2.3em at the font size of the table.
+    // The number is in the middle between the edge and the line
+    width: calc(2.3em / 0.64);
+    border-inline-end: 1px solid tokens.get(divider-color);
+    color: tokens.get(calendar-week-number-text-color);
+    // Smaller than the days, but bold, so that it is not taken for a day
+    font-size: 0.64em;
+    font-weight: bold;
+    line-height: 1;
+    text-align: center;
+    text-box: trim-both cap alphabetic;
+}
+
+.ngx-dt-calendar-cell {
+    position: relative;
+    height: 0;
+    color: tokens.get(calendar-date-text-color);
+    line-height: 0;
+    text-align: center;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+// The text is in the middle whatever the font: the line is trimmed to the capitals over the baseline.
+// A day is round in a row higher than the cell is wide, as with the week numbers; a wider month or year
+// is 90% high
+.ngx-dt-calendar-cell-content {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 5%;
+    display: block;
+    align-content: center;
+    width: 90%;
+    max-height: 90%;
+    aspect-ratio: 1;
+    margin-block: auto;
+    border: 1px solid transparent;
+    border-radius: tokens.get(calendar-date-shape);
+    color: inherit;
+    font-size: 0.8em;
+    line-height: 1;
+    text-align: center;
+    text-box: trim-both cap alphabetic;
+    cursor: pointer;
+}
+
+// A day of another month is smaller, not pale: it can be selected
+.ngx-dt-calendar-cell-out {
+    font-size: 0.64em;
+    opacity: 0.7;
+}
+
+.ngx-dt-calendar-only-current-month .ngx-dt-calendar-cell-out {
+    visibility: hidden;
+}
+
+.ngx-dt-calendar-cell-today:where(:not(.ngx-dt-calendar-cell-selected)) {
+    border-color: tokens.get(calendar-date-today-outline-color);
+}
+
+.ngx-dt-calendar-cell-selected {
+    background-color: tokens.get(calendar-date-selected-state-background-color);
+    color: tokens.get(calendar-date-selected-state-text-color);
+
+    &.ngx-dt-calendar-cell-today {
+        box-shadow: inset 0 0 0 1px tokens.get(calendar-date-today-selected-state-outline-color);
+    }
+}
+
+.ngx-dt-calendar-cell:where(:not([aria-disabled='true'])):hover
+    > .ngx-dt-calendar-cell-content:where(:not(.ngx-dt-calendar-cell-selected)) {
+    background-color: tokens.get(calendar-date-hover-state-background-color);
+}
+
+.ngx-dt-calendar-cell-active:focus-visible
+    > .ngx-dt-calendar-cell-content:where(:not(.ngx-dt-calendar-cell-selected)) {
+    background-color: tokens.get(calendar-date-focus-state-background-color);
+}
+
+// The cells of a disabled picker and the ones that cannot be selected
+.ngx-dt-calendar-cell[aria-disabled='true'] > .ngx-dt-calendar-cell-content {
+    cursor: default;
+}
+
+// A day that cannot be selected is hatched: a pattern, not a shade alone
+.ngx-dt-calendar-cell-disabled {
+    > .ngx-dt-calendar-cell-content:where(:not(.ngx-dt-calendar-cell-selected)) {
+        background-image: repeating-linear-gradient(
+            135deg,
+            tokens.get(calendar-date-disabled-state-hatch-color) 0 1.5px,
+            transparent 1.5px 5px
+        );
+        color: tokens.get(calendar-date-disabled-state-text-color);
+    }
+
+    > .ngx-dt-calendar-cell-selected {
+        opacity: 0.4;
+    }
+
+    // The ring of today follows the paler text
+    > .ngx-dt-calendar-cell-today:where(:not(.ngx-dt-calendar-cell-selected)) {
+        border-color: color-mix(in srgb, currentColor 50%, transparent);
+    }
+}
+
+// The round ends follow the direction of the text: logical radii
+.ngx-dt-calendar-cell-in-range {
+    background: tokens.get(calendar-date-in-range-state-background-color);
+}
+
+.ngx-dt-calendar-cell-range-from {
+    border-start-start-radius: tokens.get(calendar-date-shape);
+    border-end-start-radius: tokens.get(calendar-date-shape);
+}
+
+.ngx-dt-calendar-cell-range-to {
+    border-start-end-radius: tokens.get(calendar-date-shape);
+    border-end-end-radius: tokens.get(calendar-date-shape);
+}
+
+// The range a click on the pointed cell would select: a lighter band of its own, over the one of
+// the selected range, so that each keeps its shape
+.ngx-dt-calendar-cell-in-preview::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: tokens.get(calendar-date-preview-state-background-color);
+}
+
+.ngx-dt-calendar-cell-preview-start::before {
+    border-start-start-radius: tokens.get(calendar-date-shape);
+    border-end-start-radius: tokens.get(calendar-date-shape);
+}
+
+.ngx-dt-calendar-cell-preview-end::before {
+    border-start-end-radius: tokens.get(calendar-date-shape);
+    border-end-end-radius: tokens.get(calendar-date-shape);
+}
+
+// The pointed end of the previewed range: a dashed circle that covers the band and the grey of the hover,
+// as specific as the hover and after it
+.ngx-dt-calendar-cell.ngx-dt-calendar-cell-pointed
+    > .ngx-dt-calendar-cell-content:where(:not(.ngx-dt-calendar-cell-selected)) {
+    border: 1px dashed tokens.get(calendar-date-preview-state-outline-color);
+    background-color: tokens.get(surface);
+}
+
+// The hint of a cell that cannot be selected. It takes no pointer: the cells under it keep the hover
+.cdk-overlay-pane.ngx-dt-calendar-tooltip-pane {
+    pointer-events: none;
+}
+
+.ngx-dt-calendar-cell-tooltip {
+    display: block;
+    max-width: 16em;
+    padding: 0.45em 0.6em;
+    border-radius: tokens.get(tooltip-shape);
+    background: tokens.get(tooltip-background-color);
+    color: tokens.get(tooltip-text-color);
+    font-family: tokens.get(text-font);
+    font-size: tokens.get(tooltip-text-size);
+    line-height: 1.3;
+    text-align: center;
+}

@@ -8,11 +8,11 @@
     "build": "ng build",
     "watch": "ng build picker --watch --configuration development",
     "build:lib": "ng build picker && tsc -p projects/picker/schematics/tsconfig.build.json",
-    "build:css": "sass --style=compressed projects/picker/src/sass/picker.scss dist/picker/assets/style/picker.min.css",
     "release": "commit-and-tag-version",
     "test": "ng test picker",
     "test:ci": "ng test picker --watch=false --no-progress --coverage",
     "test:schematics": "vitest run --root projects/picker/schematics",
+    "test:styles": "vitest run --root projects/picker/styles-tests",
     "lint": "ng lint",
     "prepare": "husky"
   },

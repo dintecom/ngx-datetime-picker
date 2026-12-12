@@ -1,4 +1,12 @@
-import { Component, computed, forwardRef, inject, input, model } from '@angular/core';
+import {
+    Component,
+    computed,
+    forwardRef,
+    inject,
+    input,
+    model,
+    ViewEncapsulation,
+} from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { getDayPeriodName, isHour12Locale } from '../utils/locale-utils';
 import { DateTimeAdapter } from './adapters/date-time-adapter';
@@ -19,6 +27,8 @@ import { NgxTimerBox } from './timer-box';
     selector: 'ngx-hour-input',
     exportAs: 'ngxHourInput',
     templateUrl: './hour-input.html',
+    styleUrls: ['./hour-input.scss', './hour12.scss', './controls.scss'],
+    encapsulation: ViewEncapsulation.None,
     imports: [NgxTimerBox],
     host: {
         class: 'ngx-hour-input',

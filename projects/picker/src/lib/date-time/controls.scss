@@ -1,0 +1,93 @@
+// The buttons and the controls of the picker: the calendar, the timer and the container share them.
+// Each of them takes this stylesheet, Angular adds it to the page once
+@use '../../sass/tokens';
+
+// A button of the picker has no look of the page: the arrows, the period, AM/PM, Cancel and Set
+.ngx-dt-control-button {
+    display: inline-block;
+    margin: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background-color: transparent;
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &:disabled {
+        cursor: default;
+    }
+}
+
+.ngx-dt-control-button-content {
+    position: relative;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    transition: background-color 100ms linear;
+}
+
+// The text of a button is in the middle whatever the font: it is trimmed to the capitals over the baseline
+.ngx-dt-control-button-label {
+    text-box: trim-both cap alphabetic;
+}
+
+// A control that the keyboard reaches lights up with the focus of the keyboard, not with a click
+.ngx-dt-control {
+    outline: none;
+    cursor: pointer;
+
+    &:focus-visible > .ngx-dt-control-content {
+        background-color: tokens.get(control-hover-state-background-color);
+    }
+
+    &[aria-disabled='true'] {
+        cursor: default;
+    }
+}
+
+// The arrows of the calendar and the timer light up under the mouse and with the focus of the keyboard
+.ngx-dt-control-arrow-button {
+    .ngx-dt-control-button-content {
+        width: 1.5em;
+        height: 1.5em;
+        border-radius: tokens.get(icon-button-shape);
+    }
+
+    &:not(:disabled):hover > .ngx-dt-control-button-content,
+    &:focus-visible > .ngx-dt-control-button-content {
+        background-color: tokens.get(control-hover-state-background-color);
+    }
+
+    &:disabled {
+        opacity: 0.4;
+    }
+
+    svg {
+        width: 50%;
+        height: 50%;
+        fill: currentColor;
+    }
+}
+
+// A text for the screen readers only
+.ngx-hidden-accessible {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ngx-dt-control-button-content {
+        transition: none;
+    }
+}

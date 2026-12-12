@@ -10,6 +10,7 @@ import {
     linkedSignal,
     model,
     output,
+    ViewEncapsulation,
 } from '@angular/core';
 import {
     clampFields,
@@ -48,6 +49,8 @@ function dayOrNull(value: NgxDateTimeFields | null | undefined): NgxDateTimeFiel
     selector: 'ngx-date-time-calendar',
     exportAs: 'ngxDateTimeCalendar',
     templateUrl: './calendar.html',
+    styleUrls: ['./calendar.scss', './controls.scss'],
+    encapsulation: ViewEncapsulation.None,
     host: {
         class: 'ngx-dt-calendar',
     },

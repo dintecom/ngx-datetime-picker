@@ -32,6 +32,7 @@ import { NgxDateTimeDuration } from './date-time-duration';
     template: '<ngx-date-time-container />',
     styles: `
         :host {
+            display: inline-block;
             --ngx-dt-enter-animation-duration: 0;
             --ngx-dt-leave-animation-duration: 0;
         }

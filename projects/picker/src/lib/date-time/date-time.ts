@@ -554,7 +554,7 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
         ).instance;
 
         // The position depends on the size of the calendar, which is there after the render. It stays then:
-        // the popup follows the input on a scroll and does not jump to another side, as the datepicker of Material
+        // the popup follows the input on a scroll and does not jump to another side
         afterNextRender(
             () => {
                 popupRef.updatePosition();
@@ -568,7 +568,6 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
 
     /**
      * Below the input or above it, at its start or at its end. A popup that fits nowhere is pushed into the viewport.
-     * The positions of the datepicker of Material.
      */
     private createPopupPositionStrategy(
         dtInput: NgxDateTimeInput<T>,

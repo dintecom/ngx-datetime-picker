@@ -33,10 +33,10 @@ export const DEMOS: readonly Demo[] = [
         loadComponent: () => import('./demos/picker-modes').then(m => m.PickerModes),
     },
     {
-        path: 'inline-picker',
-        label: 'Inline Picker',
-        icon: '📌',
-        loadComponent: () => import('./demos/inline-picker').then(m => m.InlinePicker),
+        path: 'theming',
+        label: 'Theming',
+        icon: '🎨',
+        loadComponent: () => import('./demos/theming').then(m => m.Theming),
     },
     {
         path: 'auto-select',
@@ -67,13 +67,6 @@ export const DEMOS: readonly Demo[] = [
         label: 'Localization',
         icon: '🌍',
         loadComponent: () => import('./demos/localization').then(m => m.Localization),
-    },
-    {
-        path: 'locale-per-component',
-        label: 'Locale per Component',
-        icon: '🗺️',
-        loadComponent: () =>
-            import('./demos/lazy-locale-providers').then(m => m.LazyLocaleProviders),
     },
     {
         path: 'date-adapters',

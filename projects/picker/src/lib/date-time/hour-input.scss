@@ -1,0 +1,20 @@
+// The input of an hour: a box of the timer and AM/PM, the sizes as in the timer of the picker
+.ngx-hour-input,
+.ngx-hour-input * {
+    box-sizing: border-box;
+}
+
+.ngx-hour-input {
+    display: flex;
+    gap: 8px;
+    // The time is written hours first in any direction, as in the timer
+    direction: ltr;
+
+    .ngx-dt-timer-box {
+        width: auto;
+    }
+
+    .ngx-dt-timer-hour12-box {
+        display: flex;
+    }
+}

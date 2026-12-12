@@ -30,7 +30,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ci
       - run: npm run test:schematics
+      - run: npm run test:styles
       # The package as it is published: partial compilation, the bundled typings, the exports
       - run: npm run build:lib
-      # The demo, which the tests do not compile; it compiles the theme of the picker too
+      # The demo, which the tests do not compile; it compiles the theming of the picker too
       - run: npm run build

@@ -8,6 +8,7 @@ import {
     Injector,
     input,
     output,
+    ViewEncapsulation,
 } from '@angular/core';
 import { addSeconds, differenceInSeconds, NgxDateTimeFields } from '../utils/date-fields';
 import { getDayPeriodName, isHour12Locale } from '../utils/locale-utils';
@@ -40,6 +41,8 @@ type TimerUnit = keyof typeof SECONDS_IN;
     selector: 'ngx-date-time-timer',
     exportAs: 'ngxDateTimeTimer',
     templateUrl: './timer.html',
+    styleUrls: ['./timer.scss', './hour12.scss'],
+    encapsulation: ViewEncapsulation.None,
     host: {
         class: 'ngx-dt-timer',
         tabindex: '-1',

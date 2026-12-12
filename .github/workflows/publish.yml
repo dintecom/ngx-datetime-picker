@@ -73,8 +73,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ci
       - run: npm run test:schematics
+      - run: npm run test:styles
       - run: npm run build:lib
-      - run: npm run build:css
       - id: pages
         uses: actions/configure-pages@v6
       # The site is served under the path of the repository, or at the root with a custom domain
