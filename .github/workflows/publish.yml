@@ -82,6 +82,14 @@ jobs:
       # The build prerenders the page of each tab. A path that is not a tab gets 404.html, the shell of the application:
       # it shows that there is no such page
       - run: cp dist/date-time-picker-app/browser/index.csr.html dist/date-time-picker-app/browser/404.html
+      # GitHub Pages answers /tab with a redirect to /tab/ when the page is tab/index.html, and the router takes
+      # the slash off again. It serves tab.html at /tab itself
+      - run: |
+          cd dist/date-time-picker-app/browser
+          for page in */index.html; do
+            mv "$page" "${page%/index.html}.html"
+            rmdir "${page%/index.html}"
+          done
       - run: npm publish --ignore-scripts
         working-directory: dist/picker
       # The demo of the published version, deployed by the next job
