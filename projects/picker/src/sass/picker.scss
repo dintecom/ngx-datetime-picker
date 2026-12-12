@@ -71,7 +71,7 @@ $theme-color: #3f51b5;
     // The column of the week numbers. A padding, not a margin of the table: the days are as high as
     // they are wide, their padding is a percentage of the width of the view
     &.ngx-calendar-weeks {
-        padding-inline-start: 1.6em;
+        padding-inline-start: 1.8em;
     }
 }
 
@@ -96,11 +96,15 @@ $theme-color: #3f51b5;
     .ngx-dt-calendar-header {
         color: rgba(0, 0, 0, 0.4);
 
+        // Explicitly: a reset of the page, such as th { text-align: inherit } of Bootstrap, must not move it
+        th {
+            text-align: center;
+        }
+
         .ngx-dt-weekdays {
             th {
                 font-size: 0.7em;
                 font-weight: 400;
-                text-align: center;
                 padding-bottom: 1em;
             }
         }
@@ -121,7 +125,7 @@ $theme-color: #3f51b5;
 
             // Over the column of the week numbers too
             &.ngx-calendar-weeks:after {
-                inset-inline-start: -2.1em;
+                inset-inline-start: -2.3em;
             }
         }
     }
@@ -147,9 +151,11 @@ $theme-color: #3f51b5;
         inset-inline-end: 0;
         display: block;
         align-content: center;
-        // 1.6em at the font size of the table
-        width: 2em;
-        font-size: 0.8em;
+        // From the edge of the calendar to the days: 2.3em at the font size of the table.
+        // The number is in the middle between the edge and the line
+        width: calc(2.3em / 0.64);
+        // Smaller than the days, but bold, so that it is not taken for a day
+        font-size: 0.64em;
         font-weight: bold;
         line-height: 1;
         text-align: center;
@@ -191,12 +197,15 @@ $theme-color: #3f51b5;
         cursor: pointer;
     }
 
+    // A day of another month is smaller, not pale: it can be selected
     .ngx-dt-calendar-cell-out {
-        opacity: 0.2;
+        font-size: 0.64em;
+        opacity: 0.7;
     }
 
+    // A share of the color of the text: the ring shows on any background
     .ngx-dt-calendar-cell-today:not(.ngx-dt-calendar-cell-selected) {
-        border-color: rgba(0, 0, 0, 0.4);
+        border-color: color-mix(in srgb, currentColor 45%, transparent);
     }
 
     .ngx-dt-calendar-cell-selected {
@@ -208,11 +217,21 @@ $theme-color: #3f51b5;
         }
     }
 
+    // A day that cannot be selected is hatched: a pattern, not a shade alone
     .ngx-dt-calendar-cell-disabled {
         cursor: default;
 
         & > .ngx-dt-calendar-cell-content:not(.ngx-dt-calendar-cell-selected) {
             color: rgba(0, 0, 0, 0.4);
+            background-image: repeating-linear-gradient(
+                135deg,
+                var(
+                        --ngx-dt-disabled-hatch-color,
+                        color-mix(in srgb, currentColor 25%, transparent)
+                    )
+                    0 1.5px,
+                transparent 1.5px 5px
+            );
         }
 
         & > .ngx-dt-calendar-cell-content.ngx-dt-calendar-cell-selected {
@@ -220,7 +239,7 @@ $theme-color: #3f51b5;
         }
 
         & > .ngx-dt-calendar-cell-today:not(.ngx-dt-calendar-cell-selected) {
-            border-color: rgba(0, 0, 0, 0.2);
+            border-color: color-mix(in srgb, currentColor 50%, transparent);
         }
     }
 
@@ -234,16 +253,61 @@ $theme-color: #3f51b5;
     .ngx-dt-calendar-cell-in-range {
         background: rgba($theme-color, 0.2);
 
+        // Logical radii: the round ends follow the direction of the text
         &.ngx-dt-calendar-cell-range-from {
-            border-top-left-radius: 999px;
-            border-bottom-left-radius: 999px;
+            border-start-start-radius: 999px;
+            border-end-start-radius: 999px;
         }
 
         &.ngx-dt-calendar-cell-range-to {
-            border-top-right-radius: 999px;
-            border-bottom-right-radius: 999px;
+            border-start-end-radius: 999px;
+            border-end-end-radius: 999px;
         }
     }
+
+    // The range a click on the pointed cell would select: a lighter band of its own, over the one of
+    // the selected range, so that each keeps its shape
+    .ngx-dt-calendar-cell-in-preview::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: rgba($theme-color, 0.12);
+    }
+
+    .ngx-dt-calendar-cell-preview-start::before {
+        border-start-start-radius: 999px;
+        border-end-start-radius: 999px;
+    }
+
+    .ngx-dt-calendar-cell-preview-end::before {
+        border-start-end-radius: 999px;
+        border-end-end-radius: 999px;
+    }
+
+    // The pointed end of the previewed range: a dashed circle that covers the band and the grey of the hover
+    .ngx-dt-calendar-cell.ngx-dt-calendar-cell-pointed
+        > .ngx-dt-calendar-cell-content:not(.ngx-dt-calendar-cell-selected) {
+        border: 1px dashed $theme-color;
+        background-color: #fff;
+    }
+}
+
+// The hint of a cell that cannot be selected. It takes no pointer: the cells under it keep the hover
+.cdk-overlay-pane.ngx-dt-calendar-tooltip-pane {
+    pointer-events: none;
+}
+
+.ngx-dt-calendar-cell-tooltip {
+    display: block;
+    max-width: 16em;
+    padding: 0.45em 0.6em;
+    border-radius: 4px;
+    background: rgba(33, 33, 33, 0.92);
+    color: #fff;
+    // The size of the hint in the picker, whose font is 1rem
+    font-size: 0.75rem;
+    line-height: 1.3;
+    text-align: center;
 }
 
 .ngx-dt-timer {
@@ -385,7 +449,22 @@ $theme-color: #3f51b5;
         height: 1em;
         margin: 0.1em;
         transition: transform 200ms ease;
+
+        svg {
+            fill: currentColor;
+        }
     }
+}
+
+// The period of a calendar with one view: the text of the period button without the button
+.ngx-dt-control-period-text {
+    display: block;
+    align-content: center;
+    height: 1.5em;
+    padding: 0 0.5em;
+    white-space: nowrap;
+    text-box: trim-both cap alphabetic;
+    cursor: default;
 }
 
 .ngx-dt-control-arrow-button {
@@ -404,7 +483,7 @@ $theme-color: #3f51b5;
     }
 
     &[disabled] {
-        color: rgba(0, 0, 0, 0.4);
+        opacity: 0.4;
         cursor: default;
     }
 
@@ -451,9 +530,16 @@ $theme-color: #3f51b5;
         flex-direction: column;
         flex: 1 1 auto;
         min-height: 0;
+    }
+
+    // The rows keep their height, they scroll above the buttons
+    .ngx-dt-container-content {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
         overflow-y: auto;
 
-        // The rows keep their height, the inner scrolls
         > * {
             flex: none;
         }
@@ -472,13 +558,10 @@ $theme-color: #3f51b5;
         height: calc((var(--ngx-dt-dialog-width) - 1em) * 6 / 7 + 5.25em);
     }
 
-    // At the bottom of the dialog, over the rows that scroll under them
+    // At the bottom of the dialog, under the rows that scroll
     .ngx-dt-container-buttons {
-        position: sticky;
-        bottom: 0;
+        flex: none;
         margin-top: auto;
-        background: #ffffff;
-        box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.12);
     }
 }
 
@@ -502,21 +585,19 @@ $theme-color: #3f51b5;
         max-height: none;
         border-radius: 0;
 
-        .ngx-dt-container-inner {
+        .ngx-dt-container-content {
             align-items: center;
-        }
-
-        .ngx-dt-container-buttons {
-            align-self: stretch;
         }
     }
 }
 
+// The rows above them end with no line of their own: the last one of the content is its last child
 .ngx-dt-container-buttons {
     display: flex;
     width: 100%;
     height: 2em;
     color: $theme-color;
+    border-top: 1px solid rgba(0, 0, 0, 0.12);
 }
 
 .ngx-dt-container-control-button {

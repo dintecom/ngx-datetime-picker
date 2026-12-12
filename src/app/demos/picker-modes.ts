@@ -57,6 +57,7 @@ provideNgxDateTime({
 // The parts of the picker that have their own colors
 .custom-panel .ngx-dt-calendar-control,
 .custom-panel .ngx-dt-calendar-cell,
+.custom-panel .ngx-dt-timer-hour12,
 .custom-panel .ngx-dt-container-buttons {
   color: white;
 }

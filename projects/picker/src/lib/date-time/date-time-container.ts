@@ -27,12 +27,40 @@ import {
     adapterLocale,
     currentFields,
     existingFields,
+    isDateSelectable,
     NGX_EDITED_DATE,
     NgxDateTimeBase,
     rangeEnds,
 } from './date-time-base';
 import { NgxDateTimeIntl } from './date-time-intl';
 import { NgxTimer } from './timer';
+
+/** The min and the max that maxRange gives: null is no bound */
+type Bounds = readonly [NgxDateTimeFields | null, NgxDateTimeFields | null];
+
+const NO_BOUNDS: Bounds = [null, null];
+
+/** The later of two bounds: null is no bound */
+function laterOf(
+    first: NgxDateTimeFields | null,
+    second: NgxDateTimeFields | null,
+): NgxDateTimeFields | null {
+    if (first === null || second === null) {
+        return first ?? second;
+    }
+    return compareFields(first, second) >= 0 ? first : second;
+}
+
+/** The earlier of two bounds: null is no bound */
+function earlierOf(
+    first: NgxDateTimeFields | null,
+    second: NgxDateTimeFields | null,
+): NgxDateTimeFields | null {
+    if (first === null || second === null) {
+        return first ?? second;
+    }
+    return compareFields(first, second) <= 0 ? first : second;
+}
 
 /**
  * The content of a picker: the calendar, the timer, the range info and the buttons.
@@ -94,6 +122,51 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
      * the one the keyboard navigation moves. The date and time on the clock, as all the dates of the container.
      */
     readonly pickerMoment = this._pickerMoment.asReadonly();
+
+    /**
+     * The bounds that maxRange gives the calendar and the timer, around the other end of the range.
+     * The calendar of the range mode takes them for the 'to' it selects after the 'from' only:
+     * another day there starts a new range. Its timer changes the active end of a range with both ends.
+     */
+    protected readonly rangeBounds = computed<{ calendar: Bounds; timer: Bounds }>(() => {
+        const mode = this.picker.selectMode();
+        if (mode === 'single' || this.picker.maxRange() === null) {
+            return { calendar: NO_BOUNDS, timer: NO_BOUNDS };
+        }
+        const [from, to] = this.selectedEnds();
+        const forFrom = (): Bounds =>
+            to !== null ? [this.picker.earliestRangeStart(to), null] : NO_BOUNDS;
+        const forTo = (): Bounds => {
+            const latest = from !== null ? this.picker.latestRangeEnd(from) : null;
+            // The picker selects no seconds it does not show: the last time is the start of the last minute
+            return [null, latest && this.shownTime(latest)];
+        };
+
+        if (mode === 'range') {
+            return {
+                calendar: to === null ? forTo() : NO_BOUNDS,
+                timer: this.activeSelectedIndex() === 0 ? forFrom() : forTo(),
+            };
+        }
+        const bounds = mode === 'rangeFrom' ? forFrom() : forTo();
+        return { calendar: bounds, timer: bounds };
+    });
+
+    /** The min and the max of the calendar: the ones of the picker, narrowed by maxRange */
+    protected readonly calendarMin = computed(() =>
+        laterOf(this.picker.minFields(), this.rangeBounds().calendar[0]),
+    );
+    protected readonly calendarMax = computed(() =>
+        earlierOf(this.picker.maxFields(), this.rangeBounds().calendar[1]),
+    );
+
+    /** The min and the max of the timer: the ones of the picker, narrowed by maxRange */
+    protected readonly timerMin = computed(() =>
+        laterOf(this.picker.minFields(), this.rangeBounds().timer[0]),
+    );
+    protected readonly timerMax = computed(() =>
+        earlierOf(this.picker.maxFields(), this.rangeBounds().timer[1]),
+    );
 
     /** The times of the range ends, a new day of an end keeps the time of the end */
     private retainStartTime: NgxDateTimeFields | null = null;
@@ -249,10 +322,14 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
         if (!this.isEnabled()) {
             return;
         }
-        this.setPickerMoment(time);
+        // The time stays in the range that maxRange leaves for the active end
+        this.setPickerMoment(clampFields(time, this.timerMin(), this.timerMax()));
         const moment = this.pickerMoment();
 
-        if (moment === null || !this.picker.dateTimeChecker(moment)) {
+        if (
+            moment === null ||
+            !isDateSelectable(moment, this.picker.fieldsFilter(), this.timerMin(), this.timerMax())
+        ) {
             return;
         }
 
@@ -462,8 +539,8 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     ): NgxDateTimeFields {
         return clampFields(
             time !== null ? withTimeOf(date, this.shownTime(time)) : date,
-            this.picker.minFields(),
-            this.picker.maxFields(),
+            this.calendarMin(),
+            this.calendarMax(),
         );
     }
 
@@ -479,11 +556,18 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
             this.picker.pickerType() === 'dateTime' && moment !== null
                 ? withTimeOf(date, moment)
                 : date,
-            this.picker.minFields(),
-            this.picker.maxFields(),
+            this.calendarMin(),
+            this.calendarMax(),
         );
 
-        return this.picker.dateTimeChecker(result) ? result : null;
+        return isDateSelectable(
+            result,
+            this.picker.fieldsFilter(),
+            this.calendarMin(),
+            this.calendarMax(),
+        )
+            ? result
+            : null;
     }
 
     /** Whether the picker moment of the active end is after 'to', or before 'from' */

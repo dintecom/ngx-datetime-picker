@@ -363,8 +363,10 @@ The labels of `NgxDateTimeIntl` are one signal, `labels`, the `changes` stream i
 
 `NgxDateTimeLabels` is the type of the labels, `NGX_DATE_TIME_DEFAULT_LABELS` are the English ones, the default ones.
 The labels for screen readers of the timer inputs are new: `hourInputLabel`, `minuteInputLabel` and `secondInputLabel`.
-They were in English only. `pickerLabel` is new too: the name of the popup and the dialog. Labels of your own
-that spread `NGX_DATE_TIME_DEFAULT_LABELS` get the English ones; a full `NgxDateTimeLabels` object needs these keys.
+They were in English only. `pickerLabel` is new too: the name of the popup and the dialog. So are the hints of the
+days that cannot be selected: `minDateLabel`, `maxDateLabel`, `maxRangeStartLabel` and `maxRangeEndLabel`, with a
+`{date}` placeholder for the bound. Labels of your own that spread `NGX_DATE_TIME_DEFAULT_LABELS` get the English
+ones; a full `NgxDateTimeLabels` object needs these keys.
 The label getters of the timer (`upHourButtonLabel` … `downSecondButtonLabel`) and of the container (`cancelLabel`,
 `setLabel`, `fromLabel`, `toLabel`) are removed: read the labels from `NgxDateTimeIntl`.
 

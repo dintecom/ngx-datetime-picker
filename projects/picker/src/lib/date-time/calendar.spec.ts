@@ -326,6 +326,35 @@ describe('NgxCalendar', () => {
             expect(calendar.currentView()).toBe(NgxCalendarView.MULTI_YEAR);
         });
 
+        it('should show the period of multiYearOnly as a text: it has no other view to switch to', () => {
+            const fixture = TestBed.createComponent(NgxCalendar);
+            fixture.componentRef.setInput('pickerMoment', fields(2018, JAN, 31));
+            fixture.componentRef.setInput('multiYearOnly', true);
+            fixture.detectChanges();
+            const element: HTMLElement = fixture.nativeElement;
+
+            expect(element.querySelector('.ngx-dt-control-period-button')).toBeNull();
+            const text = element.querySelector('.ngx-dt-control-period-text')!;
+            expect(text.textContent.trim()).toBe('2018');
+            expect(text.getAttribute('aria-hidden')).toBe('true');
+        });
+
+        it('should name the period button after the view it switches to', () => {
+            const fixture = TestBed.createComponent(NgxCalendar);
+            fixture.componentRef.setInput('pickerMoment', fields(2018, JAN, 31));
+            fixture.componentRef.setInput('yearOnly', true);
+            fixture.detectChanges();
+            const button = (): HTMLButtonElement =>
+                fixture.nativeElement.querySelector('.ngx-dt-control-period-button');
+
+            // The months of yearOnly switch to the years, the years back to the months
+            expect(button().getAttribute('aria-label')).toBe('Choose month and year');
+            button().click();
+            fixture.detectChanges();
+            expect(fixture.componentInstance.currentView()).toBe(NgxCalendarView.MULTI_YEAR);
+            expect(button().getAttribute('aria-label')).toBe('Change to month view');
+        });
+
         it('should go to the view of the days of the picked month without yearOnly', () => {
             const calendar = createCalendar({ startView: NgxCalendarView.YEAR });
 

@@ -62,6 +62,11 @@ or in the `styles` of `angular.json`:
 
 The overlay styles of the CDK (`overlay-prebuilt.css`) are not needed: the CDK adds them itself.
 
+In the calendar a day that cannot be selected is hatched, and the pointer or the focus on it shows why: before
+`min`, after `max` or out of the longest range. The color of the hatching is `--ngx-dt-disabled-hatch-color`.
+A day of another month is smaller, as it can be selected. In the range modes the pointer shows the range that
+a click would select.
+
 ## How to Use
 
 ### Application configuration
@@ -135,6 +140,61 @@ openPicker(): void {
   this.picker().open();
 }
 ```
+
+### A range on two form controls
+
+A `rangeFrom` and a `rangeTo` input inside `ngxDateTimeRange` have a form control each, with one date:
+the picker of each input shows the whole range and selects the end of its input.
+
+```html
+<div ngxDateTimeRange [formGroup]="form">
+    <input
+        formControlName="start"
+        [ngxDateTime]="from"
+        [ngxDateTimeTrigger]="from"
+        selectMode="rangeFrom"
+        required
+    />
+    <ngx-date-time #from pickerType="date" />
+    <input
+        formControlName="end"
+        [ngxDateTime]="to"
+        [ngxDateTimeTrigger]="to"
+        selectMode="rangeTo"
+        required
+    />
+    <ngx-date-time #to pickerType="date" />
+</div>
+```
+
+As in Material, the picker drops the other end that the selected one puts out of the range: a 'from' selected
+after the 'to' empties the control of the 'to'. A typed date changes its own control only: while the 'from' is after
+the 'to', both controls have the `ngxDateTimeRange` error. Each control has the errors of its own date:
+`required`, `ngxDateTimeMin`, `ngxDateTimeMax`, `ngxDateTimeFilter`, `ngxDateTimeParse`.
+
+### The longest range
+
+`maxRange` is the longest range of the range modes: the 'to' is not later than the 'from' and it.
+It is a length of time on the calendar and the clock, `NgxDateTimeDuration`: `years`, `months`, `days`, `hours`,
+`minutes` and `seconds`, added in this order. Three and a half days are `{ days: 3, hours: 12 }`.
+
+```html
+<input [ngxDateTime]="picker" selectMode="range" [maxRange]="{ days: 7 }" [formControl]="week" />
+<ngx-date-time #picker pickerType="date" />
+
+<!-- Two controls: maxRange of ngxDateTimeRange is the one of both inputs -->
+<div ngxDateTimeRange [maxRange]="{ months: 12 }" [formGroup]="form">…</div>
+```
+
+- The picker does not select a date past it, as one past `min` and `max`: the days after the 'from' and `maxRange`
+  in the picker of the 'to', the days before the 'to' less `maxRange` in the picker of the 'from'. The picker of
+  the `range` mode bounds the 'to' once the 'from' is selected, and the time of the end that its timer changes.
+- A typed range that is longer has the `ngxDateTimeMaxRange` error, on both controls of `ngxDateTimeRange`.
+- The range is measured as the picker shows it. A picker of dates (`pickerType="date"`) counts the days, whatever
+  the time of the values, and the time of `maxRange` does not count: `{ days: 3 }` is March 1 to March 4.
+  With a timer it is the time on the clock: `{ days: 3, hours: 12 }` from March 1, 10:00 is March 4, 22:00.
+- The months and the years are the ones of the calendar of the picker: January 31 and a month is the last day
+  of February.
 
 ### Keyboard
 
@@ -634,18 +694,19 @@ The default of an input marked **global** comes from the [global options](#globa
 
 ## Properties for `input[ngxDateTime]`
 
-| Name                | Type                                      | Default         | Description                                                                                                                                                                                                                                              |
-| :------------------ | :---------------------------------------- | :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ngxDateTime`       | `NgxDateTime<T>`                          | required        | The picker of the input.                                                                                                                                                                                                                                 |
-| `ngxDateTimeFilter` | `(date: T \| null) => boolean`            | `null`          | Whether a date can be selected.                                                                                                                                                                                                                          |
-| `disabled`          | boolean                                   | `false`         | Whether the input is disabled. A form control disables it too, `isDisabled()` gives the state.                                                                                                                                                           |
-| `min`               | `<T>`                                     | `null`          | The minimum valid date time. It only narrows the years that the format takes, `minDate()` gives the one in use.                                                                                                                                          |
-| `max`               | `<T>`                                     | `null`          | The maximum valid date time. It only narrows the years that the format takes, `maxDate()` gives the one in use.                                                                                                                                          |
-| `selectMode`        | `single`, `range`, `rangeFrom`, `rangeTo` | `single`        | `single`: one value; `range`: a range of dates; `rangeFrom`: the input shows and the picker selects the 'from' of a range only; `rangeTo`: the same for the 'to'. A `rangeFrom` and a `rangeTo` input on one form control are the two ends of one range. |
-| `rangeSeparator`    | string                                    | `-`, **global** | The text between the 'from' and the 'to' in the input, in the range modes.                                                                                                                                                                               |
-| `required`          | boolean                                   | `false`         | Range modes: both ends are required.                                                                                                                                                                                                                     |
-| `value`             | T/null                                    | not set         | The value of the single mode, without a form. `currentValue()` gives the value in use.                                                                                                                                                                   |
-| `values`            | (T/null)[]                                | not set         | The 'from' and the 'to' of the range modes, without a form. `currentValues()` gives the values in use.                                                                                                                                                   |
+| Name                | Type                                      | Default         | Description                                                                                                                                                                                                                                                                                                                 |
+| :------------------ | :---------------------------------------- | :-------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ngxDateTime`       | `NgxDateTime<T>`                          | required        | The picker of the input.                                                                                                                                                                                                                                                                                                    |
+| `ngxDateTimeFilter` | `(date: T \| null) => boolean`            | `null`          | Whether a date can be selected.                                                                                                                                                                                                                                                                                             |
+| `disabled`          | boolean                                   | `false`         | Whether the input is disabled. A form control disables it too, `isDisabled()` gives the state.                                                                                                                                                                                                                              |
+| `min`               | `<T>`                                     | `null`          | The minimum valid date time. It only narrows the years that the format takes, `minDate()` gives the one in use.                                                                                                                                                                                                             |
+| `max`               | `<T>`                                     | `null`          | The maximum valid date time. It only narrows the years that the format takes, `maxDate()` gives the one in use.                                                                                                                                                                                                             |
+| `maxRange`          | `NgxDateTimeDuration`                     | `null`          | Range modes: the longest range, as `{ days: 7 }`. See [The longest range](#the-longest-range). `maxRangeInUse()` gives the one in use.                                                                                                                                                                                      |
+| `selectMode`        | `single`, `range`, `rangeFrom`, `rangeTo` | `single`        | `single`: one value; `range`: a range of dates; `rangeFrom`: the input shows and the picker selects the 'from' of a range only; `rangeTo`: the same for the 'to'. A `rangeFrom` and a `rangeTo` input on one form control are the two ends of one range, as are the two inside `ngxDateTimeRange`, each on its own control. |
+| `rangeSeparator`    | string                                    | `-`, **global** | The text between the 'from' and the 'to' in the input, in the range modes.                                                                                                                                                                                                                                                  |
+| `required`          | boolean                                   | `false`         | Range modes: both ends are required.                                                                                                                                                                                                                                                                                        |
+| `value`             | T/null                                    | not set         | The value of the single mode, without a form. `currentValue()` gives the value in use.                                                                                                                                                                                                                                      |
+| `values`            | (T/null)[]                                | not set         | The 'from' and the 'to' of the range modes, without a form. `currentValues()` gives the values in use.                                                                                                                                                                                                                      |
 
 ## Events for `input[ngxDateTime]`
 
@@ -660,14 +721,15 @@ Both give an `NgxDateTimeInputEvent<T>`: `source` the directive, `value` the val
 
 The input validates its form control:
 
-| Error                      | When                                                                                                   |
-| :------------------------- | :----------------------------------------------------------------------------------------------------- |
-| `ngxDateTimeParse`         | the typed text is not a date, the model is `null`                                                      |
-| `ngxDateTimeMin`           | the value, or the 'from' of a complete range, is before `min`                                          |
-| `ngxDateTimeMax`           | the value, or the 'to' of a complete range, is after `max`                                             |
-| `ngxDateTimeFilter`        | single mode: the value does not pass `ngxDateTimeFilter`                                               |
-| `ngxDateTimeRange`         | range modes: the 'from' is after the 'to'                                                              |
-| `ngxRequiredDateTimeRange` | range modes with `required`: the 'from' or the 'to' is missing; no error for a control value of `null` |
+| Error                      | When                                                                                                                                |
+| :------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- |
+| `ngxDateTimeParse`         | the typed text is not a date, the model is `null`                                                                                   |
+| `ngxDateTimeMin`           | the value, or the 'from' of a complete range, is before `min`                                                                       |
+| `ngxDateTimeMax`           | the value, or the 'to' of a complete range, is after `max`                                                                          |
+| `ngxDateTimeFilter`        | single mode and a range on two controls: the value does not pass `ngxDateTimeFilter`                                                |
+| `ngxDateTimeRange`         | range modes: the 'from' is after the 'to'                                                                                           |
+| `ngxDateTimeMaxRange`      | range modes with `maxRange`: the 'to' is later than the 'from' and `maxRange`; the error has `maxRange` and `actual`, the two dates |
+| `ngxRequiredDateTimeRange` | range modes with `required`: the 'from' or the 'to' is missing; no error for a control value of `null`                              |
 
 A text that is not a date gives `ngxDateTimeParse` together with `required` of `Validators.required`,
 as the model is `null`: show the message of `ngxDateTimeParse` first.
@@ -692,6 +754,7 @@ The inline picker has the inputs of `ngx-date-time` that do not concern the popu
 | `ngxDateTimeFilter` | `(date: T \| null) => boolean`            | `null`   | Whether a date can be selected.                                                                                  |
 | `min`               | `<T>`                                     | `null`   | The minimum valid date time.                                                                                     |
 | `max`               | `<T>`                                     | `null`   | The maximum valid date time.                                                                                     |
+| `maxRange`          | `NgxDateTimeDuration`                     | `null`   | Range modes: the longest range, as `{ days: 7 }`. See [The longest range](#the-longest-range).                   |
 | `selectMode`        | `single`, `range`, `rangeFrom`, `rangeTo` | `single` | The select mode, as of `input[ngxDateTime]`.                                                                     |
 | `value`             | T/null                                    | not set  | The value of the single mode, without a form. `selected()` gives the value in use.                               |
 | `values`            | (T/null)[]                                | not set  | The 'from' and the 'to' of the range modes, without a form. `selecteds()` gives the values in use.               |
@@ -921,6 +984,10 @@ const intl = inject(NgxDateTimeIntl);
 intl.labels.set(FRENCH_LABELS); // all the labels of a language, NgxDateTimeLabels
 intl.labels.update(labels => ({ ...labels, cancelBtnLabel: 'Annuler' }));
 ```
+
+`minDateLabel`, `maxDateLabel`, `maxRangeStartLabel` and `maxRangeEndLabel` are the hints of the days that
+cannot be selected, `{date}` is the bound. A day that `ngxDateTimeFilter` rejects has no hint: its reason is
+the application's.
 
 `pickerLabel` names the popup and the dialog for the screen readers.
 `hour12AMLabel` and `hour12PMLabel` are `null` by default: the AM/PM button takes the names of the locale,

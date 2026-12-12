@@ -22,6 +22,14 @@ const STYLES = /\.(css|scss|sass|less)$/;
 /** A text with an old name of the library in it: `owlDateTime`, `owl-dt-`, `OwlDateTime`, `OWL_`. Not `allowList` */
 const OLD_NAME = /owl[-A-Z]|Owl|OWL_/;
 
+const BYTE_ORDER_MARK = '\uFEFF';
+
+/** The file starts with the byte order mark of UTF-8 */
+function hasByteOrderMark(tree: Tree, path: string): boolean {
+    const bytes = tree.read(path);
+    return !!bytes && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+}
+
 /** `ng update` to 22.4: the prefix `Ngx` instead of `Owl`, and the API of 22.3 instead of the one of 22.2 */
 export function migrate(): Rule {
     return async (tree, context) => migrateTree(tree, context.logger, await loadCompiler());
@@ -51,7 +59,11 @@ export function migrateTree(tree: Tree, logger: logging.LoggerApi, ng: AngularCo
         }
         if (migrated.includes(DIALOG_CONTAINER)) dialogContainers.push(path);
         if (migrated !== text) {
-            tree.overwrite(path, migrated);
+            // readText() drops the byte order mark: the file keeps it
+            tree.overwrite(
+                path,
+                hasByteOrderMark(tree, path) ? BYTE_ORDER_MARK + migrated : migrated,
+            );
             changed++;
         }
     }

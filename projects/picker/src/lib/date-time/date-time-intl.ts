@@ -46,6 +46,14 @@ export interface NgxDateTimeLabels {
     rangeFromLabel: string;
     /** A label for the range 'to' in picker info */
     rangeToLabel: string;
+    /** The hint of a day before the min, {date} is the min */
+    minDateLabel: string;
+    /** The hint of a day after the max, {date} is the max */
+    maxDateLabel: string;
+    /** The hint of a day before the longest range that ends on the 'to', {date} is its first day */
+    maxRangeStartLabel: string;
+    /** The hint of a day after the longest range that starts on the 'from', {date} is its last day */
+    maxRangeEndLabel: string;
     /** A label for the hour12 button (AM), null takes the one of the locale */
     hour12AMLabel: string | null;
     /** A label for the hour12 button (PM), null takes the one of the locale */
@@ -76,6 +84,10 @@ export const NGX_DATE_TIME_DEFAULT_LABELS: NgxDateTimeLabels = {
     setBtnLabel: 'Set',
     rangeFromLabel: 'From',
     rangeToLabel: 'To',
+    minDateLabel: 'Not before {date}',
+    maxDateLabel: 'Not after {date}',
+    maxRangeStartLabel: 'The longest range starts on {date}',
+    maxRangeEndLabel: 'The longest range ends on {date}',
     hour12AMLabel: null,
     hour12PMLabel: null,
 };

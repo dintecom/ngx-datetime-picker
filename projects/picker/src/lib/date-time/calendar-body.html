@@ -19,14 +19,23 @@
                 [class.ngx-dt-calendar-cell-in-range]="isInRange(item.value)"
                 [class.ngx-dt-calendar-cell-range-from]="isRangeFrom(item.value)"
                 [class.ngx-dt-calendar-cell-range-to]="isRangeTo(item.value)"
+                [class.ngx-dt-calendar-cell-in-preview]="isInPreview(item.value)"
+                [class.ngx-dt-calendar-cell-preview-start]="isPreviewStart(item.value)"
+                [class.ngx-dt-calendar-cell-preview-end]="isPreviewEnd(item.value)"
+                [class.ngx-dt-calendar-cell-pointed]="isPreviewPointed(item.value)"
                 [attr.aria-label]="item.ariaLabel"
                 [attr.aria-disabled]="!item.enabled || disabled() || null"
+                [attr.aria-describedby]="hasTooltip(item) ? tooltipId : null"
                 [attr.aria-current]="today ? 'date' : null"
                 [attr.aria-selected]="selected"
                 [style.width.%]="100 / numCols()"
                 [style.paddingTop.%]="(50 * cellRatio()) / numCols()"
                 [style.paddingBottom.%]="(50 * cellRatio()) / numCols()"
                 (click)="selectCell(item)"
+                (mouseenter)="pointCell(item, $event)"
+                (mouseleave)="leaveCell(item)"
+                (focus)="pointCell(item, $event)"
+                (blur)="leaveCell(item)"
             >
                 <span
                     class="ngx-dt-calendar-cell-content"
@@ -40,3 +49,9 @@
         }
     </tr>
 }
+
+<ng-template #tooltipTemplate>
+    <span class="ngx-dt-calendar-cell-tooltip" role="tooltip" [id]="tooltipId">{{
+        tooltip()
+    }}</span>
+</ng-template>

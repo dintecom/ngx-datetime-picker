@@ -25,6 +25,7 @@ export { provideNgxAdapter } from './lib/date-time/adapters/provide-adapter';
 export { provideNgxUnixTimestampAdapter } from './lib/date-time/adapters/unix-timestamp/provide-unix-timestamp-adapter';
 export { UnixTimestampAdapter } from './lib/date-time/adapters/unix-timestamp/unix-timestamp-adapter';
 export { NgxUnixTimestampAdapter } from './lib/date-time/adapters/unix-timestamp/unix-timestamp-adapter-directive';
+export type { NgxDateTimeDuration } from './lib/date-time/date-time-duration';
 export type { NgxDateTimeFields } from './lib/utils/date-fields';
 
 // Calendars
@@ -49,6 +50,7 @@ export { NgxDateTime } from './lib/date-time/date-time';
 export { NgxDateTimeInline } from './lib/date-time/date-time-inline';
 export { NgxDateTimeInput } from './lib/date-time/date-time-input';
 export type { NgxDateTimeInputEvent } from './lib/date-time/date-time-input';
+export { NgxDateTimeRange } from './lib/date-time/date-time-range';
 export { NgxDateTimeTrigger } from './lib/date-time/date-time-trigger';
 export { NgxHourInput } from './lib/date-time/hour-input';
 export { NgxMonthView } from './lib/date-time/month-view';

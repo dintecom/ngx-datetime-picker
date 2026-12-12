@@ -178,6 +178,9 @@ export class NgxDateTime<T> extends NgxDateTimeBase<T> implements OnDestroy {
 
     readonly dateTimeFilter = computed(() => this._dtInput()?.ngxDateTimeFilter() ?? null);
 
+    /** The longest range: maxRange of the input, or of its ngxDateTimeRange */
+    readonly maxRange = computed(() => this._dtInput()?.maxRangeInUse() ?? null);
+
     /**
      * The date to open the calendar to initially: the startAt input,
      * otherwise the value of the input (the 'from' one in the range modes).

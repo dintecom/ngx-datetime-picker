@@ -1,9 +1,10 @@
 import { DatePipe, JsonPipe } from '@angular/common';
 import { Component } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {
     NgxDateTime,
     NgxDateTimeInput,
+    NgxDateTimeRange,
     NgxDateTimeTrigger,
 } from '../../../projects/picker/src/public-api';
 import { Code, html, ts } from '../code';
@@ -56,6 +57,64 @@ const CODE = {
         `,
         ts`readonly range = new FormControl<(Date | null)[]>([], { nonNullable: true }); // [from, to]`,
     ],
+    twoControls: [
+        html`
+            <!-- Each end has its own control: the pickers show the whole range -->
+            <div ngxDateTimeRange [formGroup]="form">
+                <input
+                    formControlName="start"
+                    [ngxDateTime]="fromPicker"
+                    [ngxDateTimeTrigger]="fromPicker"
+                    selectMode="rangeFrom"
+                    required
+                />
+                <ngx-date-time #fromPicker pickerType="date" />
+
+                <input
+                    formControlName="end"
+                    [ngxDateTime]="toPicker"
+                    [ngxDateTimeTrigger]="toPicker"
+                    selectMode="rangeTo"
+                    required
+                />
+                <ngx-date-time #toPicker pickerType="date" />
+            </div>
+        `,
+        ts`readonly form = new FormGroup({
+  start: new FormControl<Date | null>(null),
+  end: new FormControl<Date | null>(null),
+});
+// A start typed after the end: both controls have the 'ngxDateTimeRange' error`,
+    ],
+    maxRange: [
+        html`
+            <!-- A week at most: the picker does not select a day past it -->
+            <input
+                [ngxDateTime]="picker"
+                [ngxDateTimeTrigger]="picker"
+                selectMode="range"
+                [maxRange]="{ days: 7 }"
+                [formControl]="week"
+            />
+            <ngx-date-time #picker pickerType="date" />
+
+            <!-- Three and a half days on the clock: the timer stops at the end of them -->
+            <input
+                [ngxDateTime]="timePicker"
+                [ngxDateTimeTrigger]="timePicker"
+                selectMode="range"
+                [maxRange]="{ days: 3, hours: 12 }"
+                [formControl]="trip"
+            />
+            <ngx-date-time #timePicker pickerType="dateTime" />
+
+            <!-- Two controls: maxRange goes on ngxDateTimeRange -->
+            <div ngxDateTimeRange [maxRange]="{ months: 12 }" [formGroup]="form">…</div>
+        `,
+        ts`// A longer range typed in the input has the error
+// { ngxDateTimeMaxRange: { maxRange: { days: 7 }, actual: [from, to] } }
+readonly week = new FormControl<(Date | null)[]>([], { nonNullable: true });`,
+    ],
     prefilledRange: [
         html`
             <input
@@ -94,6 +153,7 @@ readonly range = new FormControl<(Date | null)[]>(
         NgxDateTime,
         NgxDateTimeTrigger,
         NgxDateTimeInput,
+        NgxDateTimeRange,
         JsonPipe,
     ],
     template: `
@@ -221,6 +281,132 @@ readonly range = new FormControl<(Date | null)[]>(
             </section>
 
             <section class="demo-section">
+                <h3>🧩 Range on Two Form Controls</h3>
+                <p class="hint">
+                    Inside ngxDateTimeRange each end has its own form control with one date, as in
+                    Material. Each picker shows the whole range; a start picked after the end
+                    empties the end
+                </p>
+                @let startControl = twoControlsForm.controls.start;
+                @let endControl = twoControlsForm.controls.end;
+                <div class="range-inputs" ngxDateTimeRange [formGroup]="twoControlsForm">
+                    <div class="input-group">
+                        <label for="two-controls-start">Start date:</label>
+                        <input
+                            id="two-controls-start"
+                            formControlName="start"
+                            selectMode="rangeFrom"
+                            [ngxDateTime]="dt7"
+                            [ngxDateTimeTrigger]="dt7"
+                            placeholder="Choose start date"
+                            required
+                        />
+                        <ngx-date-time #dt7 pickerType="date" />
+                        @if (startControl.touched || startControl.dirty) {
+                            @if (startControl.hasError('ngxDateTimeRange')) {
+                                <div class="error">The start is after the end</div>
+                            } @else if (startControl.hasError('required')) {
+                                <div class="error">The start is required</div>
+                            }
+                        }
+                    </div>
+                    <div class="input-group">
+                        <label for="two-controls-end">End date:</label>
+                        <input
+                            id="two-controls-end"
+                            formControlName="end"
+                            selectMode="rangeTo"
+                            [ngxDateTime]="dt8"
+                            [ngxDateTimeTrigger]="dt8"
+                            placeholder="Choose end date"
+                            required
+                        />
+                        <ngx-date-time #dt8 pickerType="date" />
+                        @if (endControl.touched || endControl.dirty) {
+                            @if (endControl.hasError('ngxDateTimeRange')) {
+                                <div class="error">The end is before the start</div>
+                            } @else if (endControl.hasError('required')) {
+                                <div class="error">The end is required</div>
+                            }
+                        }
+                    </div>
+                </div>
+                <div class="selected-value">
+                    <div>
+                        <strong>Value:</strong>
+                        {{ twoControls() | json }}
+                    </div>
+                </div>
+                <app-code [code]="code.twoControls" />
+            </section>
+
+            <section class="demo-section">
+                <h3>📏 Longest Range</h3>
+                <p class="hint">
+                    maxRange: the picker does not select a date past it, a longer typed range is an
+                    error
+                </p>
+                <div class="range-inputs">
+                    <div class="input-group">
+                        <label for="max-range-week">A week at most:</label>
+                        <input
+                            id="max-range-week"
+                            [formControl]="weekControl"
+                            selectMode="range"
+                            [maxRange]="{ days: 7 }"
+                            [ngxDateTime]="dt9"
+                            [ngxDateTimeTrigger]="dt9"
+                            placeholder="Choose up to a week"
+                        />
+                        <ngx-date-time #dt9 pickerType="date" />
+                        @if (weekControl.hasError('ngxDateTimeMaxRange')) {
+                            <div class="error">The range is longer than a week</div>
+                        }
+                    </div>
+                    <div class="input-group">
+                        <label for="max-range-trip">Three and a half days at most:</label>
+                        <input
+                            id="max-range-trip"
+                            [formControl]="tripControl"
+                            selectMode="range"
+                            [maxRange]="{ days: 3, hours: 12 }"
+                            [ngxDateTime]="dt10"
+                            [ngxDateTimeTrigger]="dt10"
+                            placeholder="Choose up to 84 hours"
+                        />
+                        <ngx-date-time #dt10 pickerType="dateTime" />
+                        @if (tripControl.hasError('ngxDateTimeMaxRange')) {
+                            <div class="error">The range is longer than 3.5 days</div>
+                        }
+                    </div>
+                </div>
+                @let weekFrom = week()[0];
+                @let weekTo = week()[1];
+                @let tripFrom = trip()[0];
+                @let tripTo = trip()[1];
+                @if ((weekFrom && weekTo) || (tripFrom && tripTo)) {
+                    <div class="selected-value">
+                        @if (weekFrom && weekTo) {
+                            <div>
+                                <strong>Week:</strong>
+                                {{ weekFrom | date: 'mediumDate' }} –
+                                {{ weekTo | date: 'mediumDate' }},
+                                {{ calculateDays(weekFrom, weekTo) }} days
+                            </div>
+                        }
+                        @if (tripFrom && tripTo) {
+                            <div>
+                                <strong>Trip:</strong>
+                                {{ tripFrom | date: 'medium' }} – {{ tripTo | date: 'medium' }},
+                                {{ calculateHours(tripFrom, tripTo) }} hours
+                            </div>
+                        }
+                    </div>
+                }
+                <app-code [code]="code.maxRange" />
+            </section>
+
+            <section class="demo-section">
                 <h3>✨ Pre-filled Range</h3>
                 <p class="hint">Range is pre-filled with the last 7 days, today included</p>
                 <div class="input-group">
@@ -325,6 +511,11 @@ readonly range = new FormControl<(Date | null)[]>(
             gap: 1rem;
         }
 
+        .error {
+            color: #c62828;
+            font-size: 0.9rem;
+        }
+
         .range-info {
             margin-top: 0.5rem;
             padding-top: 0.5rem;
@@ -348,6 +539,17 @@ export class RangeSelection {
         nonNullable: true,
     });
     protected readonly rangeFromTo = controlValue(this.rangeFromToControl);
+    /** The start and the end of one range in two controls of ngxDateTimeRange */
+    protected readonly twoControlsForm = new FormGroup({
+        start: new FormControl<Date | null>(null),
+        end: new FormControl<Date | null>(null),
+    });
+    protected readonly twoControls = controlValue(this.twoControlsForm);
+    /** Ranges with maxRange: a week of dates, three and a half days of date and time */
+    protected readonly weekControl = new FormControl<(Date | null)[]>([], { nonNullable: true });
+    protected readonly week = controlValue(this.weekControl);
+    protected readonly tripControl = new FormControl<(Date | null)[]>([], { nonNullable: true });
+    protected readonly trip = controlValue(this.tripControl);
     protected readonly startOnlyRangeControl = new FormControl<(Date | null)[]>([], {
         nonNullable: true,
     });
@@ -360,5 +562,9 @@ export class RangeSelection {
 
     protected calculateDays(from: Date, to: Date): number {
         return Math.ceil(Math.abs(to.getTime() - from.getTime()) / DAY);
+    }
+
+    protected calculateHours(from: Date, to: Date): number {
+        return Math.round((Math.abs(to.getTime() - from.getTime()) / (60 * 60 * 1000)) * 10) / 10;
     }
 }

@@ -39,6 +39,11 @@ import { NgxYearView } from './year-view';
 
 let nextUniqueId = 0;
 
+/** The day of a bound of the calendar: its time is dropped, no bound is null */
+function dayOrNull(value: NgxDateTimeFields | null | undefined): NgxDateTimeFields | null {
+    return value ? startOfDay(value) : null;
+}
+
 @Component({
     selector: 'ngx-date-time-calendar',
     exportAs: 'ngxDateTimeCalendar',
@@ -69,13 +74,26 @@ export class NgxCalendar {
 
     /** The minimum selectable date, its time is dropped. */
     readonly minDate = input<NgxDateTimeFields | null, NgxDateTimeFields | null | undefined>(null, {
-        transform: value => (value ? startOfDay(value) : null),
+        transform: dayOrNull,
     });
 
     /** The maximum selectable date, its time is dropped. */
     readonly maxDate = input<NgxDateTimeFields | null, NgxDateTimeFields | null | undefined>(null, {
-        transform: value => (value ? startOfDay(value) : null),
+        transform: dayOrNull,
     });
+
+    /**
+     * The first and the last day that maxRange of the picker leaves, null for none, their time is dropped.
+     * The min and the max have them already: the days show why they cannot be selected.
+     */
+    readonly rangeMinDate = input<NgxDateTimeFields | null, NgxDateTimeFields | null | undefined>(
+        null,
+        { transform: dayOrNull },
+    );
+    readonly rangeMaxDate = input<NgxDateTimeFields | null, NgxDateTimeFields | null | undefined>(
+        null,
+        { transform: dayOrNull },
+    );
 
     /** The date the calendar shows and the active cell is on */
     readonly pickerMoment = model<NgxDateTimeFields | null>(null);
@@ -177,11 +195,29 @@ export class NgxCalendar {
               );
     });
 
+    /** Whether the period button switches the view: the calendar of multiYearOnly has one view, the text is no button */
+    protected readonly canSwitchViews = computed(() => !this.multiYearOnly());
+
+    /** The name of the period button: the view it switches to, the days or the months, or the years */
     protected readonly periodButtonLabel = computed(() =>
-        this.isMonthView()
+        this.nextView() === NgxCalendarView.MULTI_YEAR
             ? this.pickerIntl.labels().switchToMultiYearViewLabel
             : this.pickerIntl.labels().switchToMonthViewLabel,
     );
+
+    /** The view the period button switches to: the multi-year one from the month view, back from it */
+    private readonly nextView = computed<NgxCalendarView>(() => {
+        const view = this.currentView();
+        if (view === NgxCalendarView.MONTH || this.multiYearOnly()) {
+            return NgxCalendarView.MULTI_YEAR;
+        }
+        if (this.yearOnly()) {
+            return view === NgxCalendarView.YEAR
+                ? NgxCalendarView.MULTI_YEAR
+                : NgxCalendarView.YEAR;
+        }
+        return NgxCalendarView.MONTH;
+    });
 
     protected readonly prevButtonLabel = computed(() => {
         switch (this.currentView()) {
@@ -226,17 +262,7 @@ export class NgxCalendar {
     }
 
     protected toggleViews(): void {
-        const view = this.currentView();
-        let nextView: NgxCalendarView;
-        if (view === NgxCalendarView.MONTH || this.multiYearOnly()) {
-            nextView = NgxCalendarView.MULTI_YEAR;
-        } else if (this.yearOnly()) {
-            nextView =
-                view === NgxCalendarView.YEAR ? NgxCalendarView.MULTI_YEAR : NgxCalendarView.YEAR;
-        } else {
-            nextView = NgxCalendarView.MONTH;
-        }
-        this.setView(nextView);
+        this.setView(this.nextView());
     }
 
     protected previousClicked(): void {

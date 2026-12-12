@@ -21,6 +21,7 @@ import {
     startDateOf,
 } from './date-time-base';
 import { NgxDateTimeContainer } from './date-time-container';
+import { NgxDateTimeDuration } from './date-time-duration';
 
 /**
  * The picker that is always shown in the page, a form control on its own.
@@ -75,6 +76,9 @@ export class NgxDateTimeInline<T> extends NgxDateTimeBase<T> implements ControlV
 
     /** The maximum valid date. */
     readonly max = input<T | null, unknown>(null, { transform: this.toDate });
+
+    /** The longest range of the range modes: the 'to' is not later than the 'from' and it, as { days: 7 } */
+    readonly maxRange = input<NgxDateTimeDuration | null>(null);
 
     /** The value of the single mode, see selected for the value in use. */
     readonly value = input<T | null | undefined, unknown>(undefined, {

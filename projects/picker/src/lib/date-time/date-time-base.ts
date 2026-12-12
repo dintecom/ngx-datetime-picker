@@ -22,6 +22,12 @@ import {
 import { injectDateTimeFormats } from './adapters/date-time-format';
 import { DateTimeCalendar } from './calendars/date-time-calendar';
 import { injectDateTimeCalendar } from './calendars/provide-calendar';
+import {
+    earliestRangeStart,
+    latestRangeEnd,
+    NgxDateTimeDuration,
+    NgxDurationPrecision,
+} from './date-time-duration';
 import { NGX_DATE_TIME_OPTIONS } from './options';
 
 let nextUniqueId = 0;
@@ -514,6 +520,37 @@ export abstract class NgxDateTimeBase<T> {
 
     /** @docs-private */
     abstract readonly maxFields: Signal<NgxDateTimeFields | null>;
+
+    /** The longest range of the range modes: the 'to' is not later than the 'from' and it. Null for any range. */
+    abstract readonly maxRange: Signal<NgxDateTimeDuration | null>;
+
+    /** What the picker shows of a date and time: maxRange is measured in it */
+    private readonly durationPrecision = computed<NgxDurationPrecision>(() => ({
+        dayOnly: this.pickerType() === 'date',
+        seconds: this.showSecondsTimer(),
+    }));
+
+    /**
+     * The last 'to' of a range that starts at the 'from', null without maxRange.
+     * @docs-private
+     */
+    latestRangeEnd(from: NgxDateTimeFields): NgxDateTimeFields | null {
+        const maxRange = this.maxRange();
+        return maxRange
+            ? latestRangeEnd(this.dateTimeCalendar, from, maxRange, this.durationPrecision())
+            : null;
+    }
+
+    /**
+     * The first 'from' of a range that ends at the 'to', null without maxRange.
+     * @docs-private
+     */
+    earliestRangeStart(to: NgxDateTimeFields): NgxDateTimeFields | null {
+        const maxRange = this.maxRange();
+        return maxRange
+            ? earliestRangeStart(this.dateTimeCalendar, to, maxRange, this.durationPrecision())
+            : null;
+    }
 
     /**
      * The filter of the picker for the date and time on the clock.

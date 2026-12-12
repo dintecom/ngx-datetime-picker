@@ -1,85 +1,96 @@
 <div [cdkTrapFocus]="isPopup()" class="ngx-dt-container-inner">
-    @if (picker.pickerType() !== 'time') {
-        <ngx-date-time-calendar
-            class="ngx-dt-container-row"
-            [firstDayOfWeek]="picker.firstDayOfWeek()"
-            [pickerMoment]="pickerMoment()"
-            [selected]="picker.selectedFields()"
-            [selecteds]="picker.selectedsFields()"
-            [selectMode]="picker.selectMode()"
-            [minDate]="picker.minFields()"
-            [maxDate]="picker.maxFields()"
-            [dateFilter]="picker.fieldsFilter()"
-            [startView]="picker.startView()"
-            [yearOnly]="picker.yearOnly()"
-            [showCalendarWeeks]="picker.showCalendarWeeks()"
-            [multiYearOnly]="picker.multiYearOnly()"
-            [hideOtherMonths]="picker.hideOtherMonths()"
-            [disabled]="picker.isDisabled()"
-            (pickerMomentChange)="isEnabled() && setPickerMoment($event)"
-            (yearSelected)="isEnabled() && picker.selectYear($event)"
-            (monthSelected)="isEnabled() && picker.selectMonth($event)"
-            (dateClicked)="isEnabled() && picker.selectDate($event)"
-            (selectedChange)="dateSelected($event)"
-        />
-    }
-    @if (picker.pickerType() !== 'date') {
-        <ngx-date-time-timer
-            class="ngx-dt-container-row"
-            [pickerMoment]="pickerMoment()"
-            [minDateTime]="picker.minFields()"
-            [maxDateTime]="picker.maxFields()"
-            [showSecondsTimer]="picker.showSecondsTimer()"
-            [hour12Timer]="picker.timerHour12()"
-            [stepHour]="picker.stepHour()"
-            [stepMinute]="picker.stepMinute()"
-            [stepSecond]="picker.stepSecond()"
-            [wrapTimer]="picker.wrapTimer()"
-            [timerInputDebounce]="picker.timerInputDebounce()"
-            [disabled]="picker.isDisabled()"
-            (selectedChange)="timeSelected($event)"
-        />
-    }
-    @if (picker.isInRangeMode) {
-        <div role="radiogroup" class="ngx-dt-container-info ngx-dt-container-row">
-            <div
-                role="radio"
-                [tabindex]="activeSelectedIndex() === 0 && isEnabled() ? 0 : -1"
-                [attr.aria-checked]="activeSelectedIndex() === 0"
-                [attr.aria-disabled]="isEnabled() ? null : 'true'"
-                class="ngx-dt-control ngx-dt-container-range ngx-dt-container-from"
-                [class.ngx-dt-container-info-active]="activeSelectedIndex() === 0"
-                (click)="handleClickOnInfoGroup($event, 0)"
-                (keydown)="handleKeydownOnInfoGroup($event, to, 0)"
-                #from
-            >
-                <span class="ngx-dt-control-content ngx-dt-container-range-content" tabindex="-1">
-                    <span class="ngx-dt-container-info-label"
-                        >{{ pickerIntl.labels().rangeFromLabel }}:</span
+    <!-- What scrolls in a dialog too low for it: the buttons stay under it -->
+    <div class="ngx-dt-container-content">
+        @if (picker.pickerType() !== 'time') {
+            <ngx-date-time-calendar
+                class="ngx-dt-container-row"
+                [firstDayOfWeek]="picker.firstDayOfWeek()"
+                [pickerMoment]="pickerMoment()"
+                [selected]="picker.selectedFields()"
+                [selecteds]="picker.selectedsFields()"
+                [selectMode]="picker.selectMode()"
+                [minDate]="calendarMin()"
+                [maxDate]="calendarMax()"
+                [rangeMinDate]="rangeBounds().calendar[0]"
+                [rangeMaxDate]="rangeBounds().calendar[1]"
+                [dateFilter]="picker.fieldsFilter()"
+                [startView]="picker.startView()"
+                [yearOnly]="picker.yearOnly()"
+                [showCalendarWeeks]="picker.showCalendarWeeks()"
+                [multiYearOnly]="picker.multiYearOnly()"
+                [hideOtherMonths]="picker.hideOtherMonths()"
+                [disabled]="picker.isDisabled()"
+                (pickerMomentChange)="isEnabled() && setPickerMoment($event)"
+                (yearSelected)="isEnabled() && picker.selectYear($event)"
+                (monthSelected)="isEnabled() && picker.selectMonth($event)"
+                (dateClicked)="isEnabled() && picker.selectDate($event)"
+                (selectedChange)="dateSelected($event)"
+            />
+        }
+        @if (picker.pickerType() !== 'date') {
+            <ngx-date-time-timer
+                class="ngx-dt-container-row"
+                [pickerMoment]="pickerMoment()"
+                [minDateTime]="timerMin()"
+                [maxDateTime]="timerMax()"
+                [showSecondsTimer]="picker.showSecondsTimer()"
+                [hour12Timer]="picker.timerHour12()"
+                [stepHour]="picker.stepHour()"
+                [stepMinute]="picker.stepMinute()"
+                [stepSecond]="picker.stepSecond()"
+                [wrapTimer]="picker.wrapTimer()"
+                [timerInputDebounce]="picker.timerInputDebounce()"
+                [disabled]="picker.isDisabled()"
+                (selectedChange)="timeSelected($event)"
+            />
+        }
+        @if (picker.isInRangeMode) {
+            <div role="radiogroup" class="ngx-dt-container-info ngx-dt-container-row">
+                <div
+                    role="radio"
+                    [tabindex]="activeSelectedIndex() === 0 && isEnabled() ? 0 : -1"
+                    [attr.aria-checked]="activeSelectedIndex() === 0"
+                    [attr.aria-disabled]="isEnabled() ? null : 'true'"
+                    class="ngx-dt-control ngx-dt-container-range ngx-dt-container-from"
+                    [class.ngx-dt-container-info-active]="activeSelectedIndex() === 0"
+                    (click)="handleClickOnInfoGroup($event, 0)"
+                    (keydown)="handleKeydownOnInfoGroup($event, to, 0)"
+                    #from
+                >
+                    <span
+                        class="ngx-dt-control-content ngx-dt-container-range-content"
+                        tabindex="-1"
                     >
-                    <span class="ngx-dt-container-info-value">{{ fromFormattedValue() }}</span>
-                </span>
-            </div>
-            <div
-                role="radio"
-                [tabindex]="activeSelectedIndex() === 1 && isEnabled() ? 0 : -1"
-                [attr.aria-checked]="activeSelectedIndex() === 1"
-                [attr.aria-disabled]="isEnabled() ? null : 'true'"
-                class="ngx-dt-control ngx-dt-container-range ngx-dt-container-to"
-                [class.ngx-dt-container-info-active]="activeSelectedIndex() === 1"
-                (click)="handleClickOnInfoGroup($event, 1)"
-                (keydown)="handleKeydownOnInfoGroup($event, from, 1)"
-                #to
-            >
-                <span class="ngx-dt-control-content ngx-dt-container-range-content" tabindex="-1">
-                    <span class="ngx-dt-container-info-label"
-                        >{{ pickerIntl.labels().rangeToLabel }}:</span
+                        <span class="ngx-dt-container-info-label"
+                            >{{ pickerIntl.labels().rangeFromLabel }}:</span
+                        >
+                        <span class="ngx-dt-container-info-value">{{ fromFormattedValue() }}</span>
+                    </span>
+                </div>
+                <div
+                    role="radio"
+                    [tabindex]="activeSelectedIndex() === 1 && isEnabled() ? 0 : -1"
+                    [attr.aria-checked]="activeSelectedIndex() === 1"
+                    [attr.aria-disabled]="isEnabled() ? null : 'true'"
+                    class="ngx-dt-control ngx-dt-container-range ngx-dt-container-to"
+                    [class.ngx-dt-container-info-active]="activeSelectedIndex() === 1"
+                    (click)="handleClickOnInfoGroup($event, 1)"
+                    (keydown)="handleKeydownOnInfoGroup($event, from, 1)"
+                    #to
+                >
+                    <span
+                        class="ngx-dt-control-content ngx-dt-container-range-content"
+                        tabindex="-1"
                     >
-                    <span class="ngx-dt-container-info-value">{{ toFormattedValue() }}</span>
-                </span>
+                        <span class="ngx-dt-container-info-label"
+                            >{{ pickerIntl.labels().rangeToLabel }}:</span
+                        >
+                        <span class="ngx-dt-container-info-value">{{ toFormattedValue() }}</span>
+                    </span>
+                </div>
             </div>
-        </div>
-    }
+        }
+    </div>
     @if (showControlButtons) {
         <div class="ngx-dt-container-buttons ngx-dt-container-row">
             <button

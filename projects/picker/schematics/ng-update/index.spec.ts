@@ -270,6 +270,20 @@ export class Carousel { options: OwlOptions = {}; }
         for (const [path, text] of Object.entries(files)) expect(tree.readText(path)).toBe(text);
     });
 
+    it('keeps the byte order mark of a file', () => {
+        const bom = [0xef, 0xbb, 0xbf];
+        const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
+        const { tree } = run({
+            '/src/app/form.html': new Uint8Array([...bom, ...encode('<owl-date-time #picker />')]),
+            '/src/app/plain.html': '<owl-date-time #picker />',
+        });
+        expect([...tree.read('/src/app/form.html')!]).toEqual([
+            ...bom,
+            ...encode('<ngx-date-time #picker />'),
+        ]);
+        expect(tree.readText('/src/app/plain.html')).toBe('<ngx-date-time #picker />');
+    });
+
     it('takes the removed strictFormat out of the templates and the options', () => {
         const result = migrate(
             '/src/app/form.ts',
@@ -287,7 +301,7 @@ export class Form {
         expect(result).toContain(
             'providers: [provideNgxNativeDateAdapter(), provideNgxDateTime({ stepMinute: 5 })]',
         );
-        expect(result).toContain('viewProviders: [provideNgxDateTime({  })]');
+        expect(result).toContain('viewProviders: []');
         expect(result).toContain(
             '<input [ngxDateTime]="picker" [min]="min" /><input [strictFormat]="strict" name="other" />',
         );

@@ -270,6 +270,9 @@ export function migrateTypeScript(
             const index = options.properties.findIndex(
                 property => propertyName(property) === STRICT_FORMAT,
             );
+            // Without other options the call adds nothing: it goes away from its array
+            if (index >= 0 && options.properties.length === 1 && removeElement(options.parent))
+                return true;
             if (index >= 0) planOf(options.properties).remove.add(index);
         }
         if (imported === OPTIONS_TOKENS) {

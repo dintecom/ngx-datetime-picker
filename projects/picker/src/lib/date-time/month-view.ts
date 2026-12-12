@@ -10,9 +10,11 @@ import {
 } from '@angular/core';
 import {
     addDays,
+    compareFields,
     differenceInDays,
     getDayOfWeek,
     isSameDay,
+    isSameFields,
     NgxDateTimeFields,
     withTimeOf,
 } from '../utils/date-fields';
@@ -34,6 +36,7 @@ import {
     momentInput,
     NgxSelectMode,
 } from './date-time-base';
+import { NgxDateTimeIntl } from './date-time-intl';
 import { NGX_DATE_TIME_OPTIONS } from './options';
 
 const DAYS_PER_WEEK = 7;
@@ -57,6 +60,7 @@ export class NgxMonthView {
     private readonly dateTimeAdapter = injectDateTimeAdapter();
     private readonly dateTimeFormats = injectDateTimeFormats();
     private readonly locale = adapterLocale(this.dateTimeAdapter);
+    private readonly pickerIntl = inject(NgxDateTimeIntl);
 
     /** Whether to hide dates in other months at the start or end of the current month. Global option. */
     readonly hideOtherMonths = input(this.options.hideOtherMonths, { transform: booleanAttribute });
@@ -105,8 +109,37 @@ export class NgxMonthView {
     /** The maximum selectable date. */
     readonly maxDate = input<NgxDateTimeFields | null>(null);
 
+    /**
+     * The first and the last date that maxRange leaves around the other end of a range, null for none.
+     * The min and the max have them already: they only tell the reason of a day that cannot be selected.
+     */
+    readonly rangeMinDate = input<NgxDateTimeFields | null>(null);
+    readonly rangeMaxDate = input<NgxDateTimeFields | null>(null);
+
     /** Whether the view is disabled: it takes no clicks, keys or focus */
     readonly disabled = input(false, { transform: booleanAttribute });
+
+    /** The hints of the days before the min and after the max: the same for all of them, in the locale */
+    private readonly minDateHint = computed(() => {
+        this.locale();
+        const labels = this.pickerIntl.labels();
+        return this.boundHint(
+            this.minDate(),
+            this.rangeMinDate(),
+            labels.minDateLabel,
+            labels.maxRangeStartLabel,
+        );
+    });
+    private readonly maxDateHint = computed(() => {
+        this.locale();
+        const labels = this.pickerIntl.labels();
+        return this.boundHint(
+            this.maxDate(),
+            this.rangeMaxDate(),
+            labels.maxDateLabel,
+            labels.maxRangeEndLabel,
+        );
+    });
 
     /** The id of the element that labels the grid: the calendar gives the one of its period text */
     readonly labelId = input<string | null>(null);
@@ -335,7 +368,42 @@ export class NgxMonthView {
             isDateSelectable(date, this.dateFilter(), this.minDate(), this.maxDate()),
             out,
             'ngx-dt-day-' + dayOfWeek,
+            this.disabledReason(date),
         );
+    }
+
+    /**
+     * Why the day cannot be selected: it is before the min or after the max, which maxRange may give.
+     * Null for a day that can be, and for one that the filter of the application rejects: its reason is not known.
+     */
+    private disabledReason(date: NgxDateTimeFields): string | null {
+        const min = this.minDate();
+        const max = this.maxDate();
+        if (min !== null && compareFields(date, min) < 0) {
+            return this.minDateHint();
+        }
+        if (max !== null && compareFields(date, max) > 0) {
+            return this.maxDateHint();
+        }
+        return null;
+    }
+
+    /** The label with the bound as its {date}: the one of maxRange when the bound is the one it gives */
+    private boundHint(
+        bound: NgxDateTimeFields | null,
+        rangeBound: NgxDateTimeFields | null,
+        label: string,
+        rangeLabel: string,
+    ): string | null {
+        if (bound === null) {
+            return null;
+        }
+        const ofRange = rangeBound !== null && isSameFields(bound, rangeBound);
+        // No-break spaces: the hint wraps between the words of the label, not inside the date
+        const date = this.dateTimeAdapter
+            .format(bound, this.dateTimeFormats.dateA11yLabel, this.dateTimeCalendar)
+            .replace(/ /g, '\u00a0');
+        return (ofRange ? rangeLabel : label).replace('{date}', date);
     }
 
     private focusActiveCell() {

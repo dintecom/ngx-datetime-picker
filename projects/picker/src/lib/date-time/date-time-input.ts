@@ -45,6 +45,8 @@ import {
     rangeEnds,
     selectModeInput,
 } from './date-time-base';
+import { NgxDateTimeDuration } from './date-time-duration';
+import { NgxDateTimeRange } from './date-time-range';
 import { NGX_DATE_TIME_OPTIONS } from './options';
 
 /** The event of the dateTimeChange and dateTimeInput outputs of input[ngxDateTime] */
@@ -90,6 +92,8 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
     /** @docs-private */
     readonly dateTimeAdapter = injectDateTimeAdapter<T>();
     private readonly toDate = dateInput(this.dateTimeAdapter);
+    /** The range of two form controls the input is an end of, see isEndOfRange */
+    private readonly rangeGroup = inject<NgxDateTimeRange<T>>(NgxDateTimeRange, { optional: true });
 
     /** Range modes: whether both ends are required */
     readonly required = input(false, { transform: booleanAttribute });
@@ -108,6 +112,12 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
     /** The maximum valid date, see maxDate for the one in use. */
     readonly max = input<T | null, unknown>(null, { transform: this.toDate });
+
+    /**
+     * The longest range of the range modes: the 'to' is not later than the 'from' and it, as `{ days: 7 }`.
+     * Inside ngxDateTimeRange, its maxRange is the default. See maxRangeInUse for the one in use.
+     */
+    readonly maxRange = input<NgxDateTimeDuration | null>(null);
 
     /** The select mode of the input and its picker */
     readonly selectMode = input<NgxSelectMode, NgxSelectMode>('single', {
@@ -146,8 +156,29 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
     private readonly _values = signal<(T | null)[]>([]);
 
-    /** The values in use of the range modes */
-    readonly currentValues = this._values.asReadonly();
+    /**
+     * A rangeFrom or a rangeTo input inside ngxDateTimeRange: its form control has a date, its end of the range,
+     * as in the single mode, and the other end is the value of the other input
+     */
+    private readonly isEndOfRange = computed(() => {
+        const mode = this.selectMode();
+        return this.rangeGroup !== null && (mode === 'rangeFrom' || mode === 'rangeTo');
+    });
+
+    /** The value is a date, not the dates of a range: the single mode, or an end of ngxDateTimeRange */
+    private readonly hasSingleValue = computed(
+        () => this.selectMode() === 'single' || this.isEndOfRange(),
+    );
+
+    /** The longest range in use: the maxRange input, or the one of ngxDateTimeRange. Null for any range */
+    readonly maxRangeInUse = computed(
+        () => this.maxRange() ?? (this.isEndOfRange() ? this.rangeGroup?.maxRange() : null) ?? null,
+    );
+
+    /** The values in use of the range modes. Inside ngxDateTimeRange, the values of its two inputs */
+    readonly currentValues = computed<(T | null)[]>(() =>
+        this.rangeGroup && this.isEndOfRange() ? this.rangeGroup.range() : this._values(),
+    );
 
     private readonly locale = adapterLocale(this.dateTimeAdapter);
 
@@ -280,9 +311,9 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
             : { ngxDateTimeMax: { max: this.maxDate(), actual: dates.length > 1 ? dates : to } };
     };
 
-    /** Single mode: the date passes the filter */
+    /** Single mode and an end of ngxDateTimeRange: the date passes the filter */
     private filterValidator: ValidatorFn = control => {
-        if (this.selectMode() !== 'single') {
+        if (!this.hasSingleValue()) {
             return null;
         }
         const filter = this.ngxDateTimeFilter();
@@ -292,17 +323,41 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
             : { ngxDateTimeFilter: true };
     };
 
-    /** Range modes: the 'from' is not after the 'to' */
+    /** Range modes: the 'from' is not after the 'to'. An end of ngxDateTimeRange takes the other end from its input */
     private rangeValidator: ValidatorFn = control => {
-        const [from, to = from] = this.controlDates(control);
+        const [from, to = from] = this.isEndOfRange()
+            ? this.rangeWithDate(this.toDate(control.value))
+            : this.controlDates(control);
         return from === null || to === null || this.compare(from, to) <= 0
             ? null
             : { ngxDateTimeRange: true };
     };
 
-    /** Range modes with required: both the 'from' and the 'to' are there */
+    /** Range modes with maxRange: the 'to' is not later than the 'from' and maxRange, as the picker shows them */
+    private maxRangeValidator: ValidatorFn = control => {
+        const maxRange = this.maxRangeInUse();
+        if (maxRange === null || this.selectMode() === 'single') {
+            return null;
+        }
+        const [from, to] = this.isEndOfRange()
+            ? this.rangeWithDate(this.toDate(control.value))
+            : rangeEnds(this.controlDates(control));
+        if (from === null || to === null) {
+            return null;
+        }
+        const adapter = this.dateTimeAdapter;
+        const latest = this.ngxDateTime().latestRangeEnd(adapter.toFields(from));
+        return latest === null || compareFields(adapter.toFields(to), latest) <= 0
+            ? null
+            : { ngxDateTimeMaxRange: { maxRange, actual: [from, to] } };
+    };
+
+    /**
+     * Range modes with required: both the 'from' and the 'to' are there.
+     * The control of an end of ngxDateTimeRange has a date, the required validator of Angular checks it.
+     */
     private requiredRangeValidator: ValidatorFn = control => {
-        if (this.selectMode() === 'single' || !control.value || !this.required()) {
+        if (this.hasSingleValue() || !control.value || !this.required()) {
             return null;
         }
         const dates = this.controlDates(control);
@@ -316,10 +371,13 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         this.maxValidator,
         this.filterValidator,
         this.rangeValidator,
+        this.maxRangeValidator,
         this.requiredRangeValidator,
     ]) as ValidatorFn;
 
     constructor() {
+        this.rangeGroup?.register(this);
+
         // The value and values inputs set the value in use
         effect(() => {
             const value = this.value();
@@ -352,6 +410,7 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
             this.maxFields();
             this.ngxDateTimeFilter();
             this.selectMode();
+            this.maxRangeInUse();
             if (validated) {
                 untracked(() => this.validatorOnChange?.());
             }
@@ -376,16 +435,26 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
         // A value confirmed in the picker
         this.dtPickerSub = picker.confirmSelectedChange.subscribe(selecteds => {
-            if (Array.isArray(selecteds)) {
-                this.setValues(selecteds);
+            // An end of ngxDateTimeRange takes its end of the range, the other input the other one:
+            // the picker drops the other end that the selected one puts out of the range, as Material does
+            const [from, to] = Array.isArray(selecteds) ? rangeEnds(selecteds) : [null, null];
+            const isFrom = this.selectMode() === 'rangeFrom';
+            const value = this.isEndOfRange() ? (isFrom ? from : to) : selecteds;
+
+            if (Array.isArray(value)) {
+                this.setValues(value);
             } else {
-                this.setValue(selecteds);
+                this.setValue(value);
             }
 
-            this.sendModelValue(selecteds);
+            this.sendModelValue(value);
             this.onModelTouched?.();
-            this.dateTimeChange.emit(this.createEvent(selecteds));
-            this.dateTimeInput.emit(this.createEvent(selecteds));
+            this.dateTimeChange.emit(this.createEvent(value));
+            this.dateTimeInput.emit(this.createEvent(value));
+
+            if (this.isEndOfRange()) {
+                this.rangeGroup?.otherEndOf(this)?.takeEndFromOtherEnd(isFrom ? to : from);
+            }
         });
     }
 
@@ -393,13 +462,14 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         this.dtPickerSub.unsubscribe();
         this.controlSub.unsubscribe();
         this.registeredPicker?.unregisterInput(this);
+        this.rangeGroup?.unregister(this);
         this.valueChange.complete();
     }
 
     writeValue(value: unknown): void {
         this.lastModelValue = value;
         this.followControl();
-        if (this.selectMode() === 'single') {
+        if (this.hasSingleValue()) {
             this.setValue(value);
         } else {
             this.setValues(value);
@@ -417,6 +487,7 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
      * rangeTo modes. The control does not write the value one of them sends to the other one: the input
      * takes it from the values of the control, so its picker keeps the other end.
      * The control writes its first value to the input, and again when the input gets another control.
+     * The ends of ngxDateTimeRange have a control each, they get the other end from the other input.
      */
     private followControl(): void {
         const control = this.injector.get(NgControl, null, { self: true, optional: true })?.control;
@@ -427,7 +498,9 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         this.controlSub.unsubscribe();
         this.controlSub = control.valueChanges.subscribe(value => {
             const mode = this.selectMode();
-            if (value !== this.lastModelValue && (mode === 'rangeFrom' || mode === 'rangeTo')) {
+            const isEndOfOneControl =
+                (mode === 'rangeFrom' || mode === 'rangeTo') && !this.isEndOfRange();
+            if (value !== this.lastModelValue && isEndOfOneControl) {
                 this.writeValue(value);
             }
         });
@@ -469,12 +542,11 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         const value = (event.target as HTMLInputElement).value;
         const selectMode = this.selectMode();
         const wasValid = this.lastValueValid;
-        const changed =
-            selectMode === 'single'
-                ? this.changeInputInSingleMode(value)
-                : selectMode === 'range'
-                  ? this.changeInputInRangeMode(value)
-                  : this.changeInputInRangeFromToMode(value);
+        const changed = this.hasSingleValue()
+            ? this.changeInputInSingleMode(value)
+            : selectMode === 'range'
+              ? this.changeInputInRangeMode(value)
+              : this.changeInputInRangeFromToMode(value);
         // The model change validates the control. Without it, the parse error needs a validation of its own:
         // when it comes, goes, or has another text
         if (!changed && !(wasValid && this.lastValueValid)) {
@@ -484,7 +556,7 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
     protected handleChangeOnHost(): void {
         this.dateTimeChange.emit(
-            this.createEvent(this.selectMode() === 'single' ? this._value() : this._values()),
+            this.createEvent(this.hasSingleValue() ? this._value() : this._values()),
         );
     }
 
@@ -498,17 +570,23 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
                 ? ''
                 : adapter.format(adapter.toFields(date), formatString, picker.dateTimeCalendar);
         const [from, to] = this.rangeEnds().map(format);
-        const text = {
-            single: format(this._value()),
-            range: from || to ? `${from} ${this.rangeSeparator()} ${to}` : '',
-            rangeFrom: from,
-            rangeTo: to,
-        }[this.selectMode()];
+        // An end of ngxDateTimeRange shows its value, as the single mode
+        const text = this.isEndOfRange()
+            ? format(this._value())
+            : {
+                  single: format(this._value()),
+                  range: from || to ? `${from} ${this.rangeSeparator()} ${to}` : '',
+                  rangeFrom: from,
+                  rangeTo: to,
+              }[this.selectMode()];
 
         this.renderer.setProperty(this.elementRef.nativeElement, 'value', text);
     }
 
-    /** Set the value of the single mode from the code: the value input, the form or the picker */
+    /**
+     * Set the value of the single mode and of an end of ngxDateTimeRange from the code:
+     * the value input, the form or the picker
+     */
     private setValue(value: unknown): void {
         const date = this.toDate(value);
         // A value that is not a date is no date: the input is empty
@@ -519,7 +597,17 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         this.formatNativeInputValue();
 
         if (oldDate === null || date === null || this.compare(oldDate, date) !== 0) {
-            this.valueChange.next(date);
+            this.emitValueChange();
+        }
+    }
+
+    /** The picker follows the value. The picker of an end of ngxDateTimeRange and the other end follow the range */
+    private emitValueChange(): void {
+        if (this.isEndOfRange()) {
+            this.valueChange.next(this.currentValues());
+            this.rangeGroup?.otherEndOf(this)?.followOtherEnd();
+        } else {
+            this.valueChange.next(this.selectMode() === 'single' ? this._value() : this._values());
         }
     }
 
@@ -644,20 +732,21 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
         } else {
             this._value.set(value);
         }
-        this.valueChange.next(value);
+        this.emitValueChange();
         this.sendModelValue(value);
         this.dateTimeInput.emit(this.createEvent(value));
         return true;
     }
 
     /**
-     * The dates of the control: the value in the single mode, the 'from' and the 'to' in the range modes.
+     * The dates of the control: the value in the single mode and of an end of ngxDateTimeRange,
+     * the 'from' and the 'to' in the range modes.
      * A value of the range modes that is not an array is an empty range.
      * The validators take the date of the single mode as both ends: `[from, to = from]`.
      */
     private controlDates(control: AbstractControl): (T | null)[] {
         const value: unknown = control.value;
-        if (this.selectMode() === 'single') {
+        if (this.hasSingleValue()) {
             return [this.toDate(value)];
         }
         return Array.isArray(value) ? [this.toDate(value[0]), this.toDate(value[1])] : [null, null];
@@ -690,6 +779,32 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
     /** The 'from' and the 'to' of the range modes: null for an end that is not there, as in an empty range */
     private rangeEnds(): [T | null, T | null] {
-        return rangeEnds(this._values());
+        return rangeEnds(this.currentValues());
+    }
+
+    /** An end of ngxDateTimeRange: the range with the given date as the end of this input */
+    private rangeWithDate(date: T | null): [T | null, T | null] {
+        const [from, to] = this.rangeEnds();
+        return this.selectMode() === 'rangeFrom' ? [date, to] : [from, date];
+    }
+
+    /** The other end of ngxDateTimeRange changed: the picker shows it, the range is validated again */
+    private followOtherEnd(): void {
+        this.valueChange.next(this.currentValues());
+        this.validatorOnChange?.();
+    }
+
+    /**
+     * The other end of ngxDateTimeRange was selected in its picker and this end is not in the range any more,
+     * as a 'to' before the new 'from': this end takes the value the picker left for it, null
+     */
+    private takeEndFromOtherEnd(date: T | null): void {
+        if (this.isSameValue(date, this._value())) {
+            return;
+        }
+        this.setValue(date);
+        this.sendModelValue(date);
+        this.dateTimeChange.emit(this.createEvent(date));
+        this.dateTimeInput.emit(this.createEvent(date));
     }
 }
