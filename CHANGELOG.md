@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [22.4.1](https://github.com/dintecom/ngx-datetime-picker/compare/v22.4.0...v22.4.1) (2026-12-13)
+
+### BEHAVIOR CHANGE
+
+* a picker of dates compares the days of min and max, whatever their time.
+* a picker of times compares the times of day of min and max, whatever their dates.
+* maxRange of a picker of dates counts whole days: { days: 7 } is March 1 to March 7.
+
+### Bug Fixes
+
+* min and max as the picker shows them, maxRange in whole days ([9d558bc](https://github.com/dintecom/ngx-datetime-picker/commit/9d558bc60ee4b7fb66c33bb77711972ede268e9d))
+
 ## [22.4.0](https://github.com/dintecom/ngx-datetime-picker/compare/v22.3.3...v22.4.0) (2026-12-12)
 
 ### BEHAVIOR CHANGE
