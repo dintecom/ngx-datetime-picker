@@ -301,6 +301,37 @@ describe('NgxDateTimeInput', () => {
             expect(fixture.componentInstance.control.valid).toBe(true);
         });
 
+        it('should set the day the picker of dates shows, without a time', async () => {
+            const fixture = createComponent(
+                SingleInput,
+                [provideNgxDateTime({ pickerMode: 'dialog' })],
+                // The picker shows the last day it can select: the day of the max, whatever its time
+                c => c.max.set(new Date(2000, 0, 10, 15, 30)),
+            );
+            await open(fixture);
+
+            await clickSet(fixture);
+
+            expect(fixture.componentInstance.control.value).toEqual(new Date(2000, 0, 10));
+            expect(fixture.componentInstance.control.valid).toBe(true);
+        });
+
+        it('should not step the time of a picker of times past the time of the max', async () => {
+            const fixture = createComponent(SingleInput, [], c => {
+                c.pickerType.set('time');
+                // The max of another day: its time counts
+                c.max.set(new Date(2020, 0, 1, 17));
+                c.control.setValue(new Date(2026, 2, 5, 16, 30));
+            });
+            await open(fixture);
+
+            const [hourUp, hourDown] = document.querySelectorAll<HTMLButtonElement>(
+                '.ngx-dt-timer-box:first-child .ngx-dt-control-arrow-button',
+            );
+            expect(hourUp.disabled).toBe(true);
+            expect(hourDown.disabled).toBe(false);
+        });
+
         it('should keep the time when the keyboard moves to the day of the max', async () => {
             const fixture = createComponent(SingleInput, [], c => {
                 c.pickerType.set('dateTime');
@@ -387,11 +418,10 @@ describe('NgxDateTimeInput', () => {
             expect(picker.dtInput?.elementRef.nativeElement).toBe(getInput(fixture));
         });
 
-        it('should select the day of a min that has a time', async () => {
-            const min = new Date(2026, 1, 10, 10, 30);
+        it('should select the day of a min that has a time, at its start in a picker of dates', async () => {
             const fixture = createComponent(SingleInput, [], c => {
                 c.control.setValue(new Date(2026, 1, 20));
-                c.min.set(min);
+                c.min.set(new Date(2026, 1, 10, 10, 30));
             });
             await open(fixture);
 
@@ -399,8 +429,66 @@ describe('NgxDateTimeInput', () => {
             fixture.detectChanges();
             await fixture.whenStable();
 
+            // As the typed date
+            expect(fixture.componentInstance.control.value).toEqual(new Date(2026, 1, 10));
+            expect(fixture.componentInstance.control.valid).toBe(true);
+        });
+
+        it('should select the min itself on its day in a picker with the time', async () => {
+            const min = new Date(2026, 1, 10, 10, 30);
+            const fixture = createComponent(SingleInput, [], c => {
+                c.pickerType.set('dateTime');
+                c.control.setValue(new Date(2026, 1, 20));
+                c.min.set(min);
+            });
+            await open(fixture);
+
+            clickDay('February 10, 2026');
+            fixture.detectChanges();
+            await clickSet(fixture);
+
             expect(fixture.componentInstance.control.value).toEqual(min);
             expect(fixture.componentInstance.control.valid).toBe(true);
+        });
+
+        it('should validate the times of the day of a min and a max in a picker of times', () => {
+            const fixture = createComponent(SingleInput, [], c => {
+                c.pickerType.set('time');
+                // On another day than the value: their dates do not count
+                c.min.set(new Date(2020, 0, 1, 9));
+                c.max.set(new Date(2020, 0, 1, 17));
+            });
+            const control = fixture.componentInstance.control;
+
+            typeText(fixture, '10:30 AM');
+            expect(control.valid).toBe(true);
+            typeText(fixture, '8:00 AM');
+            expect(control.hasError('ngxDateTimeMin')).toBe(true);
+            typeText(fixture, '6:00 PM');
+            expect(control.hasError('ngxDateTimeMax')).toBe(true);
+
+            control.setValue(new Date(2026, 2, 5, 17));
+            expect(control.valid).toBe(true);
+        });
+
+        it('should validate the days of a min and a max that have a time in a picker of dates', () => {
+            const fixture = createComponent(SingleInput, [], c => {
+                c.min.set(new Date(2026, 1, 10, 10, 30));
+                c.max.set(new Date(2026, 1, 20, 9));
+            });
+            const control = fixture.componentInstance.control;
+
+            typeText(fixture, '2/10/2026');
+            expect(control.value).toEqual(new Date(2026, 1, 10));
+            expect(control.valid).toBe(true);
+
+            control.setValue(new Date(2026, 1, 20, 18));
+            expect(control.valid).toBe(true);
+
+            typeText(fixture, '2/9/2026');
+            expect(control.hasError('ngxDateTimeMin')).toBe(true);
+            typeText(fixture, '2/21/2026');
+            expect(control.hasError('ngxDateTimeMax')).toBe(true);
         });
 
         it('should select a month with Enter when the popup closes at once', async () => {
@@ -464,7 +552,8 @@ describe('NgxDateTimeInput', () => {
             const fixture = createComponent(UnixInput, UNIX, c => c.min.set(0));
             const control = fixture.componentInstance.control;
 
-            control.setValue(-60_000);
+            // A picker of dates: the day before
+            control.setValue(-86_400_000);
             expect(control.hasError('ngxDateTimeMin')).toBe(true);
 
             control.setValue(0);

@@ -13,7 +13,15 @@ import {
     signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { addDays, compareFields, isSameFields, NgxDateTimeFields } from '../utils/date-fields';
+import {
+    addDays,
+    compareFields,
+    endOfDay,
+    isSameFields,
+    NgxDateTimeFields,
+    startOfDay,
+    withTimeOf,
+} from '../utils/date-fields';
 import {
     DateTimeAdapter,
     injectDateTimeAdapter,
@@ -133,6 +141,47 @@ export function hourOfDay(hours: number, isPM: boolean): number {
  */
 export function hourOf12Clock(hours: number): number {
     return hours % 12 || 12;
+}
+
+/**
+ * The min that a picker compares the given date with. A picker of dates compares the days: the day of the min
+ * is valid whatever its time. A picker of times compares the times of the day: the min is on the day of the date.
+ * @docs-private
+ */
+export function selectableMin(
+    min: NgxDateTimeFields | null,
+    pickerType: NgxPickerType,
+    date: NgxDateTimeFields | null,
+): NgxDateTimeFields | null {
+    return selectableBound(min, pickerType, date, startOfDay);
+}
+
+/**
+ * The max that a picker compares the given date with: the whole day of it for a picker of dates,
+ * its time on the day of the date for a picker of times.
+ * @docs-private
+ */
+export function selectableMax(
+    max: NgxDateTimeFields | null,
+    pickerType: NgxPickerType,
+    date: NgxDateTimeFields | null,
+): NgxDateTimeFields | null {
+    return selectableBound(max, pickerType, date, endOfDay);
+}
+
+function selectableBound(
+    bound: NgxDateTimeFields | null,
+    pickerType: NgxPickerType,
+    date: NgxDateTimeFields | null,
+    dayEdge: (day: NgxDateTimeFields) => NgxDateTimeFields,
+): NgxDateTimeFields | null {
+    if (bound === null) {
+        return null;
+    }
+    if (pickerType === 'date') {
+        return dayEdge(bound);
+    }
+    return pickerType === 'time' && date !== null ? withTimeOf(date, bound) : bound;
 }
 
 /**
@@ -521,6 +570,19 @@ export abstract class NgxDateTimeBase<T> {
     /** @docs-private */
     abstract readonly maxFields: Signal<NgxDateTimeFields | null>;
 
+    /**
+     * The min and the max that the picker compares the date with, see selectableMin().
+     * @docs-private
+     */
+    selectableMin(date: NgxDateTimeFields | null): NgxDateTimeFields | null {
+        return selectableMin(this.minFields(), this.pickerType(), date);
+    }
+
+    /** @docs-private */
+    selectableMax(date: NgxDateTimeFields | null): NgxDateTimeFields | null {
+        return selectableMax(this.maxFields(), this.pickerType(), date);
+    }
+
     /** The longest range of the range modes: the 'to' is not later than the 'from' and it. Null for any range. */
     abstract readonly maxRange: Signal<NgxDateTimeDuration | null>;
 
@@ -613,7 +675,12 @@ export abstract class NgxDateTimeBase<T> {
 
     /** Whether the date time is selectable: it passes the filter and is between the min and the max */
     dateTimeChecker(dateTime: NgxDateTimeFields | null): boolean {
-        return isDateSelectable(dateTime, this.fieldsFilter(), this.minFields(), this.maxFields());
+        return isDateSelectable(
+            dateTime,
+            this.fieldsFilter(),
+            this.selectableMin(dateTime),
+            this.selectableMax(dateTime),
+        );
     }
 
     /**

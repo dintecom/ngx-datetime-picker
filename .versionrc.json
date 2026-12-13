@@ -1,5 +1,8 @@
 {
   "noVerify": true,
   "packageFiles": ["./projects/picker/package.json"],
-  "bumpFiles": ["./projects/picker/package.json"]
+  "bumpFiles": ["./projects/picker/package.json"],
+  "parserOpts": {
+    "noteKeywords": ["BREAKING CHANGE", "BREAKING-CHANGE", "Behavior change"]
+  }
 }

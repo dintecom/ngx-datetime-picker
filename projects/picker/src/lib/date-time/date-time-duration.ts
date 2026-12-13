@@ -2,6 +2,7 @@ import {
     addDays,
     addSeconds,
     compareFields,
+    endOfDay,
     NgxDateTimeFields,
     startOfDay,
 } from '../utils/date-fields';
@@ -22,15 +23,13 @@ export interface NgxDateTimeDuration {
 
 /** What the picker shows of a date and time: a range is measured in it */
 export interface NgxDurationPrecision {
-    /** The picker shows no time: the range is measured in days, the time of the duration does not count */
+    /**
+     * The picker shows no time: the range is a number of whole days, the day of the 'to' is one of them.
+     * The time of the duration does not count
+     */
     dayOnly: boolean;
     /** The picker shows the seconds */
     seconds: boolean;
-}
-
-/** The last second of the day of the date */
-function endOfDay(fields: NgxDateTimeFields): NgxDateTimeFields {
-    return { ...startOfDay(fields), hours: 23, minutes: 59, seconds: 59 };
 }
 
 /** A part of a duration: a missing one and one that is not a positive number are 0 */
@@ -71,7 +70,8 @@ function addDuration(
 
 /**
  * The last 'to' of a range of the duration that starts at the given 'from'.
- * In days, it is the end of the last day. Without the seconds, the end of the last minute.
+ * In days, it is the end of the last day of the duration: a range of 7 days from March 1 ends on March 7,
+ * a range of less than a day on the day of the 'from'. Without the seconds, the end of the last minute.
  * @docs-private
  */
 export function latestRangeEnd(
@@ -81,7 +81,9 @@ export function latestRangeEnd(
     precision: NgxDurationPrecision,
 ): NgxDateTimeFields {
     if (precision.dayOnly) {
-        return endOfDay(addDuration(calendar, startOfDay(from), duration, precision));
+        const day = startOfDay(from);
+        const next = addDuration(calendar, day, duration, precision);
+        return endOfDay(compareFields(next, day) > 0 ? addDays(next, -1) : day);
     }
     const start = precision.seconds ? from : { ...from, seconds: 0 };
     const end = addDuration(calendar, start, duration, precision);
@@ -90,8 +92,8 @@ export function latestRangeEnd(
 
 /**
  * The first 'from' of a range of the duration that ends at the given 'to': the first one whose last 'to'
- * is not before it. The day a shorter month has no day for comes after it: a range of a month to March 30
- * starts on March 1, as February 28 and a month is March 28.
+ * is not before it. The day a shorter month has no day for comes after it: a range of a month to March 28
+ * starts on March 1, as the one from February 28 ends on March 27.
  * @docs-private
  */
 export function earliestRangeStart(

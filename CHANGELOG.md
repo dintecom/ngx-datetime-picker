@@ -4,6 +4,29 @@ All notable changes to this project will be documented in this file. See [commit
 
 ## [22.4.0](https://github.com/dintecom/ngx-datetime-picker/compare/v22.3.3...v22.4.0) (2026-12-12)
 
+### BEHAVIOR CHANGE
+
+* `valueChanges` emits once per typed text.
+* a 2-digit year is read as the year of the hundred of the format, not the one closest to the value.
+* a disabled inline picker takes no clicks, keys or focus.
+* a locale without a region has the week of its likely region: `en` starts on Sunday.
+* a picker opened during its leave animation closes at once and opens again.
+* the `min` and `max` attributes of the input are on the clock, without the milliseconds.
+* the calendar and the timer write the digits of the locale and take them typed.
+* the components bring their styles: round corners, the text in `on-surface`, the timer inputs without a background, the focus shown by `:focus-visible` only.
+* the dialog is as large as the popup, `dialog-width` is `18.5em`. On a phone it takes the whole screen.
+* the input of `yearOnly` shows the month (`9/2026`), the one of `multiYearOnly` the year. A picked month is its first day, a year January 1, at 00:00 without a timer.
+* the input reads a typed text only in the format it shows the value in: `strictFormat` is removed. `Jan 16 2024` and `01.02.2026` in `en-US` get `ngxDateTimeParse`.
+* the native adapter reads an ISO date without a time (`'2026-01-05'`) as the local midnight.
+* the native adapters write the dates in the calendar of the picker, the Gregorian one by default, also for `fa` and `th`.
+* the popup opens below or above the input, at its start or its end, and keeps its side on a scroll. One that fits nowhere is pushed into the viewport.
+* the timer arrows step over the hour the clock skips when the summer time starts.
+* the timer has the clock of the locale (`hour12Timer` is `null`), AM/PM have the names of the locale. A set `hour12Timer` sets the clock of the input too.
+* the Unix timestamp adapter takes `0` as a date; a text that is not a date gets `ngxDateTimeParse`.
+* the week numbers follow the region of the locale: the week of January 1 for `en-US`, ISO 8601 for `de`.
+* the years of the input are the ones its format shows and reads back: 1000–9999 for `year: 'numeric'`, the hundred around the current year for `'2-digit'`. A value out of them gets `ngxDateTimeMin` or `ngxDateTimeMax`.
+* without `showSecondsTimer`, the calendar and the timer set 0 seconds.
+
 ### ⚠ BREAKING CHANGES
 
 * Ngx prefix, adapters on the date and time on the clock, ng update to 22.4
@@ -25,6 +48,7 @@ All notable changes to this project will be documented in this file. See [commit
 * the timer box ignores letters and keeps the PM of a typed hour ([8ffb74e](https://github.com/dintecom/ngx-datetime-picker/commit/8ffb74e1f1b57373ac8a79a2c32cb2a09ce837ca))
 * valueChanges emits once per typed text, an ISO date is the local midnight ([eb5a605](https://github.com/dintecom/ngx-datetime-picker/commit/eb5a6058ebd84127b5b615b5822bdfadaffb80c6))
 
+
 ## [22.3.3](https://github.com/dintecom/ngx-datetime-picker/compare/v22.3.2...v22.3.3) (2026-12-03)
 
 ### Features
@@ -45,6 +69,13 @@ All notable changes to this project will be documented in this file. See [commit
 
 ## [22.3.0](https://github.com/dintecom/ngx-datetime-picker/compare/v22.2.0...v22.3.0) (2026-12-03)
 
+### BEHAVIOR CHANGE
+
+* `owl-hour-input` takes a typed hour as it is in the 24-hour mode.
+* the popup takes `panelClass`, `backdropClass` and `scrollStrategy` at each opening, not only at the first one.
+* with the animations of Angular disabled, the picker opens and closes at once. A picker closed during its enter animation emits no `afterPickerOpen`.
+* without `firstDayOfWeek`, the week starts on the day of the locale from `Intl.Locale`, not from the locale data of Angular.
+
 ### ⚠ BREAKING CHANGES
 
 * CDK dialog, signal inputs and provideOwlDateTime options
@@ -57,6 +88,7 @@ All notable changes to this project will be documented in this file. See [commit
 ### Features
 
 * CDK dialog, signal inputs and provideOwlDateTime options ([3b343a0](https://github.com/dintecom/ngx-datetime-picker/commit/3b343a0610dca6de3bd5ef224fbd8a559f524426))
+
 
 ## [22.2.0](https://github.com/dintecom/ngx-datetime-picker/compare/v22.1.0...v22.2.0) (2026-12-02)
 

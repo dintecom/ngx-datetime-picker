@@ -19,7 +19,9 @@ import {
     compareFields,
     differenceInDays,
     isSameDay,
+    isSameFields,
     NgxDateTimeFields,
+    startOfDay,
     withTimeOf,
 } from '../utils/date-fields';
 import { injectDateTimeAdapter } from './adapters/date-time-adapter';
@@ -155,20 +157,28 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
         return { calendar: bounds, timer: bounds };
     });
 
-    /** The min and the max of the calendar: the ones of the picker, narrowed by maxRange */
-    protected readonly calendarMin = computed(() =>
-        laterOf(this.picker.minFields(), this.rangeBounds().calendar[0]),
+    /** The min and the max of the calendar: the ones of the picker, narrowed by maxRange. A picker of times has none */
+    protected readonly calendarMin = computed(
+        () => laterOf(this.picker.selectableMin(null), this.rangeBounds().calendar[0]),
+        { equal: isSameFields },
     );
-    protected readonly calendarMax = computed(() =>
-        earlierOf(this.picker.maxFields(), this.rangeBounds().calendar[1]),
+    protected readonly calendarMax = computed(
+        () => earlierOf(this.picker.selectableMax(null), this.rangeBounds().calendar[1]),
+        { equal: isSameFields },
     );
 
-    /** The min and the max of the timer: the ones of the picker, narrowed by maxRange */
-    protected readonly timerMin = computed(() =>
-        laterOf(this.picker.minFields(), this.rangeBounds().timer[0]),
+    /**
+     * The min and the max of the timer: the ones of the picker, narrowed by maxRange.
+     * A picker of times has them on the day of the picker moment.
+     */
+    protected readonly timerMin = computed(
+        () => laterOf(this.picker.selectableMin(this.pickerMoment()), this.rangeBounds().timer[0]),
+        { equal: isSameFields },
     );
-    protected readonly timerMax = computed(() =>
-        earlierOf(this.picker.maxFields(), this.rangeBounds().timer[1]),
+    protected readonly timerMax = computed(
+        () =>
+            earlierOf(this.picker.selectableMax(this.pickerMoment()), this.rangeBounds().timer[1]),
+        { equal: isSameFields },
     );
 
     /** The times of the range ends, a new day of an end keeps the time of the end */
@@ -251,11 +261,16 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
      */
     setPickerMoment(value: NgxDateTimeFields | null): void {
         if (value !== null) {
+            const moment = existingFields(
+                this.dateTimeAdapter,
+                this.shownTime(value),
+                this.editedDate(),
+            );
             this._pickerMoment.set(
                 clampFields(
-                    existingFields(this.dateTimeAdapter, this.shownTime(value), this.editedDate()),
-                    this.picker.minFields(),
-                    this.picker.maxFields(),
+                    moment,
+                    this.picker.selectableMin(moment),
+                    this.picker.selectableMax(moment),
                 ),
             );
         }
@@ -369,11 +384,16 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
         // A selected date is confirmed wherever the calendar has moved to since
         if (this.picker.isInSingleMode && this.picker.selected() === null) {
             const moment = this.pickerMoment();
-            if (moment === null || !this.picker.dateTimeChecker(moment)) {
+            // A picker of dates gives the day without a time, as a click on it
+            const date =
+                moment !== null && this.picker.pickerType() === 'date'
+                    ? startOfDay(moment)
+                    : moment;
+            if (date === null || !this.picker.dateTimeChecker(date)) {
                 this.hidePicker$.next();
                 return;
             }
-            this.picker.selectFields(moment);
+            this.picker.selectFields(date);
         }
         this.confirmSelected$.next();
     }
@@ -550,8 +570,8 @@ export class NgxDateTimeContainer<T> implements OnInit, AfterViewInit, OnDestroy
     /**
      * The date time of a day of the calendar, null when it is not selectable.
      * A day of the calendar has no time: with the timer shown, it takes the time of the picker moment.
-     * On the day of the min or the max it is clamped to them: the start of the day of a min
-     * that has a time is before the min.
+     * With the timer it is clamped to the min or the max on their days: the start of the day of a min
+     * that has a time is before the min. A picker of dates takes the whole days of them.
      */
     private updateAndCheckCalendarDate(date: NgxDateTimeFields): NgxDateTimeFields | null {
         const moment = this.pickerMoment();

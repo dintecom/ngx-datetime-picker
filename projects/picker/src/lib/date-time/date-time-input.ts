@@ -43,6 +43,8 @@ import {
     dateOfFields,
     NgxSelectMode,
     rangeEnds,
+    selectableMax,
+    selectableMin,
     selectModeInput,
 } from './date-time-base';
 import { NgxDateTimeDuration } from './date-time-duration';
@@ -287,26 +289,28 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
 
     /** The value, or the 'from' of a range that has both ends, is not before the min */
     private minValidator: ValidatorFn = control => {
-        const min = this.minFields();
         const dates = this.controlDates(control);
         const [from, to = from] = dates;
-        return min === null ||
-            from === null ||
-            to === null ||
-            compareFields(min, this.dateTimeAdapter.toFields(from)) <= 0
+        if (from === null || to === null) {
+            return null;
+        }
+        const fields = this.dateTimeAdapter.toFields(from);
+        const min = selectableMin(this.minFields(), this.ngxDateTime().pickerType(), fields);
+        return min === null || compareFields(min, fields) <= 0
             ? null
             : { ngxDateTimeMin: { min: this.minDate(), actual: dates.length > 1 ? dates : from } };
     };
 
     /** The value, or the 'to' of a range that has both ends, is not after the max */
     private maxValidator: ValidatorFn = control => {
-        const max = this.maxFields();
         const dates = this.controlDates(control);
         const [from, to = from] = dates;
-        return max === null ||
-            from === null ||
-            to === null ||
-            compareFields(max, this.dateTimeAdapter.toFields(to)) >= 0
+        if (from === null || to === null) {
+            return null;
+        }
+        const fields = this.dateTimeAdapter.toFields(to);
+        const max = selectableMax(this.maxFields(), this.ngxDateTime().pickerType(), fields);
+        return max === null || compareFields(max, fields) >= 0
             ? null
             : { ngxDateTimeMax: { max: this.maxDate(), actual: dates.length > 1 ? dates : to } };
     };
@@ -408,6 +412,7 @@ export class NgxDateTimeInput<T> implements OnInit, OnDestroy, ControlValueAcces
             this.required();
             this.minFields();
             this.maxFields();
+            this.ngxDateTime().pickerType();
             this.ngxDateTimeFilter();
             this.selectMode();
             this.maxRangeInUse();

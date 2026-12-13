@@ -41,7 +41,7 @@ ng update @dintecom/ngx-datetime-picker
 
 The update to 22.4 renames the `Owl` names to the `Ngx` ones in the code, the templates and the styles,
 and replaces the removed modules and provider functions. What is left to change by hand is in
-[MIGRATION_GUIDE.md](MIGRATION_GUIDE.md#automatic-migration).
+[MIGRATION_GUIDE.md](MIGRATION_GUIDE.md#from-223-to-224).
 
 ### Styles
 
@@ -173,15 +173,16 @@ It is a length of time on the calendar and the clock, `NgxDateTimeDuration`: `ye
 <div ngxDateTimeRange [maxRange]="{ months: 12 }" [formGroup]="form">…</div>
 ```
 
-- The picker does not select a date past it, as one past `min` and `max`: the days after the 'from' and `maxRange`
-  in the picker of the 'to', the days before the 'to' less `maxRange` in the picker of the 'from'. The picker of
-  the `range` mode bounds the 'to' once the 'from' is selected, and the time of the end that its timer changes.
+- The picker does not select a date past it, as one past `min` and `max`: the picker of the 'to' by the 'from',
+  the picker of the 'from' by the 'to'. The picker of the `range` mode bounds the 'to' once the 'from' is selected,
+  and the time of the end that its timer changes.
 - A typed range that is longer has the `ngxDateTimeMaxRange` error, on both controls of `ngxDateTimeRange`.
-- The range is measured as the picker shows it. A picker of dates (`pickerType="date"`) counts the days, whatever
-  the time of the values, and the time of `maxRange` does not count: `{ days: 3 }` is March 1 to March 4.
-  With a timer it is the time on the clock: `{ days: 3, hours: 12 }` from March 1, 10:00 is March 4, 22:00.
-- The months and the years are the ones of the calendar of the picker: January 31 and a month is the last day
-  of February.
+- A picker of dates (`pickerType="date"`) counts whole days, the days of both ends among them, whatever the time
+  of the values: `{ days: 7 }` is March 1 to March 7, `{ months: 12 }` January 1 to December 31. The time of
+  `maxRange` does not count.
+- A picker with a timer measures the time on the clock: `{ days: 3, hours: 12 }` from March 1, 10:00 is March 4, 22:00.
+- The months and the years are the ones of the calendar of the picker. A month from January 31 ends in February:
+  on the 27th for dates, on the 28th at the time of the 'from' with a timer.
 
 ### Keyboard
 
@@ -721,6 +722,10 @@ The input validates its form control:
 A text that is not a date gives `ngxDateTimeParse` together with `required` of `Validators.required`,
 as the model is `null`: show the message of `ngxDateTimeParse` first.
 
+`min` and `max` are compared as the picker shows the value: a picker of dates (`pickerType="date"`) compares
+the days, the days of `min` and `max` are valid whatever their time. A picker of times compares the times of
+the day, whatever the dates. A picker of the date and the time compares both.
+
 ## Properties for `[ngxDateTimeTrigger]`
 
 | Name                 | Type             | Default            | Description                                                                        |
@@ -1122,6 +1127,16 @@ The demo is in `src`: a tab is a file in `src/app/demos` and a route in `src/app
 
 The commit messages follow the [Angular convention](https://github.com/angular/angular/blob/main/contributing-docs/commit-message-guidelines.md),
 a hook checks them on commit.
+
+`npm run release:patch`, `release:minor` or `release:major` writes the section of the version in `CHANGELOG.md`
+from the commits, commits it and tags it; a pushed tag publishes the version. A change of the behavior that
+the application cannot undo goes in a footer of its commit, one line each:
+
+```
+fix: days of min and max in a picker of dates
+
+Behavior change: a picker of dates compares the days of min and max, whatever their time.
+```
 
 ## License
 

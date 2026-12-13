@@ -106,6 +106,11 @@ export function startOfDay(fields: NgxDateTimeFields): NgxDateTimeFields {
     return createFields(fields.year, fields.month, fields.date);
 }
 
+/** The last second of the day of the date */
+export function endOfDay(fields: NgxDateTimeFields): NgxDateTimeFields {
+    return createFields(fields.year, fields.month, fields.date, 23, 59, 59);
+}
+
 /** The day of the first date with the time of the second one */
 export function withTimeOf(day: NgxDateTimeFields, time: NgxDateTimeFields): NgxDateTimeFields {
     return createFields(day.year, day.month, day.date, time.hours, time.minutes, time.seconds);
