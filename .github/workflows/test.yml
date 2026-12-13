@@ -18,6 +18,8 @@ concurrency:
 jobs:
   test:
     name: Lint, test and build
+    # The release commit is tested by the Release workflow of its tag, pushed with it
+    if: ${{ github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'chore(release):') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
