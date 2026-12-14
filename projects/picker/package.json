@@ -1,19 +1,28 @@
 {
   "name": "@dintecom/ngx-datetime-picker",
   "version": "22.4.1",
-  "description": "Angular Date Time Picker",
+  "description": "A date and time picker for Angular: popup, dialog and inline modes, ranges, locales, calendars and date adapters",
   "keywords": [
-    "Angular",
+    "angular",
+    "ngx",
     "datepicker",
-    "date picker",
+    "date-picker",
     "timepicker",
-    "time picker",
-    "datetime picker",
-    "date time picker",
-    "material",
-    "ngx"
+    "time-picker",
+    "datetimepicker",
+    "datetime-picker",
+    "date-range-picker",
+    "calendar",
+    "zoneless",
+    "owl-date-time",
+    "ng-pick-datetime"
   ],
-  "author": "Maintained and updated by Artem Tarasov, original implementation by Daniel Pan and Daniel Moncada",
+  "author": "Artem Tarasov",
+  "contributors": [
+    "Daniel YK Pan (https://github.com/DanielYKPan)",
+    "Daniel Moncada (https://github.com/danielmoncada)",
+    "Nesho-Developer (https://github.com/Nesho-Developer)"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",

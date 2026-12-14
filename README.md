@@ -2,7 +2,7 @@
 
 A date and time picker for Angular: popup, dialog and inline modes, ranges, locales, calendars and date adapters.
 
-[![npm](https://img.shields.io/npm/v/@dintecom/ngx-datetime-picker.svg?maxAge=2592000&style=flat-square)](https://www.npmjs.com/package/@dintecom/ngx-datetime-picker)
+[![npm](https://img.shields.io/npm/v/@dintecom/ngx-datetime-picker.svg)](https://www.npmjs.com/package/@dintecom/ngx-datetime-picker)
 [![npm](https://img.shields.io/npm/dm/@dintecom/ngx-datetime-picker.svg)](https://www.npmjs.com/package/@dintecom/ngx-datetime-picker)
 
 **[Live demo](https://dintecom.github.io/ngx-datetime-picker/)**
@@ -1144,4 +1144,8 @@ MIT
 
 ## Author
 
-Maintained and updated by Artem Tarasov, original implementation by Daniel Pan and Daniel Moncada
+Maintained by Artem Tarasov. The library is a fork of
+[danielmoncada/date-time-picker](https://github.com/danielmoncada/date-time-picker) by Daniel Moncada,
+itself a fork of [DanielYKPan/date-time-picker](https://github.com/DanielYKPan/date-time-picker),
+the original by Daniel YK Pan. The standalone components, the zoneless support and the demo with tabs come from
+[Nesho-Developer/date-time-picker](https://github.com/Nesho-Developer/date-time-picker).
