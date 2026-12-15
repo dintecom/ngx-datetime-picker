@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [22.4.2](https://github.com/dintecom/ngx-datetime-picker/compare/v22.4.1...v22.4.2) (2026-12-15)
+
+### Bug Fixes
+
+* a new end of a range takes the form of the other one ([1c83c03](https://github.com/dintecom/ngx-datetime-picker/commit/1c83c03d597a1bd9e9f8f7748966de70f231a70c))
+
 ## [22.4.1](https://github.com/dintecom/ngx-datetime-picker/compare/v22.4.0...v22.4.1) (2026-12-13)
 
 ### BEHAVIOR CHANGE
