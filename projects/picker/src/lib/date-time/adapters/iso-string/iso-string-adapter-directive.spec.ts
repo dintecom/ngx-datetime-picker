@@ -125,6 +125,20 @@ class TokyoPicker {
 })
 class ProviderInsideTheDirective {}
 
+@Component({
+    imports: [NGX_DATE_TIME_IMPORTS, ReactiveFormsModule, NgxIsoStringAdapter],
+    template: `
+        <div ngxIsoStringAdapter="">
+            <input [ngxDateTime]="picker" selectMode="range" [formControl]="control" />
+            <ngx-date-time #picker />
+        </div>
+    `,
+})
+class RangePicker {
+    readonly control = new FormControl<(string | null)[]>(['2026-12-09T09:00:00', null]);
+    readonly picker = viewChild.required<NgxDateTime<string>>('picker');
+}
+
 describe('the kind of the new values of the adapter of the ISO 8601 strings', () => {
     let fixture: ComponentFixture<KindPicker>;
     let component: KindPicker;
@@ -203,6 +217,37 @@ describe('the kind of the new values of the adapter of the ISO 8601 strings', ()
                 date => date?.startsWith('2026-') || date?.startsWith('2027-'),
             ),
         ).toBe(true);
+    });
+
+    it('should give a new end of a range the form of the other end', async () => {
+        TestBed.configureTestingModule({
+            providers: [
+                provideNgxNativeDateAdapter(),
+                { provide: NGX_DATE_TIME_LOCALE, useValue: 'en-US' },
+            ],
+        });
+        const range = TestBed.createComponent(RangePicker);
+        range.detectChanges();
+        range.componentInstance.picker().open();
+        range.detectChanges();
+        await range.whenStable();
+
+        dispatchMouseEvent(
+            document.querySelector('.ngx-dt-calendar-cell[aria-label="December 11, 2026"]'),
+            'click',
+        );
+        range.detectChanges();
+        dispatchMouseEvent(
+            document.querySelectorAll('.ngx-dt-container-control-button')[1],
+            'click',
+        );
+        range.detectChanges();
+        await range.whenStable();
+
+        // A date and time without an offset, as the 'from': not a moment of the kind of the options
+        const [from, to] = range.componentInstance.control.value!;
+        expect(from).toBe('2026-12-09T09:00:00');
+        expect(to).toMatch(/^2026-12-11T\d\d:\d\d:\d\d$/);
     });
 
     it('should make a new value of the kind in a picker without a value', async () => {

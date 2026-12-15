@@ -692,9 +692,13 @@ export abstract class NgxDateTimeBase<T> {
         const adapter = this.dateTimeAdapter;
         if (Array.isArray(value)) {
             const previous = this.selecteds();
+            // A new end takes the form of the other one, as a typed one does
+            const other = previous.find(date => date !== null) ?? null;
             this.select(
                 value.map((fields, index) =>
-                    fields === null ? null : dateOfFields(adapter, fields, previous[index] ?? null),
+                    fields === null
+                        ? null
+                        : dateOfFields(adapter, fields, previous[index] ?? other),
                 ),
             );
         } else {
